@@ -372,3 +372,10 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - A troca da data desloca o ciclo de corrida e preserva historico, registros e sessoes concluidas.
 - Metas de treino permanecem acessiveis como apoio de musculacao e volume semanal.
 - Android usa versionCode 1256 e versionName 12.5.6.
+
+## v12.5.7
+
+- Importar backup usa o seletor nativo de arquivos e recebe um JSON do armazenamento do aparelho.
+- Arquivos acima de 8 MB, vazios ou com schema invalido sao rejeitados antes da confirmacao.
+- A copia de seguranca previa e a opcao de desfazer permanecem preservadas.
+- Android usa versionCode 1257 e versionName 12.5.7.

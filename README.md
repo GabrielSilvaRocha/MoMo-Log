@@ -4,14 +4,14 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 ## Estado atual
 
-- Android nativo pessoal: v12.5.6.
+- Android nativo pessoal: v12.5.7.
 - Dados locais preservados em `SharedPreferences`, sem depender do PC ou de um backend.
 - Musculacao, corrida guiada, catalogo, historico editavel, estatisticas, metas, coach e backup JSON ativos.
 - Redesign do Figma consolidado no Android nativo e mantido na branch `main`.
 
 ## Proximas entregas
 
-- v12.5.7 - Descoberta BLE ampliada e integracao segura do Soundcore Sport X20.
+- v12.5.8 - Descoberta BLE ampliada e integracao segura do Soundcore Sport X20.
 - v12.6.0 - Periodizacao pessoal de musculacao por blocos e semanas de deload.
 - v12.7.0 - Modo prova de 5 km, aquecimento guiado e estrategia de ritmo.
 - v12.8.0 - Comparacoes mensais e metas pessoais de longo prazo.
@@ -736,3 +736,11 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 - O planejamento conectado mostra a relacao entre sessoes de corrida, treinos de musculacao e a meta ativa.
 - Metas semanais de series, volume e peso corporal continuam disponiveis em uma secao secundaria.
 - Android usa versionCode 1256 e versionName 12.5.6.
+
+## v12.5.7 - Importacao de backup por arquivo
+
+- Importar backup agora abre o seletor nativo de arquivos do Android.
+- O fluxo aceita arquivos JSON exportados pelo Mo2 LOG e limita a leitura a 8 MB.
+- Validacao de schema, resumo, confirmacao, copia de seguranca e desfazer continuam ativos.
+- O clipboard permanece disponivel para exportar o backup, mas deixa de ser necessario para importar.
+- Android usa versionCode 1257 e versionName 12.5.7.

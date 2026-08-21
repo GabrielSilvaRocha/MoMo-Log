@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
+import android.net.Uri
 import android.graphics.Typeface
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -421,6 +422,10 @@ class RemoteExerciseMediaView(
 }
 
 class MainActivity : Activity() {
+    private companion object {
+        const val BACKUP_FILE_REQUEST_CODE = 2401
+        const val MAX_BACKUP_FILE_BYTES = 8L * 1024L * 1024L
+    }
     @Suppress("DEPRECATION")
     private val versionName: String by lazy {
         packageManager.getPackageInfo(packageName, 0).versionName ?: "0.0.0"
@@ -3930,6 +3935,14 @@ class MainActivity : Activity() {
             "running" -> renderPlanRunningRedesign(root)
             else -> renderPlanOverviewRedesign(root)
         }
+    }
+
+    @Deprecated("Use Activity Result APIs when this screen is migrated to a component Activity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != BACKUP_FILE_REQUEST_CODE || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        importBackupFile(uri)
     }
 
     private fun planEditorModeSelector(): View {
@@ -9800,7 +9813,7 @@ class MainActivity : Activity() {
             "DADOS",
             listOf(
                 MoreMenuItem("backup", "Criar backup", if (lastBackup.isBlank()) "Ainda nao criado" else "Ultimo em " + lastBackup, Mo2ActionIcon.Backup) to { exportToClipboard() },
-                MoreMenuItem("import", "Importar backup", "Restaurar dados por JSON", Mo2ActionIcon.Import) to { showBackupImportSheet() },
+                MoreMenuItem("import", "Importar backup", "Selecionar arquivo JSON", Mo2ActionIcon.Import) to { showBackupImportSheet() },
                 MoreMenuItem("media", "Midias offline", mediaCacheFileCount().toString() + " arquivos | " + mediaCacheSizeLabel(), Mo2ActionIcon.Image) to { showMoreDataOptionsSheet() },
             ),
         ))
@@ -9880,7 +9893,7 @@ class MainActivity : Activity() {
             dialog.dismiss()
             exportToClipboard()
         })
-        sheet.addView(sheetActionRow("Importar backup", "Colar ou ler JSON do clipboard", Mo2ActionIcon.Import) {
+        sheet.addView(sheetActionRow("Importar backup", "Selecionar arquivo JSON do aparelho", Mo2ActionIcon.Import) {
             dialog.dismiss()
             showBackupImportSheet()
         })
@@ -9915,38 +9928,38 @@ class MainActivity : Activity() {
         lateinit var dialog: AlertDialog
         val sheet = moreSheetContent(
             "Importar backup",
-            "Cole o JSON abaixo ou use o conteudo do clipboard",
+            "Selecione um arquivo JSON exportado pelo Mo2 LOG",
         )
-        val pasted = textArea("Cole aqui o backup JSON", "")
-        pasted.minLines = 4
-        pasted.maxLines = 7
-        sheet.addView(pasted)
-        val fromClipboard = actionButton("Usar clipboard", surface2, white)
-        fromClipboard.setOnClickListener {
-            pasted.setText(readClipboardText())
-            pasted.setSelection(pasted.text.length)
+        val fileInfo = card(surface2)
+        fileInfo.orientation = LinearLayout.VERTICAL
+        fileInfo.addView(label("ARQUIVO DE BACKUP", Mo2Colors.Running, 11f, true))
+        fileInfo.addView(label("Escolha um .json exportado pelo app.", white, 16f, true))
+        fileInfo.addView(label("A importacao valida o arquivo e pede confirmacao antes de substituir os dados.", muted, 12f, false))
+        sheet.addView(fileInfo)
+        val choose = actionButton("Selecionar arquivo JSON", green, bg)
+        choose.setOnClickListener {
+            dialog.dismiss()
+            openBackupFilePicker()
         }
-        sheet.addView(buttonParams(fromClipboard))
-        val actions = LinearLayout(this)
-        actions.orientation = LinearLayout.HORIZONTAL
+        sheet.addView(buttonParams(choose))
         val cancel = actionButton("Cancelar", surface2, muted)
         cancel.setOnClickListener { dialog.dismiss() }
-        actions.addView(cancel, LinearLayout.LayoutParams(0, dp(50), 1f))
-        val import = actionButton("Importar", green, bg)
-        import.setOnClickListener {
-            hideKeyboard()
-            val raw = pasted.textValue()
-            if (raw.isBlank()) {
-                Toast.makeText(this, "Cole um backup JSON antes de importar.", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            dialog.dismiss()
-            importBackupJson(raw)
-        }
-        actions.addView(import, LinearLayout.LayoutParams(0, dp(50), 1f))
-        sheet.addView(spacedRow(actions))
+        sheet.addView(buttonParams(cancel))
         dialog = AlertDialog.Builder(this).setView(sheet).create()
-        showWorkoutBottomSheet(dialog, sheet, 0.72f)
+        showWorkoutBottomSheet(dialog, sheet, 0.54f)
+    }
+
+    private fun openBackupFilePicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/json", "text/plain"))
+        }
+        try {
+            startActivityForResult(intent, BACKUP_FILE_REQUEST_CODE)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Nao foi possivel abrir o seletor de arquivos.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showAccessibilitySheet() {
@@ -13042,7 +13055,7 @@ class MainActivity : Activity() {
 
     private fun importBackupJson(raw: String) {
         if (raw.isBlank()) {
-            Toast.makeText(this, "Cole ou copie um JSON de backup primeiro.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Selecione um arquivo JSON de backup primeiro.", Toast.LENGTH_SHORT).show()
             return
         }
         try {
@@ -14233,6 +14246,31 @@ class MainActivity : Activity() {
                 )
             })
         }
+    }
+
+    private fun importBackupFile(uri: Uri) {
+        val raw = try {
+            val length = contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length }
+            if (length != null && length > MAX_BACKUP_FILE_BYTES) {
+                Toast.makeText(this, "O arquivo excede o limite de 8 MB.", Toast.LENGTH_LONG).show()
+                return
+            }
+            contentResolver.openInputStream(uri)?.use { input ->
+                input.readBytes().also { bytes ->
+                    if (bytes.size.toLong() > MAX_BACKUP_FILE_BYTES) {
+                        throw IllegalArgumentException("O arquivo excede o limite de 8 MB.")
+                    }
+                }.toString(Charsets.UTF_8)
+            } ?: throw IllegalArgumentException("Nao foi possivel ler o arquivo selecionado.")
+        } catch (error: Exception) {
+            Toast.makeText(this, error.message ?: "Nao foi possivel ler o arquivo.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (raw.isBlank()) {
+            Toast.makeText(this, "O arquivo selecionado esta vazio.", Toast.LENGTH_LONG).show()
+            return
+        }
+        importBackupJson(raw)
     }
 
     private fun goalRaceDay(): String {
