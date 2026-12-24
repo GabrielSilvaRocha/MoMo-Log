@@ -24,6 +24,13 @@ class Mo2ExerciseMediaAssetsTest {
     }
 
     @Test
+    fun approximateAnimationsExplainTheDifference() {
+        val forReview = Regex("\"review\":\\s*\"sim\"").findAll(catalog).count()
+        val explained = Regex("\"review\":\\s*\"sim\",\\s*\"mediaNote\":\\s*\"[^\"]+\"").findAll(catalog).count()
+        assertEquals(forReview, explained)
+    }
+
+    @Test
     fun noBundledAnimationIsUnused() {
         val used = links.flatten().map { it.substringAfterLast('/') }.toSet()
         assertEquals(used, File(assets, "exercise_media").list().orEmpty().toSet())

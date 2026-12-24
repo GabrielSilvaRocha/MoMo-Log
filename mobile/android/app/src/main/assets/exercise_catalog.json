@@ -754,6 +754,7 @@
     "sourceId": "cable-hip-adduction",
     "status": "midia_local",
     "review": "sim",
+    "mediaNote": "Animação aproximada: mostra a adução na polia; no elástico o movimento é o mesmo.",
     "links": [
       "asset://exercise_media/cable-hip-adduction.webp"
     ]
@@ -1053,6 +1054,7 @@
     "sourceId": "machine-grip-squeeze",
     "status": "midia_local",
     "review": "sim",
+    "mediaNote": "Animação aproximada: mostra a pegada na máquina, não o alicate de mão.",
     "links": [
       "asset://exercise_media/machine-grip-squeeze.webp"
     ]
@@ -1375,6 +1377,7 @@
     "sourceId": "dumbbell-incline-curl",
     "status": "midia_local",
     "review": "sim",
+    "mediaNote": "Animação aproximada: mostra os dois braços juntos.",
     "links": [
       "asset://exercise_media/dumbbell-incline-curl.webp"
     ]
@@ -2157,6 +2160,7 @@
     "sourceId": "suspension-pistol-squat",
     "status": "midia_local",
     "review": "sim",
+    "mediaNote": "Animação aproximada: mostra a versão com uma perna só.",
     "links": [
       "asset://exercise_media/suspension-pistol-squat.webp"
     ]
@@ -4687,6 +4691,7 @@
     "sourceId": "leg-press-calf-raise",
     "status": "midia_local",
     "review": "sim",
+    "mediaNote": "Animação aproximada: mostra os joelhos quase estendidos.",
     "links": [
       "asset://exercise_media/leg-press-calf-raise.webp"
     ]
@@ -5998,6 +6003,7 @@
     "sourceId": "barbell-narrow-stance-squat",
     "status": "midia_local",
     "review": "sim",
+    "mediaNote": "Animação aproximada: mostra os pés no chão, sem o calço no calcanhar.",
     "links": [
       "asset://exercise_media/barbell-narrow-stance-squat.webp"
     ]
@@ -6109,12 +6115,12 @@
     "alternatives": "leg press; hack squat; agachamento goblet; cadeira extensora; afundo",
     "description": "Foco principal: quadríceps. Padrao de movimento: Agachar. Equipamento: Barra/Halter/Smith/Landmine.",
     "technicalCare": "Controle joelhos e tronco; distribua o peso nos pés e não sacrifique amplitude por carga.",
-    "source": "Arquivo local do usuário",
-    "sourceId": "agachamento_no_smith.gif",
+    "source": "Open Exercises Dataset",
+    "sourceId": "smith-machine-squat",
     "status": "midia_local",
-    "review": "sim",
+    "review": "não",
     "links": [
-      "asset://exercise_media/agachamento_no_smith.gif"
+      "asset://exercise_media/smith-machine-squat.webp"
     ]
   },
   {
@@ -6366,6 +6372,7 @@
     "sourceId": "alternating-leg-press",
     "status": "midia_local",
     "review": "sim",
+    "mediaNote": "Animação aproximada: mostra uma perna de cada vez.",
     "links": [
       "asset://exercise_media/alternating-leg-press.webp"
     ]
@@ -6665,6 +6672,7 @@
     "sourceId": "smith-machine-reverse-calf-raise",
     "status": "midia_local",
     "review": "sim",
+    "mediaNote": "Animação aproximada: mostra o movimento no Smith.",
     "links": [
       "asset://exercise_media/smith-machine-reverse-calf-raise.webp"
     ]
@@ -6780,6 +6788,7 @@
     "sourceId": "barbell-shrug",
     "status": "midia_local",
     "review": "sim",
+    "mediaNote": "Animação aproximada: mostra a pegada normal, não a aberta.",
     "links": [
       "asset://exercise_media/barbell-shrug.webp"
     ]

@@ -399,6 +399,12 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v12.7.2
+
+- O Agachamento no Smith agora usa uma animacao no mesmo visual dos outros exercicios.
+- As 9 animacoes aproximadas mostram uma exclamacao no canto inferior direito; tocar nela, na animacao grande, explica a diferenca.
+- Android usa versionCode 1272 e versionName 12.7.2.
+
 ## v12.7.1
 
 - Ao trocar ou escolher um exercicio, cada linha mostra a animacao em miniatura, no painel do Treino e nas listas do Plano.

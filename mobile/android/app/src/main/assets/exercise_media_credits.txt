@@ -6,5 +6,3 @@ Quase todas as animações vêm deste conjunto. Os arquivos terminados em "-edit
 Open Exercise Figures, de Abanoub Amir
 https://github.com/AbanoubAmir/open-exercise-figures
 Domínio público (CC0 1.0). Usado em: puxada alta com corda, inclinação lateral cervical e flexora unilateral.
-
-Agachamento no Smith: arquivo fornecido pelo dono do app.

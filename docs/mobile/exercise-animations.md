@@ -22,8 +22,6 @@ Domínio público (CC0 1.0). Usado em: puxada alta com corda, inclinação later
 
 
 
-Agachamento no Smith: arquivo fornecido pelo dono do app.
-
 Versões de origem: Open Exercises Dataset `02e4fd1a676455a4a7624d8d2d96cb8e2fd59e70`; Open Exercise Figures `e70493854afa3a8ceb6d049e975b81f0c9d08f8c`.
 
 ## Arquivos alterados
@@ -40,7 +38,7 @@ Versões de origem: Open Exercises Dataset `02e4fd1a676455a4a7624d8d2d96cb8e2fd5
 
 ## Auditoria
 
-Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da animação. "Aproximada" quer dizer que não havia animação exata nas fontes.
+Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da animação. "Aproximada" quer dizer que não havia animação exata nas fontes; o app marca essas com uma exclamação no canto, a partir do campo `mediaNote` do catálogo.
 
 | ID | Exercício | Arquivo | Resultado |
 | --- | --- | --- | --- |
@@ -309,7 +307,7 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0263 | Agachamento goblet | `dumbbell-goblet-squat.webp` | Correta |
 | EX0264 | Agachamento landmine | `barbell-landmine-squat.webp` | Correta |
 | EX0265 | Agachamento livre com barra | `barbell-back-squat.webp` | Correta |
-| EX0266 | Agachamento no Smith | `agachamento_no_smith.gif` | Correta |
+| EX0266 | Agachamento no Smith | `smith-machine-squat.webp` | Correta |
 | EX0267 | Agachamento sumô | `barbell-sumo-squat.webp` | Correta |
 | EX0268 | Cadeira extensora bilateral | `leg-extension.webp` | Correta |
 | EX0269 | Cadeira extensora com pausa | `leg-extension-pause-edit.webp` | Correta |

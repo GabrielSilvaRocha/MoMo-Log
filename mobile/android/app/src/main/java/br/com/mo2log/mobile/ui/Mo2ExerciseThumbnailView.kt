@@ -18,6 +18,20 @@ import java.util.concurrent.Executors
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+/** Exclamacao que avisa que a animacao nao mostra exatamente o exercicio. */
+class Mo2ApproximateBadgeView(context: Context) : FrameLayout(context) {
+    init {
+        background = Mo2Drawables.rounded(context, Mo2Colors.WarningSoft, Mo2Radius.Pill)
+        addView(
+            Mo2ActionIconView(context, Mo2ActionIcon.Warning, Mo2Colors.OnWarningSoft),
+            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply {
+                val inset = (3 * resources.displayMetrics.density).roundToInt()
+                setMargins(inset, inset, inset, inset)
+            },
+        )
+    }
+}
+
 /** Miniatura da animacao incluida no app; sem animacao local, mostra o icone de halter. */
 @SuppressLint("ViewConstructor")
 class Mo2ExerciseThumbnailView(
@@ -29,6 +43,7 @@ class Mo2ExerciseThumbnailView(
     private val density = resources.displayMetrics.density
     private val image = ImageView(context)
     private val fallback = Mo2ActionIconView(context, Mo2ActionIcon.Dumbbell, fallbackColor)
+    private val approximateBadge = Mo2ApproximateBadgeView(context)
     private var boundLink: String? = null
 
     init {
@@ -37,10 +52,14 @@ class Mo2ExerciseThumbnailView(
         image.scaleType = ImageView.ScaleType.FIT_CENTER
         addView(image, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(fallback, LayoutParams(px(22), px(22), Gravity.CENTER))
+        addView(approximateBadge, LayoutParams(px(22), px(22), Gravity.BOTTOM or Gravity.END).apply {
+            setMargins(0, 0, px(4), px(4))
+        })
         showFallback()
     }
 
-    fun bind(links: List<String>) {
+    fun bind(links: List<String>, approximate: Boolean) {
+        approximateBadge.visibility = if (approximate) VISIBLE else GONE
         val link = links.firstOrNull { it.startsWith(BundledPrefix) }
         if (link != null && link == boundLink) return
         boundLink = link

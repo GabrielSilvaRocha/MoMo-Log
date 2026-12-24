@@ -75,6 +75,7 @@ import br.com.mo2log.mobile.bluetooth.SportX20Monitor
 import br.com.mo2log.mobile.bluetooth.SportX20StateListener
 import br.com.mo2log.mobile.bluetooth.shouldShowSoundcoreDiagnostics
 import br.com.mo2log.mobile.ui.Mo2ActionIcon
+import br.com.mo2log.mobile.ui.Mo2ApproximateBadgeView
 import br.com.mo2log.mobile.ui.Mo2ActionIconView
 import br.com.mo2log.mobile.ui.Mo2Colors
 import br.com.mo2log.mobile.ui.Mo2Components
@@ -204,6 +205,7 @@ data class CatalogExercise(
     val status: String,
     val review: String,
     val links: List<String>,
+    val mediaNote: String = "",
 )
 
 data class StrengthAdjustment(
@@ -5177,8 +5179,20 @@ class MainActivity : Activity() {
     private fun exerciseThumbnail(exercise: CatalogExercise?): Mo2ExerciseThumbnailView {
         val animate = !prefs.getBoolean("accessibility_reduce_motion", false)
         return Mo2ExerciseThumbnailView(this, muted, surface3, animate).also { thumbnail ->
-            exercise?.let { thumbnail.bind(it.links) }
+            thumbnail.bind(exercise?.links.orEmpty(), exercise?.mediaNote.orEmpty().isNotBlank())
         }
+    }
+
+    /** Area de toque de 48dp no canto; tocar explica o que a animacao tem de diferente. */
+    private fun addApproximateMediaBadge(frame: FrameLayout, exercise: CatalogExercise) {
+        if (exercise.mediaNote.isBlank()) return
+        val touch = FrameLayout(this)
+        touch.contentDescription = exercise.mediaNote
+        touch.setOnClickListener { Toast.makeText(this, exercise.mediaNote, Toast.LENGTH_LONG).show() }
+        touch.addView(Mo2ApproximateBadgeView(this), FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER))
+        frame.addView(touch, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.BOTTOM or Gravity.END).apply {
+            setMargins(0, 0, dp(Mo2Spacing.Xs), dp(Mo2Spacing.Md))
+        })
     }
 
     private fun exerciseThumbnailParams() =
@@ -5201,7 +5215,7 @@ class MainActivity : Activity() {
                     })
                 }
                 val exercise = exercises[position]
-                (row.getChildAt(0) as Mo2ExerciseThumbnailView).bind(exercise.links)
+                (row.getChildAt(0) as Mo2ExerciseThumbnailView).bind(exercise.links, exercise.mediaNote.isNotBlank())
                 val text = row.getChildAt(1) as LinearLayout
                 (text.getChildAt(0) as TextView).text = exercise.name
                 (text.getChildAt(1) as TextView).text = exercise.muscle
@@ -7621,8 +7635,10 @@ class MainActivity : Activity() {
             playbackIcon.updateIcon(if (playing) Mo2ActionIcon.Pause else Mo2ActionIcon.Play)
         }
         mediaFrame.addView(playbackButton, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.BOTTOM or Gravity.END).apply {
-            setMargins(0, 0, dp(Mo2Spacing.Md), dp(Mo2Spacing.Md))
+            val badgeSpace = if (selected.mediaNote.isBlank()) 0 else dp(48)
+            setMargins(0, 0, dp(Mo2Spacing.Md) + badgeSpace, dp(Mo2Spacing.Md))
         })
+        addApproximateMediaBadge(mediaFrame, selected)
         root.addView(mediaFrame, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -8798,6 +8814,7 @@ class MainActivity : Activity() {
                     status = item.optString("status"),
                     review = item.optString("review"),
                     links = jsonStringList(item.optJSONArray("links")),
+                    mediaNote = item.optString("mediaNote"),
                 )
                 applyCatalogExerciseOverride(base, overrides.optJSONObject(base.id))
             }.filter { it.name.isNotBlank() && it.muscle.isNotBlank() }
@@ -8816,7 +8833,7 @@ class MainActivity : Activity() {
 
     private fun applyCatalogExerciseOverride(base: CatalogExercise, override: JSONObject?): CatalogExercise {
         if (override == null) return base
-        return base.copy(
+        val customized = base.copy(
             name = override.optString("name", base.name).ifBlank { base.name },
             description = if (override.has("description")) override.optString("description") else base.description,
             links = if (override.has("links")) {
@@ -8828,6 +8845,7 @@ class MainActivity : Activity() {
                 base.links
             },
         )
+        return if (customized.links == base.links) customized else customized.copy(mediaNote = "")
     }
 
     private fun jsonStringList(array: JSONArray?): List<String> {
@@ -10115,6 +10133,7 @@ class MainActivity : Activity() {
             frame.addView(chip, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, dp(32)).apply {
                 setMargins(dp(14), dp(14), 0, 0)
             })
+            addApproximateMediaBadge(frame, matched)
             panel.addView(frame, matchWrap())
         }
 
