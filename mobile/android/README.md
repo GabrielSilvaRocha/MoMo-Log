@@ -379,3 +379,9 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - Arquivos acima de 8 MB, vazios ou com schema invalido sao rejeitados antes da confirmacao.
 - A copia de seguranca previa e a opcao de desfazer permanecem preservadas.
 - Android usa versionCode 1257 e versionName 12.5.7.
+
+## v12.5.8
+
+- O plano de corrida aceita ciclos de ate 52 semanas (antes, 12).
+- Sessoes das semanas 13 em diante gravadas como semana 12 recuperam a semana correta pela data, sem reimportar o plano.
+- Android usa versionCode 1258 e versionName 12.5.8.

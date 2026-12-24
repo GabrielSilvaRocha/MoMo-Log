@@ -1,6 +1,10 @@
 package br.com.mo2log.mobile
 
 import java.text.Normalizer
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -12,7 +16,15 @@ data class Mo2MediaLinksValidation(
         get() = invalidLinks.isEmpty()
 }
 
+data class Mo2RunningWeekSlot(
+    val week: Int,
+    val scheduledDate: String,
+)
+
 object Mo2PersonalPlanRules {
+    const val MaxRunningPlanWeeks = 52
+    private const val LegacyMaxRunningPlanWeeks = 12
+
     private val bundledMediaLink = Regex(
         "^asset://exercise_media/[a-z0-9_-]+\\.(gif|jpe?g|png|webp)$",
         RegexOption.IGNORE_CASE,
@@ -63,6 +75,34 @@ object Mo2PersonalPlanRules {
 
     fun baseRunningSpeed(effectiveSpeed: Double, speedOffset: Double): Double {
         return roundTenths((effectiveSpeed - speedOffset).coerceIn(1.0, 30.0))
+    }
+
+    /**
+     * Ate a v12.5.7 as semanas acima de 12 eram gravadas como 12, mas as datas eram mantidas.
+     * Recupera a semana real pela data, usando como referencia uma sessao anterior a semana 12.
+     */
+    fun restoreCollapsedRunningWeeks(slots: List<Mo2RunningWeekSlot>): List<Int> {
+        val anchor = slots
+            .filter { it.week in 1 until LegacyMaxRunningPlanWeeks }
+            .mapNotNull { slot -> mondayOf(slot.scheduledDate)?.minusWeeks(slot.week - 1L) }
+            .minOrNull()
+            ?: return slots.map { it.week }
+        return slots.map { slot ->
+            val monday = mondayOf(slot.scheduledDate)
+            if (slot.week != LegacyMaxRunningPlanWeeks || monday == null) {
+                slot.week
+            } else {
+                (ChronoUnit.WEEKS.between(anchor, monday) + 1L)
+                    .coerceIn(LegacyMaxRunningPlanWeeks.toLong(), MaxRunningPlanWeeks.toLong())
+                    .toInt()
+            }
+        }
+    }
+
+    private fun mondayOf(day: String): LocalDate? = try {
+        LocalDate.parse(day).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    } catch (_: Exception) {
+        null
     }
 
     private fun normalize(text: String): String {

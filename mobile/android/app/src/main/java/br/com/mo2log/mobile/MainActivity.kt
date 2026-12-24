@@ -5835,7 +5835,7 @@ class MainActivity : Activity() {
     private fun addRunningPlanWorkout(week: Int) {
         val workout = RunningWorkout(
             id = "custom-run-" + System.currentTimeMillis(),
-            week = week.coerceIn(1, 12),
+            week = week.coerceIn(1, Mo2PersonalPlanRules.MaxRunningPlanWeeks),
             dayName = "Segunda",
             dayIndex = 1,
             title = "Nova corrida",
@@ -5863,7 +5863,7 @@ class MainActivity : Activity() {
         focusRaw: String,
         descriptionRaw: String,
     ) {
-        val week = weekRaw.toIntOrNull()?.coerceIn(1, 12)
+        val week = weekRaw.toIntOrNull()?.coerceIn(1, Mo2PersonalPlanRules.MaxRunningPlanWeeks)
         if (week == null || titleRaw.isBlank()) {
             Toast.makeText(this, "Informe semana e nome validos.", Toast.LENGTH_SHORT).show()
             return
@@ -13731,7 +13731,7 @@ class MainActivity : Activity() {
                 val dayIndex = item.optInt("dayIndex", 1).coerceIn(1, 7)
                 workouts.add(RunningWorkout(
                     id = item.optString("id").ifBlank { "custom-run-" + index },
-                    week = item.optInt("week", 1).coerceIn(1, 12),
+                    week = item.optInt("week", 1).coerceIn(1, Mo2PersonalPlanRules.MaxRunningPlanWeeks),
                     dayName = weekdayNames()[dayIndex - 1],
                     dayIndex = dayIndex,
                     title = item.optString("title").ifBlank { "Corrida" },
@@ -13743,7 +13743,12 @@ class MainActivity : Activity() {
                     isRace = item.optBoolean("isRace", false),
                 ))
             }
-            workouts.ifEmpty { null }
+            val restoredWeeks = Mo2PersonalPlanRules.restoreCollapsedRunningWeeks(
+                workouts.map { Mo2RunningWeekSlot(it.week, it.scheduledDate) },
+            )
+            workouts
+                .mapIndexed { index, workout -> workout.copy(week = restoredWeeks[index]) }
+                .ifEmpty { null }
         } catch (_: Exception) {
             null
         }

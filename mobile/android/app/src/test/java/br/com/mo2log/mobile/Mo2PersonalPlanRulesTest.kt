@@ -72,4 +72,31 @@ class Mo2PersonalPlanRulesTest {
         assertEquals(2.0, Mo2PersonalPlanRules.baseRunningDistance(1.8, 0.9), 0.001)
         assertEquals(8.0, Mo2PersonalPlanRules.baseRunningSpeed(8.3, 0.3), 0.001)
     }
+
+    @Test
+    fun collapsedWeeksAreRestoredFromDatesInSeventeenWeekCycle() {
+        val start = java.time.LocalDate.parse("2026-11-30")
+        val collapsed = (1..17).map { week ->
+            Mo2RunningWeekSlot(minOf(week, 12), start.plusWeeks(week - 1L).toString())
+        } + Mo2RunningWeekSlot(12, "2027-03-27")
+
+        val restored = Mo2PersonalPlanRules.restoreCollapsedRunningWeeks(collapsed)
+
+        assertEquals((1..17).toList() + 17, restored)
+        assertEquals(
+            restored,
+            Mo2PersonalPlanRules.restoreCollapsedRunningWeeks(
+                collapsed.mapIndexed { index, slot -> slot.copy(week = restored[index]) },
+            ),
+        )
+    }
+
+    @Test
+    fun weeksWithoutUsableDatesOrReferenceAreKept() {
+        val undated = listOf(Mo2RunningWeekSlot(1, "2026-11-30"), Mo2RunningWeekSlot(12, ""))
+        val withoutReference = listOf(Mo2RunningWeekSlot(12, "2027-02-15"), Mo2RunningWeekSlot(12, "2027-02-22"))
+
+        assertEquals(listOf(1, 12), Mo2PersonalPlanRules.restoreCollapsedRunningWeeks(undated))
+        assertEquals(listOf(12, 12), Mo2PersonalPlanRules.restoreCollapsedRunningWeeks(withoutReference))
+    }
 }
