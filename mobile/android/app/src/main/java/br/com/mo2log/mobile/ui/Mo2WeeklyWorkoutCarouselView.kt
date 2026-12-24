@@ -6,17 +6,20 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.animation.DecelerateInterpolator
 import br.com.mo2log.mobile.R
 import kotlin.math.abs
@@ -29,12 +32,14 @@ data class Mo2WeeklyWorkoutActivity(
     val planIndex: Int? = null,
     val workoutId: String? = null,
     val completed: Boolean = false,
+    val details: String = "",
 )
 
 data class Mo2WeeklyWorkoutSlide(
     val day: String,
     val dayIndex: Int,
     val activities: List<Mo2WeeklyWorkoutActivity>,
+    val isToday: Boolean = false,
 )
 
 object Mo2WeeklyCarouselState {
@@ -73,15 +78,9 @@ class Mo2WeeklyWorkoutCarouselView(
     private val onSlideClick: (Mo2WeeklyWorkoutSlide, Mo2WeeklyWorkoutActivity) -> Unit,
 ) : View(context) {
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeJoin = Paint.Join.ROUND
-        strokeCap = Paint.Cap.ROUND
-    }
     private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val regularTypeface = resources.getFont(R.font.be_vietnam_pro_regular)
-    private val strongTypeface = Typeface.create(regularTypeface, Typeface.BOLD)
+    private val displayTypeface = Mo2Fonts.display(context)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val bitmaps: Map<Int, Bitmap?> = slides
         .flatMap { slide -> slide.activities }
@@ -116,97 +115,132 @@ class Mo2WeeklyWorkoutCarouselView(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val measuredWidth = resolveSize(suggestedMinimumWidth, widthMeasureSpec)
-        val desiredHeight = (measuredWidth * 0.90f).toInt()
+        val desiredHeight = max(context.mo2Dp(372), sp(330f).toInt())
         setMeasuredDimension(measuredWidth, resolveSize(desiredHeight, heightMeasureSpec))
     }
+
+    private fun peekWidth(): Float =
+        if (slides.size > 1) minOf(context.mo2Dp(77).toFloat(), width * 0.2f) else context.mo2Dp(Mo2Spacing.Lg).toFloat()
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (slides.isEmpty() || width <= 0 || height <= 0) return
-
-        val borderInset = context.mo2Dp(2).toFloat()
-        val card = RectF(borderInset, borderInset, width - borderInset, height - borderInset)
-        val radius = context.mo2Dp(Mo2Radius.Md).toFloat()
-        val clipPath = Path().apply { addRoundRect(card, radius, radius, Path.Direction.CW) }
-
-        canvas.save()
-        canvas.clipPath(clipPath)
-        if (transitionProgress < 1f &&
-            (previousIndex != currentIndex || previousActivityIndex != currentActivityIndex)) {
-            drawSlideLayer(canvas, card, previousIndex, previousActivityIndex, ((1f - transitionProgress) * 255f).toInt())
-            drawSlideLayer(canvas, card, currentIndex, currentActivityIndex, (transitionProgress * 255f).toInt())
-        } else {
-            drawSlide(canvas, card, currentIndex, currentActivityIndex)
+        val gap = context.mo2Dp(Mo2Spacing.Sm).toFloat()
+        val split = width - peekWidth()
+        val hero = RectF(0f, 0f, if (slides.size > 1) split - gap else split, height.toFloat())
+        val fading = transitionProgress < 1f &&
+            (previousIndex != currentIndex || previousActivityIndex != currentActivityIndex)
+        drawClipped(canvas, hero) {
+            if (fading) drawHero(canvas, hero, previousIndex, previousActivityIndex)
+            val checkpoint = canvas.saveLayerAlpha(hero, if (fading) (transitionProgress * 255f).toInt() else 255)
+            drawHero(canvas, hero, currentIndex, currentActivityIndex)
+            canvas.restoreToCount(checkpoint)
         }
+        if (slides.size > 1) {
+            // A largura real passa da borda para mostrar que ha mais dias ao lado.
+            val peek = RectF(split, 0f, split + context.mo2Dp(110), height.toFloat())
+            drawClipped(canvas, peek) { drawPeek(canvas, peek, Mo2WeeklyCarouselState.next(currentIndex, slides.size)) }
+        }
+    }
+
+    private fun drawClipped(canvas: Canvas, area: RectF, draw: () -> Unit) {
+        val radius = context.mo2Dp(32).toFloat()
+        canvas.save()
+        canvas.clipPath(Path().apply { addRoundRect(area, radius, radius, Path.Direction.CW) })
+        draw()
         canvas.restore()
-
-        val completed = currentActivity()?.completed == true
-        strokePaint.color = if (completed) Mo2Colors.Primary else Mo2Colors.Border
-        strokePaint.strokeWidth = context.mo2Dp(if (completed) 3 else 1).toFloat()
-        canvas.drawRoundRect(card, radius, radius, strokePaint)
     }
 
-    private fun drawSlideLayer(canvas: Canvas, card: RectF, index: Int, activityIndex: Int, alpha: Int) {
-        if (alpha <= 0) return
-        val checkpoint = canvas.saveLayerAlpha(card, alpha.coerceIn(0, 255))
-        drawSlide(canvas, card, index, activityIndex)
-        canvas.restoreToCount(checkpoint)
+    private fun drawPhoto(canvas: Canvas, area: RectF, imageRes: Int, from: Float, to: Float, shade: Int) {
+        val bitmap = bitmaps[imageRes]
+        if (bitmap != null) {
+            canvas.drawBitmap(bitmap, sourceRect(bitmap, area), area, imagePaint)
+        } else {
+            fillPaint.color = Mo2Colors.SurfaceAlt
+            canvas.drawRect(area, fillPaint)
+        }
+        fillPaint.shader = LinearGradient(
+            0f, area.height() * from, 0f, area.height() * to, 0x00040E08, shade, Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(area, fillPaint)
+        fillPaint.shader = null
     }
 
-    private fun drawSlide(canvas: Canvas, card: RectF, index: Int, activityIndex: Int) {
+    private fun drawPeek(canvas: Canvas, area: RectF, index: Int) {
+        val slide = slides[index]
+        drawPhoto(canvas, area, slide.activities.first().imageRes, 0.35f, 1f, 0xE0040E08.toInt())
+        drawText(
+            canvas, slide.day.take(3), area.left + context.mo2Dp(14), area.bottom - context.mo2Dp(22),
+            16f, OnPhoto, Mo2Fonts.Medium, Paint.Align.LEFT,
+        )
+    }
+
+    private fun drawHero(canvas: Canvas, area: RectF, index: Int, activityIndex: Int) {
         val slide = slides[index]
         val activity = slide.activities[Mo2WeeklyCarouselState.normalized(activityIndex, slide.activities.size)]
-        val bitmap = bitmaps[activity.imageRes]
-        if (bitmap != null) {
-            canvas.drawBitmap(bitmap, sourceRect(bitmap, card), card, imagePaint)
-        } else {
-            fillPaint.color = Mo2Colors.SurfaceElevated
-            canvas.drawRect(card, fillPaint)
+        val running = activity.destination == "running"
+        drawPhoto(canvas, area, activity.imageRes, 0.28f, 0.66f, 0xE6040E08.toInt())
+
+        val pad = context.mo2Dp(20).toFloat()
+        val room = area.width() - pad * 2f
+        val button = RectF(area.left + pad, area.bottom - pad - context.mo2Dp(56), area.right - pad, area.bottom - pad)
+        fillPaint.color = if (activity.completed) PhotoNeutral else PhotoPrimary
+        canvas.drawRoundRect(button, button.height() / 2f, button.height() / 2f, fillPaint)
+        val action = when {
+            activity.completed -> "Ver treino"
+            running -> "Abrir corrida"
+            else -> "Abrir treino"
+        }
+        drawText(
+            canvas, action, button.centerX(), button.centerY() + sp(6f), 16f,
+            if (activity.completed) OnPhoto else OnPhotoPrimary, Mo2Fonts.Medium, Paint.Align.CENTER,
+        )
+
+        var baseline = button.top - context.mo2Dp(18)
+        if (activity.details.isNotBlank()) {
+            drawFittedText(canvas, activity.details, area.left + pad, baseline, room, 15f, 12f, Typeface.DEFAULT)
+            baseline -= sp(26f)
+        }
+        val title = titleLines(activity.title, room)
+        title.asReversed().forEach { line ->
+            drawFittedText(canvas, line, area.left + pad, baseline, room, 26f, 18f, displayTypeface)
+            baseline -= sp(31f)
         }
 
-        val bandTop = card.bottom - card.height() * 0.31f
-        fillPaint.color = Mo2Colors.SurfaceAlt
-        canvas.drawRect(card.left, bandTop, card.right, card.bottom, fillPaint)
-
-        val horizontalPadding = context.mo2Dp(Mo2Spacing.Lg).toFloat()
-        val dayBaseline = bandTop + context.mo2Dp(28)
+        val chipText = buildString {
+            append(if (slide.isToday) "Hoje, " + slide.day.lowercase().substringBefore("-") else slide.day)
+            if (activity.completed) append(" · feito")
+            if (slide.activities.size > 1) {
+                append(" · ").append(Mo2WeeklyCarouselState.normalized(activityIndex, slide.activities.size) + 1)
+                    .append(" de ").append(slide.activities.size)
+            }
+        }
+        textPaint.typeface = Mo2Fonts.Medium
+        textPaint.textSize = sp(13f)
+        val chipHeight = max(context.mo2Dp(32).toFloat(), sp(26f))
+        val chipBottom = baseline + sp(2f)
+        val chip = RectF(
+            area.left + pad, chipBottom - chipHeight,
+            minOf(area.left + pad + textPaint.measureText(chipText) + context.mo2Dp(24), area.right - pad), chipBottom,
+        )
+        fillPaint.color = if (running) PhotoRunning else PhotoStrength
+        canvas.drawRoundRect(chip, context.mo2Dp(10).toFloat(), context.mo2Dp(10).toFloat(), fillPaint)
         drawText(
-            canvas = canvas,
-            text = slide.day.uppercase(),
-            x = card.left + horizontalPadding,
-            baseline = dayBaseline,
-            sizeSp = 13f,
-            color = Mo2Colors.Primary,
-            typeface = strongTypeface,
-            align = Paint.Align.LEFT,
+            canvas, chipText, chip.left + context.mo2Dp(12), chip.centerY() + sp(4.5f), 13f,
+            if (running) OnPhotoRunning else OnPhotoStrength, Mo2Fonts.Medium, Paint.Align.LEFT,
         )
+    }
 
-        drawText(
-            canvas = canvas,
-            text = buildString {
-                append(index + 1).append('/').append(slides.size)
-                if (slide.activities.size > 1) {
-                    append(" | ").append(Mo2WeeklyCarouselState.normalized(activityIndex, slide.activities.size) + 1)
-                        .append('/').append(slide.activities.size)
-                }
-            },
-            x = card.right - horizontalPadding,
-            baseline = dayBaseline,
-            sizeSp = 13f,
-            color = Mo2Colors.TextSecondary,
-            typeface = regularTypeface,
-            align = Paint.Align.RIGHT,
-        )
-
-        drawFittedText(
-            canvas = canvas,
-            text = activity.title,
-            x = card.left + horizontalPadding,
-            baseline = bandTop + context.mo2Dp(65),
-            maxWidth = card.width() - horizontalPadding * 2f - context.mo2Dp(34),
-        )
-        drawChevron(canvas, card.right - horizontalPadding, bandTop + context.mo2Dp(59))
-        drawDots(canvas, card, index)
+    /** Divide o titulo em ate duas linhas, sem cortar palavras. */
+    private fun titleLines(title: String, room: Float): List<String> {
+        textPaint.typeface = displayTypeface
+        textPaint.textSize = sp(26f)
+        if (textPaint.measureText(title) <= room) return listOf(title)
+        val words = title.split(' ')
+        var count = 1
+        while (count < words.size && textPaint.measureText(words.take(count + 1).joinToString(" ")) <= room) count++
+        if (count >= words.size) return listOf(title)
+        return listOf(words.take(count).joinToString(" "), words.drop(count).joinToString(" "))
     }
 
     private fun sourceRect(bitmap: Bitmap, target: RectF): android.graphics.Rect {
@@ -223,22 +257,31 @@ class Mo2WeeklyWorkoutCarouselView(
         }
     }
 
-    private fun drawFittedText(canvas: Canvas, text: String, x: Float, baseline: Float, maxWidth: Float) {
-        textPaint.typeface = regularTypeface
-        textPaint.textSize = sp(24f)
+    private fun drawFittedText(
+        canvas: Canvas,
+        text: String,
+        x: Float,
+        baseline: Float,
+        maxWidth: Float,
+        sizeSp: Float,
+        minSp: Float,
+        typeface: Typeface,
+    ) {
+        textPaint.typeface = typeface
+        textPaint.textSize = sp(sizeSp)
         textPaint.letterSpacing = 0f
-        while (textPaint.measureText(text) > maxWidth && textPaint.textSize > sp(17f)) {
+        while (textPaint.measureText(text) > maxWidth && textPaint.textSize > sp(minSp)) {
             textPaint.textSize -= sp(0.5f)
         }
         val fittedText = if (textPaint.measureText(text) <= maxWidth) {
             text
         } else {
-            val suffix = "..."
+            val suffix = "…"
             val availableWidth = (maxWidth - textPaint.measureText(suffix)).coerceAtLeast(0f)
             val count = textPaint.breakText(text, true, availableWidth, null)
             text.take(count).trimEnd() + suffix
         }
-        textPaint.color = Mo2Colors.TextPrimary
+        textPaint.color = OnPhoto
         textPaint.textAlign = Paint.Align.LEFT
         canvas.drawText(fittedText, x, baseline, textPaint)
     }
@@ -259,26 +302,6 @@ class Mo2WeeklyWorkoutCarouselView(
         textPaint.textAlign = align
         textPaint.letterSpacing = 0f
         canvas.drawText(text, x, baseline, textPaint)
-    }
-
-    private fun drawChevron(canvas: Canvas, centerX: Float, centerY: Float) {
-        strokePaint.color = Mo2Colors.TextPrimary
-        strokePaint.strokeWidth = context.mo2Dp(2).toFloat()
-        val size = context.mo2Dp(8).toFloat()
-        canvas.drawLine(centerX - size / 2f, centerY - size, centerX + size / 2f, centerY, strokePaint)
-        canvas.drawLine(centerX + size / 2f, centerY, centerX - size / 2f, centerY + size, strokePaint)
-    }
-
-    private fun drawDots(canvas: Canvas, card: RectF, selectedIndex: Int) {
-        val radius = context.mo2Dp(3).toFloat()
-        val gap = context.mo2Dp(12).toFloat()
-        val totalWidth = gap * (slides.size - 1)
-        val startX = card.centerX() - totalWidth / 2f
-        val centerY = card.bottom - context.mo2Dp(18)
-        slides.indices.forEach { index ->
-            fillPaint.color = if (index == selectedIndex) Mo2Colors.Primary else Mo2Colors.TextMuted
-            canvas.drawCircle(startX + index * gap, centerY, if (index == selectedIndex) radius + context.mo2Dp(1) else radius, fillPaint)
-        }
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -306,8 +329,7 @@ class Mo2WeeklyWorkoutCarouselView(
                 if (abs(deltaX) >= swipeThreshold && abs(deltaX) > abs(deltaY)) {
                     if (deltaX < 0f) showNext() else showPrevious()
                 } else if (abs(deltaX) < touchSlop * 2f && abs(deltaY) < touchSlop * 2f) {
-                    val arrowArea = context.mo2Dp(66)
-                    if (event.x >= width - arrowArea) showNext() else performClick()
+                    if (slides.size > 1 && event.x >= width - peekWidth()) showNext() else performClick()
                 }
                 return true
             }
@@ -351,7 +373,7 @@ class Mo2WeeklyWorkoutCarouselView(
 
         transitionProgress = 0f
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 180L
+            duration = 150L
             interpolator = DecelerateInterpolator()
             addUpdateListener { animation ->
                 transitionProgress = animation.animatedValue as Float
@@ -379,7 +401,7 @@ class Mo2WeeklyWorkoutCarouselView(
         }
         transitionProgress = 0f
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 220L
+            duration = 150L
             interpolator = DecelerateInterpolator()
             addUpdateListener { animation ->
                 transitionProgress = animation.animatedValue as Float
@@ -406,7 +428,7 @@ class Mo2WeeklyWorkoutCarouselView(
         contentDescription = slides.getOrNull(currentIndex)?.let { slide ->
             val activity = currentActivity()
             slide.day + ", " + activity?.title.orEmpty() +
-                (if (activity?.completed == true) ", concluido" else ", pendente") +
+                (if (activity?.completed == true) ", concluído" else ", pendente") +
                 ". Dia " + (currentIndex + 1) + " de " + slides.size + ". Deslize para trocar."
         }.orEmpty()
     }
@@ -422,9 +444,35 @@ class Mo2WeeklyWorkoutCarouselView(
         super.onDetachedFromWindow()
     }
 
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        if (slides.size > 1) {
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD)
+        }
+    }
+
+    override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean = when (action) {
+        AccessibilityNodeInfo.ACTION_SCROLL_FORWARD -> { showNext(); true }
+        AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD -> { showPrevious(); true }
+        else -> super.performAccessibilityAction(action, arguments)
+    }
+
     private fun sp(value: Float): Float = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_SP,
         value,
         resources.displayMetrics,
     )
+
+    /** Cores sobre foto: iguais nos dois temas, porque a foto e sempre escurecida. */
+    private companion object {
+        const val OnPhoto = -0x1
+        val PhotoPrimary = 0xFF4BE277.toInt()
+        val OnPhotoPrimary = 0xFF003915.toInt()
+        val PhotoNeutral = 0xFF3A4A3E.toInt()
+        val PhotoRunning = 0xFFCBE6FF.toInt()
+        val OnPhotoRunning = 0xFF003F5C.toInt()
+        val PhotoStrength = 0xFFCBF0CE.toInt()
+        val OnPhotoStrength = 0xFF00461C.toInt()
+    }
 }

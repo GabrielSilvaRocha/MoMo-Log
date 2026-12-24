@@ -3,6 +3,7 @@ package br.com.mo2log.mobile.ui
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -134,6 +135,66 @@ object Mo2Components {
         )
     }
 
+    /** Troca divisores por uma lista agrupada: cada item vira um bloco, com 3dp entre eles. */
+    fun styleSegments(group: LinearLayout, color: Int = Mo2Colors.Surface): LinearLayout {
+        val context = group.context
+        for (index in group.childCount - 1 downTo 0) {
+            if (group.getChildAt(index).javaClass == View::class.java) group.removeViewAt(index)
+        }
+        group.background = null
+        group.setPadding(0, 0, 0, 0)
+        for (index in 0 until group.childCount) {
+            val row = group.getChildAt(index)
+            row.background = Mo2Drawables.segment(context, color, index == 0, index == group.childCount - 1)
+            row.setPadding(
+                context.mo2Dp(Mo2Spacing.Lg),
+                context.mo2Dp(Mo2Spacing.Md),
+                context.mo2Dp(Mo2Spacing.Md),
+                context.mo2Dp(Mo2Spacing.Md),
+            )
+            row.minimumHeight = context.mo2Dp(72)
+            (row.layoutParams as LinearLayout.LayoutParams).topMargin = if (index == 0) 0 else context.mo2Dp(3)
+        }
+        return group
+    }
+
+    /** Linha padrao de lista: icone em circulo, titulo, apoio e um elemento opcional no fim. */
+    fun listItem(
+        context: Context,
+        icon: View,
+        iconBackground: Int,
+        title: String,
+        subtitle: String,
+        trailing: View? = null,
+    ): LinearLayout {
+        val row = LinearLayout(context)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        val circle = FrameLayout(context)
+        circle.background = Mo2Drawables.rounded(context, iconBackground, Mo2Radius.Pill)
+        circle.addView(icon, FrameLayout.LayoutParams(context.mo2Dp(24), context.mo2Dp(24), Gravity.CENTER))
+        row.addView(circle, LinearLayout.LayoutParams(context.mo2Dp(44), context.mo2Dp(44)))
+        val text = LinearLayout(context)
+        text.orientation = LinearLayout.VERTICAL
+        text.addView(label(context, title, Mo2Colors.TextPrimary, 16f, true))
+        if (subtitle.isNotBlank()) text.addView(label(context, subtitle, Mo2Colors.TextSecondary, 14f, false))
+        row.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = context.mo2Dp(14)
+            marginEnd = context.mo2Dp(Mo2Spacing.Sm)
+        })
+        if (trailing != null) row.addView(trailing)
+        row.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        )
+        return row
+    }
+
+    fun chevron(context: Context, color: Int = Mo2Colors.TextSecondary): View =
+        Mo2ActionIconView(context, Mo2ActionIcon.ChevronRight, color).apply {
+            layoutParams = LinearLayout.LayoutParams(context.mo2Dp(20), context.mo2Dp(20))
+        }
+
     fun bottomNavigationItem(
         context: Context,
         title: String,
@@ -191,7 +252,8 @@ object Mo2Components {
 
     fun sectionHeader(context: Context, text: String): TextView {
         val view = label(context, text, Mo2Colors.TextPrimary, Mo2Type.SectionTitle, true)
-        view.setPadding(0, context.mo2Dp(Mo2Spacing.Xxl), 0, context.mo2Dp(Mo2Spacing.Sm))
+        view.setPadding(context.mo2Dp(Mo2Spacing.Xs), context.mo2Dp(Mo2Spacing.Lg), 0, context.mo2Dp(10))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) view.isAccessibilityHeading = true
         return view
     }
 

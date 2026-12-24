@@ -39,6 +39,13 @@ enum class Mo2ActionIcon {
     Voice,
     Diagnostics,
     Trash,
+    Check,
+    Stop,
+    Skip,
+    Swap,
+    Info,
+    ChevronLeft,
+    Palette,
 }
 
 @SuppressLint("ViewConstructor")
@@ -110,8 +117,41 @@ class Mo2ActionIconView(
             Mo2ActionIcon.Voice -> drawVoice(canvas)
             Mo2ActionIcon.Diagnostics -> drawDiagnostics(canvas)
             Mo2ActionIcon.Trash -> drawTrash(canvas)
+            Mo2ActionIcon.Check -> drawPolyline(canvas, 5f, 12.5f, 10f, 17.5f, 19.5f, 7f)
+            Mo2ActionIcon.Stop -> {
+                paint.style = Paint.Style.FILL_AND_STROKE
+                canvas.drawRoundRect(7f, 7f, 17f, 17f, 1.5f, 1.5f, paint)
+            }
+            Mo2ActionIcon.Skip -> {
+                drawPolyline(canvas, 6f, 6f, 14f, 12f, 6f, 18f, 6f, 6f)
+                canvas.drawLine(18f, 6f, 18f, 18f, paint)
+            }
+            Mo2ActionIcon.Swap -> {
+                canvas.drawLine(4f, 8f, 19f, 8f, paint)
+                drawPolyline(canvas, 15.5f, 4.5f, 19f, 8f, 15.5f, 11.5f)
+                canvas.drawLine(5f, 16f, 20f, 16f, paint)
+                drawPolyline(canvas, 8.5f, 12.5f, 5f, 16f, 8.5f, 19.5f)
+            }
+            Mo2ActionIcon.Info -> {
+                canvas.drawCircle(12f, 12f, 8.5f, paint)
+                canvas.drawLine(12f, 11.5f, 12f, 16f, paint)
+                canvas.drawPoint(12f, 8.2f, paint)
+            }
+            Mo2ActionIcon.ChevronLeft -> drawPolyline(canvas, 15f, 5f, 8f, 12f, 15f, 19f)
+            Mo2ActionIcon.Palette -> {
+                canvas.drawCircle(12f, 12f, 8.5f, paint)
+                canvas.drawPoint(8.5f, 11f, paint)
+                canvas.drawPoint(12f, 8f, paint)
+                canvas.drawPoint(15.5f, 11f, paint)
+            }
         }
         canvas.restore()
+    }
+
+    private fun drawPolyline(canvas: Canvas, vararg points: Float) {
+        for (index in 0..points.size - 4 step 2) {
+            canvas.drawLine(points[index], points[index + 1], points[index + 2], points[index + 3], paint)
+        }
     }
 
     private fun drawBack(canvas: Canvas) {

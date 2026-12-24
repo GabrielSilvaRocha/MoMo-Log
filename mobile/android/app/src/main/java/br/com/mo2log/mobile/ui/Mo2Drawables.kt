@@ -68,6 +68,12 @@ object Mo2Drawables {
         return drawable
     }
 
+    fun corners(context: Context, color: Int, tl: Int, tr: Int, br: Int, bl: Int): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadii = listOf(tl, tr, br, bl).flatMap { r -> List(2) { context.mo2Dp(r).toFloat() } }.toFloatArray()
+        }
+
     /** Item de lista agrupada: cantos grandes nas pontas do grupo e pequenos entre os itens. */
     fun segment(context: Context, color: Int, first: Boolean, last: Boolean): GradientDrawable {
         val large = context.mo2Dp(24).toFloat()
