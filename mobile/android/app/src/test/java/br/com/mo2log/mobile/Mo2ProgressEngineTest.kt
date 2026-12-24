@@ -48,14 +48,14 @@ class Mo2ProgressEngineTest {
     @Test
     fun dataHealthWarnsAboutOldBackup() {
         val result = Mo2ProgressEngine.dataHealth(invalidCollections = 0, backupAgeDays = 12, recordCount = 40)
-        assertEquals("Atencao", result.status)
+        assertEquals("Atenção", result.status)
         assertTrue(result.issues.any { it.contains("7 dias") })
     }
 
     @Test
     fun dataHealthAcceptsCleanData() {
         val result = Mo2ProgressEngine.dataHealth(invalidCollections = 0, backupAgeDays = 1, recordCount = 40)
-        assertEquals("Integro", result.status)
+        assertEquals("Íntegro", result.status)
         assertTrue(result.issues.isEmpty())
     }
 

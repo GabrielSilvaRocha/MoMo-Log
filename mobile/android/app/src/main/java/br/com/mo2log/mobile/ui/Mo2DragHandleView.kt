@@ -15,7 +15,7 @@ class Mo2DragHandleView(context: Context) : View(context) {
     init {
         minimumWidth = context.mo2Dp(32)
         minimumHeight = context.mo2Dp(40)
-        contentDescription = "Reordenar exercicio"
+        contentDescription = "Reordenar exercício"
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
     }
 

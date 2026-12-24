@@ -31,8 +31,8 @@ class Mo2RaceForecastRulesTest {
     @Test
     fun confidenceKeepsFiveKmRulesAndAsksMoreVolumeForLongerRaces() {
         assertEquals("Alta", Mo2RaceForecastRules.confidence(5, 20.0, 5.0))
-        assertEquals("Media", Mo2RaceForecastRules.confidence(2, 6.0, 5.0))
-        assertEquals("Media", Mo2RaceForecastRules.confidence(5, 28.9, 13.0))
+        assertEquals("Média", Mo2RaceForecastRules.confidence(2, 6.0, 5.0))
+        assertEquals("Média", Mo2RaceForecastRules.confidence(5, 28.9, 13.0))
         assertEquals("Baixa", Mo2RaceForecastRules.confidence(2, 6.0, 13.0))
     }
 

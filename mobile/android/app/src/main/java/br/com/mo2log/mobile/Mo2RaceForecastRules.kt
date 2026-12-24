@@ -36,7 +36,7 @@ object Mo2RaceForecastRules {
         val reference = targetDistanceKm.coerceAtLeast(ReferenceDistanceKm)
         return when {
             sampleCount >= 5 && totalDistanceKm >= reference * 4.0 -> "Alta"
-            sampleCount >= 2 && totalDistanceKm >= reference * 1.2 -> "Media"
+            sampleCount >= 2 && totalDistanceKm >= reference * 1.2 -> "Média"
             else -> "Baixa"
         }
     }

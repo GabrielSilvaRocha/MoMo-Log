@@ -61,14 +61,14 @@ object Mo2ProgressEngine {
 
     fun dataHealth(invalidCollections: Int, backupAgeDays: Int?, recordCount: Int): Mo2DataHealth {
         val issues = mutableListOf<String>()
-        if (invalidCollections > 0) issues.add(invalidCollections.toString() + " colecao(oes) local(is) precisam de revisao")
-        if (recordCount > 0 && backupAgeDays == null) issues.add("backup ainda nao criado")
+        if (invalidCollections > 0) issues.add(invalidCollections.toString() + " coleção(ões) local(is) precisam de revisão")
+        if (recordCount > 0 && backupAgeDays == null) issues.add("backup ainda não criado")
         if (backupAgeDays != null && backupAgeDays > 7) issues.add("backup tem mais de 7 dias")
         return Mo2DataHealth(
             status = when {
                 invalidCollections > 0 -> "Revisar"
-                issues.isNotEmpty() -> "Atencao"
-                else -> "Integro"
+                issues.isNotEmpty() -> "Atenção"
+                else -> "Íntegro"
             },
             issues = issues,
         )
@@ -76,12 +76,12 @@ object Mo2ProgressEngine {
 
     fun volumeBalance(volumes: Map<String, Double>): String {
         val positive = volumes.filterValues { it > 0.0 }
-        if (positive.size < 2) return "Registre mais grupos musculares para comparar o equilibrio."
+        if (positive.size < 2) return "Registre mais grupos musculares para comparar o equilíbrio."
         val strongest = positive.maxBy { it.value }
         val weakest = positive.minBy { it.value }
         if (weakest.value <= 0.0 || strongest.value / weakest.value >= 3.0) {
-            return "Volume concentrado em " + strongest.key + ". Revise " + weakest.key + " na proxima semana."
+            return "Volume concentrado em " + strongest.key + ". Revise " + weakest.key + " na próxima semana."
         }
-        return "Distribuicao equilibrada entre os grupos registrados."
+        return "Distribuição equilibrada entre os grupos registrados."
     }
 }

@@ -279,14 +279,14 @@ class RemoteExerciseMediaView(
         image.minimumHeight = 0
         addView(image, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
-        status.text = "Carregando midia de execucao..."
+        status.text = "Carregando mídia de execução..."
         status.setTextColor(Mo2Colors.TextSecondary)
         status.textSize = 12f
         status.gravity = Gravity.CENTER
         addView(status, LayoutParams(LayoutParams.MATCH_PARENT, 34))
 
         if (links.isEmpty()) {
-            status.text = "Midia indisponivel para este exercicio"
+            status.text = "Mídia indisponível para este exercício"
         } else if (links.size == 1 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             loadSingleMedia(links.first())
         } else {
@@ -348,7 +348,7 @@ class RemoteExerciseMediaView(
                     if (!showSourceLabel) status.visibility = GONE
                 } else {
                     status.visibility = VISIBLE
-                    status.text = "Nao foi possivel carregar a midia agora"
+                    status.text = "Não foi possível carregar a mídia agora"
                 }
             }
         }.start()
@@ -485,16 +485,16 @@ class MainActivity : Activity() {
     private val runningPlan: List<RunningWorkout>
         get() = buildRunningPlan()
     private val primaryNavItems = listOf(
-        NavItem("home", "Inicio"),
+        NavItem("home", "Início"),
         NavItem("workout", "Treino"),
         NavItem("running", "Corrida"),
         NavItem("more", "Mais"),
     )
     private val secondaryNavItems = listOf(
         NavItem("plan_editor", "Plano"),
-        NavItem("exercises", "Exercicios"),
-        NavItem("history", "Historico"),
-        NavItem("stats", "Evolucao"),
+        NavItem("exercises", "Exercícios"),
+        NavItem("history", "Histórico"),
+        NavItem("stats", "Evolução"),
         NavItem("goals", "Metas"),
         NavItem("coach", "Coach"),
         NavItem("profile", "Perfil e dados"),
@@ -553,8 +553,8 @@ class MainActivity : Activity() {
         if (BuildConfig.DEBUG) {
             Log.d(
                 SPORT_X20_LOG_TAG,
-                "Sport X20: ${state.connectionStatus} | combined=${state.combinedBatteryPercent} | " +
-                    "left=${state.leftBatteryPercent} | right=${state.rightBatteryPercent} | " +
+                "Sport X20: ${state.connectionStatus} · combined=${state.combinedBatteryPercent} · " +
+                    "left=${state.leftBatteryPercent} · right=${state.rightBatteryPercent} · " +
                     "case=${state.caseBatteryPercent}",
             )
         }
@@ -776,11 +776,11 @@ class MainActivity : Activity() {
         } else {
             mapOf(
                 "a" to listOf(
-                    "Supino reto ou maquina peitoral",
+                    "Supino reto ou máquina peitoral",
                     "Supino inclinado com halteres",
                     "Desenvolvimento de ombros",
-                    "Elevacao lateral",
-                    "Triceps corda",
+                    "Elevação lateral",
+                    "Tríceps corda",
                     "Prancha",
                 ),
                 "b" to listOf(
@@ -851,7 +851,7 @@ class MainActivity : Activity() {
 
     private fun splitCombinedExerciseNames(name: String): List<String> {
         return when (normalized(name)) {
-            normalized("Supino reto ou maquina peitoral") -> listOf("Supino reto", "Maquina peitoral")
+            normalized("Supino reto ou máquina peitoral") -> listOf("Supino reto", "Máquina peitoral")
             normalized("Agachamento livre ou guiado") -> listOf("Agachamento livre", "Agachamento no Smith")
             normalized("Abdominal ou prancha") -> listOf("Abdominal", "Prancha")
             else -> {
@@ -1043,7 +1043,7 @@ class MainActivity : Activity() {
         titleBox.setPadding(dp(14), 0, 0, 0)
         titleBox.addView(label("MO2 LOG", green, 13f, true))
         titleBox.addView(label("Treino pessoal", white, 25f, true))
-        titleBox.addView(label("Android nativo | v" + versionName, muted, 14f, false))
+        titleBox.addView(label("Android nativo · v" + versionName, muted, 14f, false))
         top.addView(titleBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         top.addView(statusChip("Local"))
         box.addView(top)
@@ -1051,8 +1051,8 @@ class MainActivity : Activity() {
         val summary = LinearLayout(this)
         summary.orientation = LinearLayout.HORIZONTAL
         summary.setPadding(0, dp(14), 0, 0)
-        summary.addView(compactMetric("Hoje", todayLogs().length().toString() + " series"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        summary.addView(compactMetric("Semana", stats.optInt("week_sets").toString() + " series"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        summary.addView(compactMetric("Hoje", todayLogs().length().toString() + " séries"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        summary.addView(compactMetric("Semana", stats.optInt("week_sets").toString() + " séries"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         summary.addView(compactMetric("Volume", stats.optInt("today_volume").toString() + " kg"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         box.addView(summary)
 
@@ -1192,53 +1192,44 @@ class MainActivity : Activity() {
 
     private fun renderMore(root: LinearLayout) {
         root.addView(moreMenuSection(
-            "PLANEJAMENTO",
+            "Planejamento",
             listOf(
                 MoreMenuItem("plan_editor", "Plano", "Treinos, corrida e agenda", Mo2ActionIcon.Calendar),
                 MoreMenuItem("goals", "Metas", "Objetivos e progresso semanal", Mo2ActionIcon.Target),
             ),
         ))
         root.addView(moreMenuSection(
-            "ACOMPANHAMENTO",
+            "Acompanhamento",
             listOf(
-                MoreMenuItem("history", "Historico", "Atividades e registros", Mo2ActionIcon.History),
-                MoreMenuItem("stats", "Evolucao", "Volume, cargas e marcas", Mo2ActionIcon.Chart),
+                MoreMenuItem("history", "Histórico", "Atividades e registros", Mo2ActionIcon.History),
+                MoreMenuItem("stats", "Evolução", "Volume, cargas e marcas", Mo2ActionIcon.Chart),
                 MoreMenuItem("coach", "Coach", "Ajustes para a rotina", Mo2ActionIcon.Coach),
             ),
         ))
         root.addView(moreMenuSection(
-            "BIBLIOTECA",
+            "Biblioteca",
             listOf(
-                MoreMenuItem("exercises", "Exercicios", "GIFs, tecnica e alternativas", Mo2ActionIcon.Dumbbell),
+                MoreMenuItem("exercises", "Exercícios", "GIFs, técnica e alternativas", Mo2ActionIcon.Dumbbell),
             ),
         ))
         val accountItems = mutableListOf(
-            MoreMenuItem("profile", "Perfil e dados", "Backup, preferencias e acessibilidade", Mo2ActionIcon.Person),
+            MoreMenuItem("profile", "Perfil e dados", "Backup, preferências e acessibilidade", Mo2ActionIcon.Person),
         )
         if (shouldShowSoundcoreDiagnostics(BuildConfig.DEBUG)) {
             accountItems.add(MoreMenuItem(
                 SOUNDCORE_DIAGNOSTICS_ID,
-                "Diagnostico Soundcore",
-                "Inspecao Bluetooth e GATT somente leitura",
+                "Diagnóstico Soundcore",
+                "Inspeção Bluetooth e GATT somente leitura",
                 Mo2ActionIcon.Diagnostics,
             ))
         }
-        root.addView(moreMenuSection("CONTA E APP", accountItems))
+        root.addView(moreMenuSection("Conta e app", accountItems))
     }
 
     private fun moreMenuSection(title: String, items: List<MoreMenuItem>): View {
         val section = LinearLayout(this)
         section.orientation = LinearLayout.VERTICAL
-        val heading = label(title, muted, 12f, true)
-        heading.letterSpacing = 0f
-        section.addView(heading, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply {
-            topMargin = dp(Mo2Spacing.Xl)
-            bottomMargin = dp(Mo2Spacing.Sm)
-            marginStart = dp(Mo2Spacing.Xs)
-        })
+        section.addView(sectionTitle(title))
 
         val group = LinearLayout(this)
         group.orientation = LinearLayout.VERTICAL
@@ -1439,20 +1430,12 @@ class MainActivity : Activity() {
         bottomMargin = dp(bottom)
     }
 
-    private fun homeRaceMetric(title: String, value: String): View {
-        val metric = LinearLayout(this)
-        metric.orientation = LinearLayout.VERTICAL
-        metric.gravity = Gravity.END
-        metric.addView(label(title, muted, 10f, true).apply { gravity = Gravity.END })
-        metric.addView(label(value, white, 16f, true).apply { gravity = Gravity.END })
-        return metric
-    }
 
     private fun quickActionsPanel(): View {
         val box = card(surface2)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("ACOES RAPIDAS", green, 13f, true))
-        box.addView(label("Comece pelo que voce vai usar agora.", white, 20f, true))
+        box.addView(label("Ações rápidas", green, 13f, true))
+        box.addView(label("Comece pelo que você vai usar agora.", white, 20f, true))
 
         val firstRow = LinearLayout(this)
         firstRow.orientation = LinearLayout.HORIZONTAL
@@ -1466,7 +1449,7 @@ class MainActivity : Activity() {
 
         val secondRow = LinearLayout(this)
         secondRow.orientation = LinearLayout.HORIZONTAL
-        val history = actionButton("Historico", surface3, white)
+        val history = actionButton("Histórico", surface3, white)
         history.setOnClickListener { switchTab("history") }
         secondRow.addView(history, LinearLayout.LayoutParams(0, dp(56), 1f))
         val backup = actionButton("Backup", surface3, green)
@@ -1543,6 +1526,13 @@ class MainActivity : Activity() {
         val stages = workout.stages.size
         return formatKm(totalRunDistance(workout)) + " · " + formatDuration(estimatedWorkoutSeconds(workout)) +
             " · " + stages + if (stages == 1) " etapa" else " etapas"
+    }
+
+    /** Dia agendado com nome e data, como "Terça, 22/12". */
+    private fun runningDayLabel(workout: RunningWorkout): String {
+        val day = scheduledDayFor(workout)
+        val name = weekdayNames()[(dayIndexFor(day) ?: workout.dayIndex).coerceIn(1, 7) - 1]
+        return name + ", " + formatDayForDisplay(day)
     }
 
     private fun strengthCarouselTitle(plan: WorkoutPlan): String {
@@ -1666,22 +1656,22 @@ class MainActivity : Activity() {
                 else -> "Descanso"
             }
             val description = when {
-                strengthPlan != null && running != null -> "Musculacao primeiro; depois, " + running.description.lowercase(Locale("pt", "BR"))
+                strengthPlan != null && running != null -> "Musculação primeiro; depois, " + running.description.lowercase(Locale("pt", "BR"))
                 strengthPlan != null -> strengthPlan.focus
                 running != null -> running.description
-                isRaceEve -> "Hidrate-se, prepare o material da prova e nao compense treino perdido."
-                else -> "Dia livre para sono, alimentacao e recuperacao."
+                isRaceEve -> "Hidrate-se, prepare o material da prova e não compense treino perdido."
+                else -> "Dia livre para sono, alimentação e recuperação."
             }
             val meta = when {
                 hasStrength && hasRunning -> {
-                    strengthEntries.sumOf { it.second.exercises.size }.toString() + " exercicios | " +
+                    strengthEntries.sumOf { it.second.exercises.size }.toString() + " exercícios · " +
                         formatKm(runningEntries.sumOf(::totalRunDistance))
                 }
-                hasStrength -> strengthEntries.sumOf { it.second.exercises.size }.toString() + " exercicios"
-                hasRunning -> formatKm(runningEntries.sumOf(::totalRunDistance)) + " | " +
+                hasStrength -> strengthEntries.sumOf { it.second.exercises.size }.toString() + " exercícios"
+                hasRunning -> formatKm(runningEntries.sumOf(::totalRunDistance)) + " · " +
                     formatDuration(runningEntries.sumOf(::estimatedWorkoutSeconds))
-                isRaceEve -> "Hidratacao | material | sono"
-                else -> "Sono | alimentacao | recuperacao"
+                isRaceEve -> "Hidratação · material · sono"
+                else -> "Sono · alimentação · recuperação"
             }
             Mo2WeeklyAgendaDay(
                 dayIndex = dayIndex,
@@ -1751,20 +1741,6 @@ class MainActivity : Activity() {
         return SimpleDateFormat("dd", Locale("pt", "BR")).format(currentWeekDay(dayIndex).time)
     }
 
-    private fun currentWeekRangeLabel(): String {
-        val locale = Locale("pt", "BR")
-        val first = currentWeekDay(1).time
-        val last = currentWeekDay(7).time
-        val firstMonth = SimpleDateFormat("MMM", locale).format(first).replace(".", "")
-        val lastMonth = SimpleDateFormat("MMM", locale).format(last).replace(".", "")
-        val firstDay = SimpleDateFormat("dd", locale).format(first)
-        val lastDay = SimpleDateFormat("dd", locale).format(last)
-        return if (firstMonth == lastMonth) {
-            "$firstDay - $lastDay ${lastMonth.uppercase(locale)}"
-        } else {
-            "$firstDay ${firstMonth.uppercase(locale)} - $lastDay ${lastMonth.uppercase(locale)}"
-        }
-    }
 
     private fun dashboardProgressLine(title: String, detail: String, percent: Int, color: Int): View {
         val wrap = LinearLayout(this)
@@ -1881,10 +1857,10 @@ class MainActivity : Activity() {
     }
 
     private fun weekdayNames(): List<String> = listOf(
-        "Segunda", "Terca", "Quarta", "Quinta", "Sexta", "Sabado", "Domingo",
+        "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo",
     )
 
-    private fun weekdayShortNames(): List<String> = listOf("SEG", "TER", "QUA", "QUI", "SEX", "SAB", "DOM")
+    private fun weekdayShortNames(): List<String> = listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
 
     /** Treinos de musculacao da semana atual. A vespera da prova e sempre descanso. */
     private fun currentWeekStrengthPlans(): List<Pair<Int, WorkoutPlan>> {
@@ -1899,9 +1875,9 @@ class MainActivity : Activity() {
     private fun raceEveRestPanel(): View {
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("VESPERA DA PROVA", green, 13f, true))
+        box.addView(label("Véspera da prova", green, 13f, true))
         box.addView(label("Descanso total", white, 22f, true))
-        box.addView(label("A musculacao de hoje foi trocada por descanso. Hidrate-se, separe o material e durma cedo.", muted, 14f, false))
+        box.addView(label("A musculação de hoje foi trocada por descanso. Hidrate-se, separe o material e durma cedo.", muted, 14f, false))
         return box
     }
 
@@ -1929,10 +1905,10 @@ class MainActivity : Activity() {
 
         val box = card(surface2)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("COCKPIT V12", green, 13f, true))
+        box.addView(label("Cockpit", green, 13f, true))
         box.addView(label(mission.first, white, 24f, true))
         box.addView(label(mission.second, muted, 14f, false))
-        box.addView(label("Semana: " + weekSets + "/" + weekTarget + " series (" + weekPercent + "%) | Corridas " + runningDone + "/" + runningTotal, white, 15f, true))
+        box.addView(label("Semana: " + weekSets + "/" + weekTarget + " séries (" + weekPercent + "%) · Corridas " + runningDone + "/" + runningTotal, white, 15f, true))
         box.addView(label(readinessLine(stats), muted, 14f, false))
 
         val row = LinearLayout(this)
@@ -1965,15 +1941,15 @@ class MainActivity : Activity() {
 
         val box = card(surface2)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("CHECKLIST DE CONTINUIDADE", green, 13f, true))
+        box.addView(label("Checklist de continuidade", green, 13f, true))
         listOf(
-            checklistLine(strengthDone, "Musculacao registrada hoje"),
+            checklistLine(strengthDone, "Musculação registrada hoje"),
             checklistLine(runDone, "Corrida registrada hoje"),
-            checklistLine(checkInDone, "Check-in de prontidao feito"),
+            checklistLine(checkInDone, "Check-in de prontidão feito"),
             checklistLine(backupDone, "Backup copiado hoje"),
-            checklistLine(weekSets >= weekTarget, "Meta semanal de series em dia"),
+            checklistLine(weekSets >= weekTarget, "Meta semanal de séries em dia"),
         ).forEach { line -> box.addView(label(line, white, 15f, false)) }
-        box.addView(label("Use o checklist como manutencao do app pessoal: registrar, correr, proteger dados e fechar semana.", muted, 13f, false))
+        box.addView(label("Use o checklist como manutenção do app pessoal: registrar, correr, proteger dados e fechar semana.", muted, 13f, false))
         return box
     }
 
@@ -1981,8 +1957,8 @@ class MainActivity : Activity() {
         val status = readinessStatus()
         val box = card(surface)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("CHECK-IN RAPIDO", green, 13f, true))
-        box.addView(label(if (status.isBlank()) "Como voce esta hoje?" else "Hoje: " + readinessTitle(status), white, 22f, true))
+        box.addView(label("Check-in rápido", green, 13f, true))
+        box.addView(label(if (status.isBlank()) "Como você está hoje?" else "Hoje: " + readinessTitle(status), white, 22f, true))
         box.addView(label(readinessGuidance(status), muted, 14f, false))
 
         val row = LinearLayout(this)
@@ -2010,11 +1986,11 @@ class MainActivity : Activity() {
         return when {
             strength != null && running != null -> Pair(
                 strength.title + " + " + running.title,
-                "Musculacao primeiro; depois siga as etapas planejadas da corrida.",
+                "Musculação primeiro; depois siga as etapas planejadas da corrida.",
             )
             strength != null -> Pair(strength.title, strength.focus)
             running != null -> Pair(running.title, running.description)
-            isRaceEve(dayKey()) -> Pair("Descanso total", "Vespera da prova. Hidrate-se, separe o material e durma cedo.")
+            isRaceEve(dayKey()) -> Pair("Descanso total", "Véspera da prova. Hidrate-se, separe o material e durma cedo.")
             else -> Pair("Recuperacao", "Nenhuma atividade planejada hoje. Priorize sono, mobilidade ou descanso.")
         }
     }
@@ -2043,16 +2019,16 @@ class MainActivity : Activity() {
         val avgRpe = stats.optString("avg_rpe").replace(',', '.').toDoubleOrNull()
         val strengthFinished = hasCompletedStrengthSession(dayKey())
         return when {
-            status == "red" -> "Prontidao: vermelha. Reduza carga, corte extras e priorize recuperar."
-            status == "yellow" -> "Prontidao: amarela. Mantenha o plano, mas sem buscar recorde hoje."
-            status == "green" -> "Prontidao: verde. Pode seguir o plano com progressao controlada."
-            restTimerRemainingSeconds() > 0L -> "Prontidao: em intervalo. Respire e volte quando o descanso terminar."
-            avgRpe != null && avgRpe >= 9.0 -> "Prontidao: cautela. RPE recente alto, mantenha tecnica e evite extras."
-            strengthFinished && todayRunCount() > 0 -> "Prontidao: dia completo registrado. Agora a prioridade e recuperar."
-            strengthFinished -> "Prontidao: musculacao encerrada. O app preservou feitos, parciais e pulados."
-            todayLogs().length() > 0 -> "Prontidao: musculacao ja entrou. Corrida leve so se combinar com o dia."
-            todayRunCount() > 0 -> "Prontidao: corrida registrada. Musculacao so se estiver no plano do dia."
-            else -> "Prontidao: comece pelo bloco principal do dia e registre tudo no app."
+            status == "red" -> "Prontidão: vermelha. Reduza carga, corte extras e priorize recuperar."
+            status == "yellow" -> "Prontidão: amarela. Mantenha o plano, mas sem buscar recorde hoje."
+            status == "green" -> "Prontidão: verde. Pode seguir o plano com progressão controlada."
+            restTimerRemainingSeconds() > 0L -> "Prontidão: em intervalo. Respire e volte quando o descanso terminar."
+            avgRpe != null && avgRpe >= 9.0 -> "Prontidão: cautela. RPE recente alto, mantenha técnica e evite extras."
+            strengthFinished && todayRunCount() > 0 -> "Prontidão: dia completo registrado. Agora a prioridade e recuperar."
+            strengthFinished -> "Prontidão: musculação encerrada. O app preservou feitos, parciais e pulados."
+            todayLogs().length() > 0 -> "Prontidão: musculação já entrou. Corrida leve só se combinar com o dia."
+            todayRunCount() > 0 -> "Prontidão: corrida registrada. Musculação só se estiver no plano do dia."
+            else -> "Prontidão: comece pelo bloco principal do dia e registre tudo no app."
         }
     }
 
@@ -2099,18 +2075,18 @@ class MainActivity : Activity() {
 
     private fun readinessGuidance(status: String): String {
         return when (status) {
-            "green" -> "Siga o plano e use as sugestoes de carga com progressao limpa."
+            "green" -> "Siga o plano e use as sugestões de carga com progressão limpa."
             "yellow" -> "Treine conservador: mantenha carga, controle descanso e evite volume extra."
             "red" -> "Use o dia para recuperar ou fazer leve. Se treinar, reduza intensidade."
-            else -> "Toque em uma cor antes do treino. Isso ajusta a leitura de prontidao do Cockpit."
+            else -> "Toque em uma cor antes do treino. Isso ajusta a leitura de prontidão do Cockpit."
         }
     }
 
     private fun weeklyHybridPlanPanel(): View {
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("PLANO HIBRIDO DA SEMANA", green, 13f, true))
-        box.addView(label("Musculacao 3x/semana + corrida para " + goalDistanceLabel(), white, 22f, true))
+        box.addView(label("Plano híbrido da semana", green, 13f, true))
+        box.addView(label("Musculação 3x/semana + corrida para " + goalDistanceLabel(), white, 22f, true))
         hybridWeekLines().forEach { line -> box.addView(label(line, white, 14f, false)) }
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
@@ -2142,7 +2118,7 @@ class MainActivity : Activity() {
             .sortedBy(::scheduledDayFor)
             .map { workout ->
                 weekdayNames()[(dayIndexFor(scheduledDayFor(workout)) ?: workout.dayIndex).coerceIn(1, 7) - 1] +
-                    ": " + workout.title + " | " + runningStageSummary(workout) + "."
+                    ": " + workout.title + " · " + runningStageSummary(workout) + "."
             }
     }
 
@@ -2207,11 +2183,11 @@ class MainActivity : Activity() {
         val skipped = jsonStringList(completion.optJSONArray("skipped_exercises"))
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("TREINO CONCLUIDO", green, 13f, true))
+        box.addView(label("Treino concluído", green, 13f, true))
         box.addView(label(completion.optString("plan_title", currentPlan().title), white, 24f, true))
         box.addView(label(
-            completion.optInt("completed_sets").toString() + " series registradas | " +
-                completed.size + " completos | " + partial.size + " parciais | " + skipped.size + " pulados",
+            completion.optInt("completed_sets").toString() + " séries registradas · " +
+                completed.size + " completos · " + partial.size + " parciais · " + skipped.size + " pulados",
             muted,
             14f,
             false,
@@ -2219,11 +2195,11 @@ class MainActivity : Activity() {
         if (partial.isNotEmpty()) box.addView(label("Parciais: " + partial.joinToString(", "), amber, 14f, true))
         if (skipped.isNotEmpty()) box.addView(label("Pulados: " + skipped.joinToString(", "), muted, 14f, false))
         if (partial.isEmpty() && skipped.isEmpty()) {
-            box.addView(label("Todos os exercicios planejados foram concluidos.", green, 14f, true))
+            box.addView(label("Todos os exercícios planejados foram concluídos.", green, 14f, true))
         }
         val totalExercises = (completed.size + partial.size + skipped.size).coerceAtLeast(1)
         box.addView(dashboardProgressLine(
-            "Exercicios realizados",
+            "Exercícios realizados",
             completed.size.toString() + " completos de " + totalExercises,
             progressPercent(completed.size, totalExercises),
             green,
@@ -2231,7 +2207,7 @@ class MainActivity : Activity() {
 
         val actions = LinearLayout(this)
         actions.orientation = LinearLayout.HORIZONTAL
-        val history = actionButton("Ver historico", green, onGreen)
+        val history = actionButton("Ver histórico", green, onGreen)
         history.setOnClickListener { switchTab("history") }
         actions.addView(history, LinearLayout.LayoutParams(0, dp(56), 1f))
         val reopen = actionButton("Reabrir treino", surface2, white)
@@ -2313,17 +2289,17 @@ class MainActivity : Activity() {
         }
         val equipmentLine = matched?.equipment
             ?.takeIf { it.isNotBlank() }
-            ?.let { equipment -> if (isEquipmentUnavailable(equipment)) "Equipamento indisponivel: " + equipment else "Equipamento: " + equipment }
-            ?: "Equipamento: variavel"
+            ?.let { equipment -> if (isEquipmentUnavailable(equipment)) "Equipamento indisponível: " + equipment else "Equipamento: " + equipment }
+            ?: "Equipamento: variável"
 
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("MODO ACADEMIA", green, 13f, true))
+        box.addView(label("Modo academia", green, 13f, true))
         box.addView(label("Agora: " + exercise.name, white, 21f, true))
-        box.addView(label(doneCount.toString() + "/" + sets.length() + " series | " + pendingLine, white, 15f, true))
-        box.addView(label(restLine + " | Proximo: " + nextExercise, muted, 14f, false))
+        box.addView(label(doneCount.toString() + "/" + sets.length() + " séries · " + pendingLine, white, 15f, true))
+        box.addView(label(restLine + " · Próximo: " + nextExercise, muted, 14f, false))
         box.addView(label(equipmentLine, if (matched?.equipment?.let { isEquipmentUnavailable(it) } == true) danger else muted, 13f, false))
-        box.addView(label("Tela mantida ativa enquanto voce estiver na aba Treino.", muted, 13f, false))
+        box.addView(label("Tela mantida ativa enquanto você estiver na aba Treino.", muted, 13f, false))
 
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
@@ -2407,7 +2383,7 @@ class MainActivity : Activity() {
         header.gravity = Gravity.CENTER_VERTICAL
         val headerText = LinearLayout(this)
         headerText.orientation = LinearLayout.VERTICAL
-        headerText.addView(label("Pesos disponiveis", white, 21f, true))
+        headerText.addView(label("Pesos disponíveis", white, 21f, true))
         headerText.addView(label(exercise.name, muted, 12f, false))
         header.addView(headerText, LinearLayout.LayoutParams(
             0,
@@ -2423,13 +2399,13 @@ class MainActivity : Activity() {
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(0, dp(Mo2Spacing.Md), 0, dp(Mo2Spacing.Md))
         content.addView(label(
-            if (customized) "VALORES PERSONALIZADOS" else "SUGESTOES PADRAO",
+            if (customized) "Valores personalizados" else "Sugestões padrão",
             if (customized) green else muted,
             10f,
             true,
         ))
         content.addView(label(
-            "Toque para incluir ou remover um valor das sugestoes deste exercicio.",
+            "Toque para incluir ou remover um valor das sugestões deste exercício.",
             muted,
             11f,
             false,
@@ -2465,12 +2441,12 @@ class MainActivity : Activity() {
             chip.gravity = Gravity.CENTER
             chip.isClickable = true
             chip.isFocusable = true
-            chip.contentDescription = formatLoad(weight) + if (containsWeight(weight)) ", selecionado" else ", nao selecionado"
+            chip.contentDescription = formatLoad(weight) + if (containsWeight(weight)) ", selecionado" else ", não selecionado"
             styleChip(chip, weight)
             chip.setOnClickListener {
                 val existing = selectedWeights.indexOfFirst { selected -> kotlin.math.abs(selected - weight) < 0.001 }
                 if (existing >= 0) selectedWeights.removeAt(existing) else selectedWeights.add(weight)
-                chip.contentDescription = formatLoad(weight) + if (containsWeight(weight)) ", selecionado" else ", nao selecionado"
+                chip.contentDescription = formatLoad(weight) + if (containsWeight(weight)) ", selecionado" else ", não selecionado"
                 styleChip(chip, weight)
             }
             val chipParams = GridLayout.LayoutParams().apply {
@@ -2482,7 +2458,7 @@ class MainActivity : Activity() {
             grid.addView(chip, chipParams)
         }
 
-        content.addView(label("ADICIONAR VALOR PERSONALIZADO", muted, 10f, true).also { view ->
+        content.addView(label("Adicionar valor personalizado", muted, 10f, true).also { view ->
             view.setPadding(0, dp(Mo2Spacing.Lg), 0, 0)
         })
         val customRow = LinearLayout(this)
@@ -2507,7 +2483,7 @@ class MainActivity : Activity() {
         customRow.addView(add, addParams)
         content.addView(customRow)
 
-        val restore = actionButton("Restaurar valores padrao", surface2, green)
+        val restore = actionButton("Restaurar valores padrão", surface2, green)
         restore.setOnClickListener {
             clearAvailableWeights(exercise)
             dialog.dismiss()
@@ -2662,15 +2638,15 @@ class MainActivity : Activity() {
         val raceCompleted = runningPlan.firstOrNull { it.isRace }?.let(::isRunWorkoutCompleted) == true
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("CICLO CONCLUIDO", green, 13f, true))
+        box.addView(label("Ciclo concluído", green, 13f, true))
         box.addView(label(if (raceCompleted) "Prova registrada" else "Planejamento encerrado", white, 24f, true))
         box.addView(label(
-            "$completed/${runningPlan.size} sessoes registradas. O app nao reiniciara a semana ${runningPlanWeekCount()}.",
+            "$completed/${runningPlan.size} sessões registradas. O app não reiniciará a semana ${runningPlanWeekCount()}.",
             muted,
             14f,
             false,
         ))
-        val history = actionButton("Abrir historico", surface2, green)
+        val history = actionButton("Abrir histórico", surface2, green)
         history.setOnClickListener { switchTab("history") }
         box.addView(buttonParams(history))
         return box
@@ -2682,12 +2658,12 @@ class MainActivity : Activity() {
         val currentDistanceScale = prefs.getString("running_distance_scale", "1.0")?.toDoubleOrNull() ?: 1.0
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("COACH DE RITMO", Mo2Colors.Running, 13f, true))
+        box.addView(label("Coach de ritmo", Mo2Colors.Running, 13f, true))
         box.addView(label(adjustment.headline, white, 22f, true))
         box.addView(label(adjustment.reason, muted, 14f, false))
         box.addView(label("Ajuste atual", muted, 12f, true))
-        box.addView(label(signedSpeedOffset(currentSpeedOffset) + " | distancia x" + String.format(Locale.US, "%.2f", currentDistanceScale), white, 15f, true))
-        box.addView(label("Sugestao: " + signedSpeedOffset(adjustment.speedOffset) + " | distancia x" + String.format(Locale.US, "%.2f", adjustment.distanceScale), Mo2Colors.Running, 15f, true))
+        box.addView(label(signedSpeedOffset(currentSpeedOffset) + " · distância x" + String.format(Locale.US, "%.2f", currentDistanceScale), white, 15f, true))
+        box.addView(label("Sugestão: " + signedSpeedOffset(adjustment.speedOffset) + " · distância x" + String.format(Locale.US, "%.2f", adjustment.distanceScale), Mo2Colors.Running, 15f, true))
 
         val apply = actionButton("Aplicar ajuste sugerido", green, onGreen)
         apply.setOnClickListener { applySmartRunningAdjustment(adjustment) }
@@ -2702,21 +2678,21 @@ class MainActivity : Activity() {
         val goalDelta = forecast.predictedSeconds - forecast.goalSeconds
         val tolerance = Mo2RaceForecastRules.scaledTolerance(10L, goalTargetDistanceKm())
         val comparison = when {
-            kotlin.math.abs(goalDelta) <= tolerance -> Pair("Projecao alinhada com a meta", green)
+            kotlin.math.abs(goalDelta) <= tolerance -> Pair("Projeção alinhada com a meta", green)
             goalDelta > 0L -> Pair("Faltam " + formatDuration(goalDelta) + " para a meta", amber)
-            else -> Pair("Projecao " + formatDuration(-goalDelta) + " mais rapida que a meta", green)
+            else -> Pair("Projeção " + formatDuration(-goalDelta) + " mais rápida que a meta", green)
         }
         val trend = forecast.trendSeconds?.let { seconds ->
             when {
-                seconds <= -tolerance -> "Tendencia: melhora de " + formatDuration(-seconds)
-                seconds >= tolerance -> "Tendencia: piora de " + formatDuration(seconds)
-                else -> "Tendencia: estavel"
+                seconds <= -tolerance -> "Tendência: melhora de " + formatDuration(-seconds)
+                seconds >= tolerance -> "Tendência: piora de " + formatDuration(seconds)
+                else -> "Tendência: estável"
             }
-        } ?: "Tendencia: aguardando mais corridas validas"
+        } ?: "Tendência: aguardando mais corridas válidas"
 
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("PREVISAO " + goalDistanceLabel(), Mo2Colors.Running, 13f, true))
+        box.addView(label("Previsão para " + goalDistanceLabel(), Mo2Colors.Running, 13f, true))
         box.addView(label(formatDuration(forecast.predictedSeconds), white, 34f, true))
         box.addView(label(forecast.source, muted, 13f, false))
 
@@ -2724,7 +2700,7 @@ class MainActivity : Activity() {
         metrics.orientation = LinearLayout.HORIZONTAL
         metrics.addView(compactMetric("Pace", formatPaceSeconds(paceSeconds)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         metrics.addView(compactMetric("Velocidade", String.format(Locale("pt", "BR"), "%.1f", predictedSpeed)), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        metrics.addView(compactMetric("Confianca", forecast.confidence), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        metrics.addView(compactMetric("Confiança", forecast.confidence), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         box.addView(spacedRow(metrics))
 
         box.addView(label("Meta: " + formatDuration(forecast.goalSeconds), white, 14f, true))
@@ -2742,7 +2718,7 @@ class MainActivity : Activity() {
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(14), dp(14), dp(14), dp(8))
-        content.addView(label("TEMPO ALVO | " + goalDistanceLabel(), Mo2Colors.Running, 13f, true))
+        content.addView(label("Tempo alvo · " + goalDistanceLabel(), Mo2Colors.Running, 13f, true))
         content.addView(label("Tempo alvo", white, 23f, true))
         val target = input("mm:ss ou hh:mm:ss", formatDuration(currentGoal))
         content.addView(target)
@@ -2771,7 +2747,7 @@ class MainActivity : Activity() {
     private fun runningVoiceSettingsPanel(): View {
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("COMANDOS DE VOZ", Mo2Colors.Running, 13f, true))
+        box.addView(label("Comandos de voz", Mo2Colors.Running, 13f, true))
         box.addView(label("Coach na esteira", white, 22f, true))
 
         val tenSecondCue = runningVoiceCheckBox(
@@ -2798,7 +2774,7 @@ class MainActivity : Activity() {
         test.setOnClickListener {
             when {
                 !isRunningVoiceEnabled() -> Toast.makeText(this, "Ative os avisos de voz primeiro.", Toast.LENGTH_SHORT).show()
-                !voiceCoachReady -> Toast.makeText(this, "A voz do Android ainda nao esta pronta.", Toast.LENGTH_SHORT).show()
+                !voiceCoachReady -> Toast.makeText(this, "A voz do Android ainda não está pronta.", Toast.LENGTH_SHORT).show()
                 else -> speakRunCue("Comandos de voz ativos. Bom treino.", flush = true)
             }
         }
@@ -2839,14 +2815,14 @@ class MainActivity : Activity() {
             ?: workouts.first()
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label(if (workout.isRace) "PRONTO PARA A PROVA" else "PRONTO PARA A ESTEIRA", Mo2Colors.Running, 13f, true))
-        box.addView(label(workout.dayName + " | " + workout.title, white, 22f, true))
-        box.addView(label(formatKm(totalRunDistance(workout)) + " | " + formatDuration(estimatedWorkoutSeconds(workout)), muted, 14f, false))
+        box.addView(label(if (workout.isRace) "Pronto para a prova" else "Pronto para a esteira", Mo2Colors.Running, 13f, true))
+        box.addView(label(workout.dayName + " · " + workout.title, white, 22f, true))
+        box.addView(label(formatKm(totalRunDistance(workout)) + " · " + formatDuration(estimatedWorkoutSeconds(workout)), muted, 14f, false))
         box.addView(label("Plano de velocidade", muted, 12f, true))
         box.addView(label(treadmillSpeedPlan(workout), white, 15f, true))
         box.addView(label(
-            if (workout.isRace) "Na rua, use o pace como referencia principal. A tela fica ligada durante toda a prova." else
-                "Use inclinacao de 1% se estiver confortavel. A tela fica ligada durante toda a sessao.",
+            if (workout.isRace) "Na rua, use o pace como referência principal. A tela fica ligada durante toda a prova." else
+                "Use inclinação de 1% se estiver confortável. A tela fica ligada durante toda a sessão.",
             muted,
             13f,
             false,
@@ -2865,15 +2841,15 @@ class MainActivity : Activity() {
         val runningNow = activeRunningWorkout()?.id == workout.id
         val completed = isRunWorkoutCompleted(workout)
         val start = actionButton(
-            if (completed) "Concluido" else if (runningNow) "Em andamento" else "Iniciar corrida",
+            if (completed) "Concluído" else if (runningNow) "Em andamento" else "Iniciar corrida",
             green,
             onGreen,
         )
         start.isEnabled = !completed
         start.alpha = if (completed) 0.55f else 1f
         start.setOnClickListener {
-            if (completed) Toast.makeText(this, "Corrida ja concluida.", Toast.LENGTH_SHORT).show()
-            else if (runningNow) Toast.makeText(this, "Corrida ja esta em andamento.", Toast.LENGTH_SHORT).show()
+            if (completed) Toast.makeText(this, "Corrida já concluída.", Toast.LENGTH_SHORT).show()
+            else if (runningNow) Toast.makeText(this, "Corrida já está em andamento.", Toast.LENGTH_SHORT).show()
             else startRunningWorkout(workout)
         }
         row.addView(start, LinearLayout.LayoutParams(0, dp(56), 1f))
@@ -2914,7 +2890,7 @@ class MainActivity : Activity() {
             day.gravity = Gravity.CENTER
             day.setPadding(dp(4), dp(10), dp(4), dp(10))
             day.background = rounded(if (active) Mo2Colors.RunningSoft else surface, dp(if (active) 28 else 16))
-            val weekday = runningWeekdayShort(workout).lowercase(Locale("pt", "BR")).replaceFirstChar { it.uppercase() }
+            val weekday = runningWeekdayShort(workout)
             day.addView(label(weekday, if (active) main else muted, 12f, true).apply { gravity = Gravity.CENTER })
             day.addView(label(runningScheduledDayNumber(workout), main, 19f, true).apply {
                 gravity = Gravity.CENTER
@@ -2982,7 +2958,7 @@ class MainActivity : Activity() {
         box.background = rounded(Mo2Colors.RunningSoft, dp(32))
         box.setPadding(dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl))
         val today = scheduledDayFor(workout) == dayKey()
-        val day = if (today) "Hoje" else workout.dayName + ", " + formatDayForDisplay(scheduledDayFor(workout))
+        val day = if (today) "Hoje" else runningDayLabel(workout)
         box.addView(label(if (completed) "Último treino da semana" else "$day · " + runningWorkoutEffortLabel(workout), onSoft, 16f, true))
         box.addView(label(workout.title, onSoft, 26f, true), matchWrap(top = Mo2Spacing.Xs))
         box.addView(label(runningWorkoutMeta(workout), onSoft, 16f, true), matchWrap(top = Mo2Spacing.Xs))
@@ -3022,7 +2998,7 @@ class MainActivity : Activity() {
         screen.orientation = LinearLayout.VERTICAL
         screen.addView(runningSubpageHeader(
             title = "Detalhe do treino",
-            subtitle = workout.dayName + ", " + formatDayForDisplay(scheduledDayFor(workout)),
+            subtitle = runningDayLabel(workout),
         ) {
             prefs.edit().putBoolean("running_detail_open", false).apply()
             render()
@@ -3037,14 +3013,14 @@ class MainActivity : Activity() {
         title.addView(label(workout.focus, Mo2Colors.Running, 14f, true))
         title.addView(label(workout.description, muted, 14f, false))
         heading.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val more = workoutIconButton(Mo2ActionIcon.More, white, surface2, "Mais opcoes do treino")
+        val more = workoutIconButton(Mo2ActionIcon.More, white, surface2, "Mais opções do treino")
         more.setOnClickListener { showRunningWorkoutMenu(more, workout) }
         heading.addView(more, LinearLayout.LayoutParams(dp(48), dp(48)))
         screen.addView(heading)
 
         val metrics = LinearLayout(this)
         metrics.orientation = LinearLayout.HORIZONTAL
-        metrics.addView(compactMetric("Distancia", formatKm(totalRunDistance(workout))), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        metrics.addView(compactMetric("Distância", formatKm(totalRunDistance(workout))), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         metrics.addView(compactMetric("Tempo", formatDuration(estimatedWorkoutSeconds(workout))), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         metrics.addView(compactMetric("Etapas", workout.stages.size.toString()), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         screen.addView(spacedRow(metrics))
@@ -3061,19 +3037,19 @@ class MainActivity : Activity() {
             this,
             Mo2ActionIconView(this, Mo2ActionIcon.Calendar, Mo2Colors.OnRunningSoft),
             Mo2Colors.RunningSoft,
-            workout.dayName + ", " + formatDayForDisplay(scheduledDayFor(workout)),
+            runningDayLabel(workout),
             "Data agendada",
             edit,
         ))
         screen.addView(styleSegments(schedule))
 
         val completed = isRunWorkoutCompleted(workout)
-        val start = actionButton(if (completed) "Treino concluido" else "Iniciar treino", if (completed) surface2 else green, if (completed) green else onGreen)
+        val start = actionButton(if (completed) "Treino concluído" else "Iniciar treino", if (completed) surface2 else green, if (completed) green else onGreen)
         start.isEnabled = !completed
         start.setOnClickListener { if (!completed) startRunningWorkout(workout) }
         screen.addView(buttonParams(start))
         if (!completed) {
-            val done = actionButton("Marcar como concluido", surface2, white)
+            val done = actionButton("Marcar como concluído", surface2, white)
             done.setOnClickListener { saveRunCompletion(workout, true) }
             screen.addView(buttonParams(done))
         }
@@ -3118,7 +3094,7 @@ class MainActivity : Activity() {
             append(formatPaceForSpeed(hard.speedKmh))
             if (recoveries.isNotEmpty()) {
                 val recovery = recoveries.first()
-                append("\nRecuperacao entre repeticoes: ")
+                append("\nRecuperacao entre repetições: ")
                 append(formatKm(recovery.distanceKm))
                 append(" a ")
                 append(formatSpeed(recovery.speedKmh))
@@ -3129,7 +3105,7 @@ class MainActivity : Activity() {
         }
         box.addView(runningStagePresentationRow(
             "x" + hardIndices.size,
-            if (hard.title.startsWith("Aceleracao", true)) "Bloco de aceleracoes" else "Bloco intervalado",
+            if (hard.title.startsWith("Aceleracao", true)) "Bloco de acelerações" else "Bloco intervalado",
             hard,
             intervalNote,
             showStageMetrics = false,
@@ -3183,7 +3159,7 @@ class MainActivity : Activity() {
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Md))
-        content.addView(label("TODAS AS ETAPAS", Mo2Colors.Running, 12f, true))
+        content.addView(label("Todas as etapas", Mo2Colors.Running, 12f, true))
         content.addView(label(workout.title, white, 22f, true))
         workout.stages.forEachIndexed { index, stage ->
             content.addView(runningStagePresentationRow((index + 1).toString(), stage.title, stage, stage.note))
@@ -3231,7 +3207,7 @@ class MainActivity : Activity() {
         val voice = runningVoiceSettingsPanel()
         screen.addView(voice)
         if (requestedSection == "voice") pageScrollTarget = voice
-        val history = actionButton("Abrir historico de corridas", surface2, white)
+        val history = actionButton("Abrir histórico de corridas", surface2, white)
         history.setOnClickListener { switchTab("history") }
         screen.addView(buttonParams(history))
         return screen
@@ -3261,7 +3237,7 @@ class MainActivity : Activity() {
     }
 
     private fun runningWeekdayShort(workout: RunningWorkout): String {
-        return workout.dayName.take(3).uppercase(Locale("pt", "BR"))
+        return weekdayShortNames()[(dayIndexFor(scheduledDayFor(workout)) ?: workout.dayIndex).coerceIn(1, 7) - 1]
     }
 
     private fun runningScheduledDayNumber(workout: RunningWorkout): String {
@@ -3308,13 +3284,13 @@ class MainActivity : Activity() {
         top.addView(runningWorkoutCheck(completed, active), LinearLayout.LayoutParams(dp(48), dp(48)))
         val titleBox = LinearLayout(this)
         titleBox.orientation = LinearLayout.VERTICAL
-        titleBox.addView(label(workout.dayName + " | " + workout.title, if (completed) green else white, 17f, true))
-        titleBox.addView(label(formatKm(totalRunDistance(workout)) + " | " + formatDuration(estimatedWorkoutSeconds(workout)) + " | " + runningStageSummary(workout), muted, 13f, false))
-        titleBox.addView(label("Agendado: " + formatDayForDisplay(scheduledDay) + if (overdue) " | atrasado" else "", if (overdue) amber else muted, 12f, overdue))
+        titleBox.addView(label(workout.dayName + " · " + workout.title, if (completed) green else white, 17f, true))
+        titleBox.addView(label(formatKm(totalRunDistance(workout)) + " · " + formatDuration(estimatedWorkoutSeconds(workout)) + " · " + runningStageSummary(workout), muted, 13f, false))
+        titleBox.addView(label("Agendado: " + formatDayForDisplay(scheduledDay) + if (overdue) " · atrasado" else "", if (overdue) amber else muted, 12f, overdue))
         top.addView(titleBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         top.addView(Mo2Components.badge(
             this,
-            if (workout.isRace) "PROVA" else if (completed) "Feito" else if (active) "Rodando" else if (expanded) "Aberto" else "Pendente",
+            if (workout.isRace) "Prova" else if (completed) "Feito" else if (active) "Rodando" else if (expanded) "Aberto" else "Pendente",
             workout.isRace || completed || active,
         ))
         item.addView(top)
@@ -3327,16 +3303,16 @@ class MainActivity : Activity() {
                 stageRow.orientation = LinearLayout.VERTICAL
                 stageRow.setPadding(dp(12), dp(10), dp(12), dp(10))
                 stageRow.background = rounded(surface2, dp(Mo2Radius.Md), border)
-                stageRow.addView(label("ETAPA " + (index + 1) + " | " + stage.title, white, 13f, true))
+                stageRow.addView(label("Etapa " + (index + 1) + " · " + stage.title, white, 13f, true))
                 stageRow.addView(label(
-                    formatKm(stage.distanceKm) + " | " + formatSpeed(stage.speedKmh) + " | " +
-                        formatPaceForSpeed(stage.speedKmh) + " | " + stage.note,
+                    formatKm(stage.distanceKm) + " · " + formatSpeed(stage.speedKmh) + " · " +
+                        formatPaceForSpeed(stage.speedKmh) + " · " + stage.note,
                     muted,
                     12f,
                     false,
                 ))
                 stageRow.addView(label(
-                    "Proxima: " + (workout.stages.getOrNull(index + 1)?.let(::stageCue) ?: "fim do treino"),
+                    "Próxima: " + (workout.stages.getOrNull(index + 1)?.let(::stageCue) ?: "fim do treino"),
                     muted,
                     11f,
                     false,
@@ -3366,7 +3342,7 @@ class MainActivity : Activity() {
             start.setOnClickListener { if (!completed) startRunningWorkout(workout) }
             row.addView(start, LinearLayout.LayoutParams(0, dp(56), 1f))
 
-            val done = actionButton(if (completed) "Concluido" else "Marcar concluido", surface2, if (completed) green else white)
+            val done = actionButton(if (completed) "Concluído" else "Marcar concluído", surface2, if (completed) green else white)
             done.isEnabled = !completed
             done.alpha = if (completed) 0.65f else 1f
             done.setOnClickListener { if (!completed) saveRunCompletion(workout, true) }
@@ -3380,7 +3356,7 @@ class MainActivity : Activity() {
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Sm))
-        content.addView(label("REAGENDAR CORRIDA", Mo2Colors.Running, 13f, true))
+        content.addView(label("Reagendar corrida", Mo2Colors.Running, 13f, true))
         content.addView(label("Escolha uma nova data", white, 23f, true))
         content.addView(label(workout.title, muted, 14f, false))
 
@@ -3452,7 +3428,7 @@ class MainActivity : Activity() {
         check.isChecked = completed
         check.isEnabled = false
         check.alpha = if (completed || active) 1f else 0.72f
-        check.contentDescription = if (completed) "Treino de corrida concluido" else "Treino de corrida pendente"
+        check.contentDescription = if (completed) "Treino de corrida concluído" else "Treino de corrida pendente"
         check.buttonTintList = ColorStateList(
             arrayOf(
                 intArrayOf(-android.R.attr.state_enabled, android.R.attr.state_checked),
@@ -3468,7 +3444,7 @@ class MainActivity : Activity() {
         val hardStages = workout.stages.count { stage ->
             stage.title.contains("Tiro", true) || stage.title.contains("Ritmo", true)
         }
-        return workout.stages.size.toString() + " etapas" + if (hardStages > 0) " | " + hardStages + " fortes" else ""
+        return workout.stages.size.toString() + " etapas" + if (hardStages > 0) " · " + hardStages + " fortes" else ""
     }
 
     private fun runningFullPlanButton(): View {
@@ -3592,14 +3568,14 @@ class MainActivity : Activity() {
     private fun runningHistoryPanel(): View {
         val history = card()
         history.orientation = LinearLayout.VERTICAL
-        history.addView(label("CORRIDAS RECENTES", green, 13f, true))
+        history.addView(label("Corridas recentes", green, 13f, true))
         val runs = runLogs()
         if (runs.length() == 0) history.addView(label("Nenhuma corrida salva ainda.", muted, 15f, false))
         for (i in runs.length() - 1 downTo max(0, runs.length() - 6)) {
             val item = runs.getJSONObject(i)
             val title = item.optString("workout_title", "Corrida")
             val source = if (item.optBoolean("manual", false)) "manual" else "app"
-            history.addView(label(item.optString("day") + " " + item.optString("time") + " | " + title + " | " + item.optDouble("distance") + " km | " + item.optString("duration") + " | " + source, white, 14f, false))
+            history.addView(label(item.optString("day") + " " + item.optString("time") + " · " + title + " · " + item.optDouble("distance") + " km · " + item.optString("duration") + " · " + source, white, 14f, false))
         }
         return history
     }
@@ -3859,7 +3835,7 @@ class MainActivity : Activity() {
             if (!checked) voiceCoach?.stop()
         }
         row.addView(enabled, LinearLayout.LayoutParams(0, dp(56), 1f))
-        val repeat = actionButton("Repetir instrucao", surface2, Mo2Colors.Running)
+        val repeat = actionButton("Repetir instrução", surface2, Mo2Colors.Running)
         repeat.textSize = 14f
         repeat.isSingleLine = true
         repeat.setPadding(dp(4), 0, dp(4), 0)
@@ -3934,98 +3910,58 @@ class MainActivity : Activity() {
     }
 
     private fun planEditorModeSelector(): View {
-        val selected = prefs.getString("plan_editor_mode", "overview") ?: "overview"
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.setPadding(dp(Mo2Spacing.Xs), dp(Mo2Spacing.Xs), dp(Mo2Spacing.Xs), dp(Mo2Spacing.Xs))
-        row.background = rounded(surface, dp(Mo2Radius.Md), border)
-        listOf(
-            "overview" to "Visao geral",
-            "strength" to "Musculacao",
-            "running" to "Corrida",
-        ).forEachIndexed { index, item ->
-            val active = selected == item.first
-            val tab = label(item.second, if (active) white else muted, 14f, true)
-            tab.gravity = Gravity.CENTER
-            tab.background = rounded(
-                if (active) Mo2Colors.PrimarySoft else android.graphics.Color.TRANSPARENT,
-                dp(Mo2Radius.Sm),
-                if (active) green else null,
-            )
-            tab.isClickable = true
-            tab.isFocusable = true
-            tab.contentDescription = item.second + if (active) ", selecionado" else ""
-            tab.setOnClickListener {
-                if (!active) {
-                    prefs.edit().putString("plan_editor_mode", item.first).apply()
-                    render()
-                }
-            }
-            row.addView(tab, LinearLayout.LayoutParams(0, dp(56), 1f).apply {
-                marginStart = if (index == 0) 0 else dp(Mo2Spacing.Xs)
-            })
+        val modes = listOf("overview", "strength", "running")
+        val selected = modes.indexOf(prefs.getString("plan_editor_mode", "overview")).coerceAtLeast(0)
+        val running = selected == 2
+        return connectedGroup(
+            listOf("Visão geral" to "Visão geral", "Musculação" to "Musculação", "Corrida" to "Corrida"),
+            selected,
+            if (running) Mo2Colors.Running else green,
+            if (running) bg else onGreen,
+        ) { index ->
+            prefs.edit().putString("plan_editor_mode", modes[index]).apply()
+            render()
         }
-        return row
     }
 
     private fun renderPlanOverviewRedesign(root: LinearLayout) {
         root.addView(planCycleOverviewCard())
         root.addView(planWeekOverviewCard())
-        root.addView(planPresetCompactCard())
     }
 
     private fun planCycleOverviewCard(): View {
-        val activePreset = prefs.getString("active_plan_preset", "") == Mo2FiveKmPlan.PresetId
-        val custom = prefs.contains("custom_workout_plans") || prefs.contains("custom_running_plan")
         val elapsed = signedDaysBetween(goalStartDay(), dayKey())?.coerceAtLeast(0L) ?: 0L
         val duration = signedDaysBetween(goalStartDay(), goalRaceDay())?.coerceAtLeast(1L) ?: 1L
         val progress = ((elapsed.toDouble() / duration.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
         val remaining = goalDaysUntilRace()?.coerceAtLeast(0L)
-
-        val box = card(surface3)
+        val onSoft = Mo2Colors.OnRunningSoft
+        val box = card(Mo2Colors.RunningSoft)
         box.orientation = LinearLayout.VERTICAL
-        val header = LinearLayout(this)
-        header.orientation = LinearLayout.HORIZONTAL
-        header.gravity = Gravity.CENTER_VERTICAL
-        val title = LinearLayout(this)
-        title.orientation = LinearLayout.VERTICAL
-        title.addView(label("CICLO ATUAL", Mo2Colors.Running, 12f, true))
-        title.addView(label(
-            if (activePreset) goalDistanceLabel() + " | " + goalRaceLongLabel() else if (custom) "Plano personalizado" else "Plano padrao",
-            white,
-            23f,
-            true,
-        ))
-        title.addView(label("Semana " + currentRunningPlanWeek() + " de " + runningPlanWeekCount(), muted, 13f, false))
-        header.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        header.addView(statusChip(if (custom) "Personalizado" else "Ativo"))
-        box.addView(header)
-
-        val progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
-        progressBar.max = 100
-        progressBar.progress = progress
-        progressBar.progressTintList = ColorStateList.valueOf(green)
-        progressBar.progressBackgroundTintList = ColorStateList.valueOf(border)
-        box.addView(progressBar, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            dp(7),
-        ).apply {
-            topMargin = dp(Mo2Spacing.Lg)
-        })
+        box.background = rounded(Mo2Colors.RunningSoft, dp(32))
+        box.setPadding(dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl))
+        box.addView(label("Semana " + currentRunningPlanWeek() + " de " + runningPlanWeekCount(), onSoft, 16f, true))
+        box.addView(label("Ciclo para os " + goalDistanceLabel(), onSoft, 26f, true))
+        box.addView(
+            Mo2WaveProgressView(this, progress, onSoft, Mo2Colors.RunningBar),
+            matchWrap(top = Mo2Spacing.Lg),
+        )
         val dates = LinearLayout(this)
-        dates.orientation = LinearLayout.HORIZONTAL
-        dates.addView(label(formatDayForDisplay(goalStartDay()), muted, 10f, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val end = label(goalRaceShortLabel(), muted, 10f, true)
-        end.gravity = Gravity.END
-        dates.addView(end, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        box.addView(dates)
-
+        dates.addView(label(formatDayForDisplay(goalStartDay()), onSoft, 14f, false), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        dates.addView(label(goalRaceDayMonth(), onSoft, 14f, false))
+        box.addView(dates, matchWrap(top = Mo2Spacing.Xs))
         val metrics = LinearLayout(this)
-        metrics.orientation = LinearLayout.HORIZONTAL
-        metrics.addView(planOverviewMetric(plans.size.toString(), "Treinos"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        metrics.addView(planOverviewMetric(runningPlan.size.toString(), "Corridas"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        metrics.addView(planOverviewMetric(remaining?.toString() ?: "-", "Dias"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        box.addView(spacedRow(metrics))
+        listOf(
+            plans.size.toString() to "treinos por semana",
+            runningPlan.size.toString() to "corridas no ciclo",
+            (remaining?.toString() ?: "-") to "dias até a prova",
+        ).forEach { (value, caption) ->
+            val column = LinearLayout(this)
+            column.orientation = LinearLayout.VERTICAL
+            column.addView(label(value, onSoft, 22f, true))
+            column.addView(label(caption, onSoft, 13f, false))
+            metrics.addView(column, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(Mo2Spacing.Sm) })
+        }
+        box.addView(metrics, matchWrap(top = Mo2Spacing.Lg))
         return box
     }
 
@@ -4035,8 +3971,8 @@ class MainActivity : Activity() {
         column.gravity = Gravity.CENTER
         column.setPadding(dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md))
         column.background = rounded(surface2, dp(Mo2Radius.Sm), border)
-        column.addView(label(value, white, 20f, true).apply { gravity = Gravity.CENTER })
-        column.addView(label(title, muted, 11f, false).apply { gravity = Gravity.CENTER })
+        column.addView(label(value, white, 19f, true).apply { gravity = Gravity.CENTER })
+        column.addView(label(title, muted, 13f, false).apply { gravity = Gravity.CENTER })
         return column
     }
 
@@ -4048,7 +3984,7 @@ class MainActivity : Activity() {
             activities.add(PlannedActivity(
                 workout.dayIndex,
                 workout.title,
-                formatKm(totalRunDistance(workout)) + " | " + workout.stages.size + " etapas",
+                formatKm(totalRunDistance(workout)) + " · " + workout.stages.size + (if (workout.stages.size == 1) " etapa" else " etapas"),
                 true,
             ))
         }
@@ -4056,30 +3992,14 @@ class MainActivity : Activity() {
             activities.add(PlannedActivity(
                 workoutPlanDayIndex(plan, index),
                 plan.title,
-                workoutFocusText(plan.focus) + " | " + plan.exercises.size + " exercicios",
+                plan.exercises.size.toString() + " exercícios",
                 false,
             ))
         }
 
         val section = LinearLayout(this)
         section.orientation = LinearLayout.VERTICAL
-        val heading = LinearLayout(this)
-        heading.orientation = LinearLayout.HORIZONTAL
-        heading.gravity = Gravity.CENTER_VERTICAL
-        heading.addView(label("Esta semana", white, 19f, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val calendar = label("Abrir corrida", Mo2Colors.Running, 13f, true)
-        calendar.gravity = Gravity.CENTER
-        calendar.setPadding(dp(Mo2Spacing.Sm), 0, 0, 0)
-        calendar.isClickable = true
-        calendar.setOnClickListener { switchTab("running") }
-        heading.addView(calendar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
-        section.addView(heading, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply {
-            topMargin = dp(Mo2Spacing.Xl)
-            bottomMargin = dp(Mo2Spacing.Sm)
-        })
+        section.addView(sectionTitle("Esta semana"))
 
         val group = LinearLayout(this)
         group.orientation = LinearLayout.VERTICAL
@@ -4102,18 +4022,18 @@ class MainActivity : Activity() {
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(0, dp(Mo2Spacing.Sm), 0, dp(Mo2Spacing.Sm))
         row.minimumHeight = dp(62)
-        val dayLabel = label(weekdayShortNames()[day.coerceIn(1, 7) - 1], if (running) Mo2Colors.Running else green, 11f, true)
+        val dayLabel = label(weekdayShortNames()[day.coerceIn(1, 7) - 1], if (running) Mo2Colors.OnRunningSoft else Mo2Colors.OnPrimarySoft, 14f, true)
         dayLabel.gravity = Gravity.CENTER
-        dayLabel.background = rounded(if (running) Mo2Colors.RunningSoft else Mo2Colors.PrimarySoft, dp(Mo2Radius.Sm))
-        row.addView(dayLabel, LinearLayout.LayoutParams(dp(44), dp(42)))
+        dayLabel.background = rounded(if (running) Mo2Colors.RunningSoft else Mo2Colors.PrimarySoft, dp(Mo2Radius.Pill))
+        row.addView(dayLabel, LinearLayout.LayoutParams(dp(48), dp(48)))
         val text = LinearLayout(this)
         text.orientation = LinearLayout.VERTICAL
-        text.addView(label(title, white, 15f, true).apply {
-            maxLines = 1
+        text.addView(label(title, white, 16f, true).apply {
+            maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         })
-        text.addView(label(subtitle, muted, 12f, false).apply {
-            maxLines = 1
+        text.addView(label(subtitle, muted, 14f, false).apply {
+            maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
         })
         row.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -4127,102 +4047,9 @@ class MainActivity : Activity() {
         return row
     }
 
-    private fun planPresetCompactCard(): View {
-        val active = prefs.getString("active_plan_preset", "") == Mo2FiveKmPlan.PresetId
-        val section = LinearLayout(this)
-        section.orientation = LinearLayout.VERTICAL
-        val heading = label("Configuracao", white, 19f, true)
-        section.addView(heading, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply {
-            topMargin = dp(Mo2Spacing.Xl)
-            bottomMargin = dp(Mo2Spacing.Sm)
-        })
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Md), dp(Mo2Spacing.Md), dp(Mo2Spacing.Md))
-        row.background = rounded(surface, dp(Mo2Radius.Md), border)
-        row.addView(statusChip(if (active) "Ativo" else "Disponivel"))
-        val text = LinearLayout(this)
-        text.orientation = LinearLayout.VERTICAL
-        text.addView(label("Plano 5 km | 16/08/2026", white, 15f, true))
-        text.addView(label(if (active) "Toque para reaplicar ou restaurar" else "Toque para aplicar o ciclo", muted, 12f, false))
-        row.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = dp(Mo2Spacing.Md)
-        })
-        row.addView(Mo2ActionIconView(this, Mo2ActionIcon.ChevronRight, muted), LinearLayout.LayoutParams(dp(20), dp(20)))
-        row.setOnClickListener { showPlanPresetOptionsSheet() }
-        section.addView(row)
-        return section
-    }
 
-    private fun showPlanPresetOptionsSheet() {
-        lateinit var dialog: AlertDialog
-        val sheet = moreSheetContent("Plano para a prova", "Ciclo de 27/07 a 16/08/2026")
-        sheet.addView(label("Musculacao ter/qua/sex | corrida seg/ter/qui/sex | prova no domingo.", muted, 14f, false))
-        val apply = actionButton("Aplicar plano de 5 km", green, onGreen)
-        apply.setOnClickListener {
-            dialog.dismiss()
-            showApplyFiveKmPlanConfirmation()
-        }
-        sheet.addView(buttonParams(apply))
-        val restore = actionButton("Restaurar plano padrao", surface2, danger)
-        restore.setOnClickListener {
-            dialog.dismiss()
-            showResetPlanConfirmation()
-        }
-        sheet.addView(buttonParams(restore))
-        val cancel = actionButton("Cancelar", surface2, white)
-        cancel.setOnClickListener { dialog.dismiss() }
-        sheet.addView(buttonParams(cancel))
-        dialog = AlertDialog.Builder(this).setView(sheet).create()
-        showWorkoutBottomSheet(dialog, sheet, 0.62f)
-    }
 
-    private fun showResetPlanConfirmation() {
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Restaurar plano padrao?")
-            .setMessage("O plano editado sera substituido. Seu historico, favoritos e registros serao mantidos.")
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Restaurar") { _, _ -> resetPlanEditorToDefault() }
-            .create()
-        dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawable(Mo2Drawables.rounded(this, surface, Mo2Radius.Modal, border))
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(danger)
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(muted)
-        }
-        dialog.show()
-    }
 
-    private fun resetPlanEditorToDefault() {
-        val editor = prefs.edit()
-            .remove("custom_workout_plans")
-            .remove("custom_running_plan")
-            .remove("running_schedule_overrides")
-            .remove("editor_running_workout_id")
-            .remove("editor_running_week")
-            .remove("editor_running_stage")
-            .putString("active_plan_preset", Mo2FiveKmPlan.PresetId)
-            .putString("running_plan_start_day", Mo2FiveKmPlan.StartDay)
-            .putString("running_plan_race_day", Mo2FiveKmPlan.RaceDay)
-            .putString("running_plan_cycle_id", Mo2FiveKmPlan.CycleId)
-            .putString("running_plan_cycle_name", Mo2FiveKmPlan.CycleName)
-            .putString("running_plan_target_distance_km", Mo2FiveKmPlan.TargetDistanceKm.toString())
-            .putLong("running_goal_5k_seconds", Mo2FiveKmPlan.TargetSeconds)
-            .putString("running_speed_offset", "0.0")
-            .putString("running_distance_scale", "1.0")
-            .putInt("editor_plan", 0)
-            .putInt("editor_exercise", 0)
-            .putInt("selected_plan", 0)
-            .putInt("selected_exercise", 0)
-            .putString("selected_run_id", Mo2FiveKmPlan.runningWorkouts().first().id)
-        clearActiveRunState(editor)
-        editor.apply()
-        Toast.makeText(this, "Plano padrao restaurado.", Toast.LENGTH_SHORT).show()
-        render()
-    }
 
     private fun renderPlanStrengthRedesign(root: LinearLayout) {
         root.addView(planStrengthTabs())
@@ -4230,14 +4057,14 @@ class MainActivity : Activity() {
         val plan = plans[planIndex]
         root.addView(planStrengthHeader(planIndex, plan))
         root.addView(planStrengthExerciseList(planIndex, plan))
-        val add = actionButton("Adicionar exercicio", surface2, green)
+        val add = actionButton("Adicionar exercício", surface2, green)
         add.setOnClickListener {
             val excluded = plan.exercises.mapNotNull(ExercisePlan::catalogExerciseId).toSet()
             showCatalogExercisePicker("Adicionar ao treino", excluded) { selected ->
                 val exercises = plan.exercises + planExerciseFromCatalog(selected)
                 replacePlanExercises(planIndex, exercises)
                 prefs.edit().putInt("editor_exercise", exercises.lastIndex).apply()
-                Toast.makeText(this, "Exercicio adicionado.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Exercício adicionado.", Toast.LENGTH_SHORT).show()
                 render()
             }
         }
@@ -4252,54 +4079,37 @@ class MainActivity : Activity() {
         val text = LinearLayout(this)
         text.orientation = LinearLayout.VERTICAL
         text.addView(label("Resumo do treino", white, 16f, true))
-        text.addView(label(totalSets.toString() + " series | " + plan.exercises.size + " exercicios", muted, 12f, false))
+        text.addView(label(totalSets.toString() + " séries · " + plan.exercises.size + " exercícios", muted, 14f, false))
         summary.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         val cardOption = workoutHomeCardOption(plan.homeCardKey, planIndex)
-        val homeCard = label(cardOption.title, green, 12f, true)
+        val homeCard = label("Imagem: " + cardOption.title, Mo2Colors.OnPrimarySoft, 14f, true)
         homeCard.gravity = Gravity.CENTER
         homeCard.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm))
-        homeCard.background = rounded(Mo2Colors.PrimarySoft, dp(Mo2Radius.Sm))
+        homeCard.minHeight = dp(48)
+        homeCard.isFocusable = true
+        homeCard.background = rounded(Mo2Colors.PrimarySoft, dp(Mo2Radius.Pill))
         homeCard.setOnClickListener { showWorkoutHomeCardDialog(planIndex) }
         summary.addView(homeCard)
         root.addView(summary)
     }
 
     private fun planStrengthTabs(): View {
-        val selected = editorPlanIndex()
-        val scroll = HorizontalScrollView(this)
-        scroll.isHorizontalScrollBarEnabled = false
         val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        plans.forEachIndexed { index, plan ->
-            val active = index == selected
-            val title = plan.title.removePrefix("Treino ").ifBlank { (index + 1).toString() }
-            val tab = label(title, if (active) green else white, 14f, true)
-            tab.gravity = Gravity.CENTER
-            tab.setPadding(dp(Mo2Spacing.Lg), 0, dp(Mo2Spacing.Lg), 0)
-            tab.background = rounded(if (active) Mo2Colors.PrimarySoft else surface, dp(Mo2Radius.Sm), if (active) green else border)
-            tab.isClickable = true
-            tab.setOnClickListener {
-                prefs.edit().putInt("editor_plan", index).putInt("editor_exercise", 0).apply()
-                render()
-            }
-            row.addView(tab, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)).apply {
-                marginEnd = dp(Mo2Spacing.Sm)
-            })
+        row.gravity = Gravity.CENTER_VERTICAL
+        val tabs = connectedGroup(plans.map { strengthPlanShortName(it) to it.title }, editorPlanIndex()) { index ->
+            prefs.edit().putInt("editor_plan", index).putInt("editor_exercise", 0).apply()
+            render()
         }
-        val add = exerciseIconButton(Mo2ActionIcon.Plus, green, "Adicionar treino", sizeDp = 48, surfaceColor = surface, strokeColor = border)
+        row.addView(tabs, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val add = workoutIconButton(Mo2ActionIcon.Plus, white, surface2, "Adicionar treino")
         add.setOnClickListener { addPlanStrengthWorkout() }
-        row.addView(add, LinearLayout.LayoutParams(dp(48), dp(48)))
-        scroll.addView(row)
-        return scroll.apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(Mo2Spacing.Lg) }
-        }
+        row.addView(add, LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginStart = dp(Mo2Spacing.Sm) })
+        row.layoutParams = matchWrap(top = Mo2Spacing.Xs, bottom = Mo2Spacing.Sm)
+        return row
     }
 
     private fun addPlanStrengthWorkout() {
-        showCatalogExercisePicker("Primeiro exercicio do treino", emptySet()) { selectedExercise ->
+        showCatalogExercisePicker("Primeiro exercício do treino", emptySet()) { selectedExercise ->
             val updated = plans.toMutableList()
             val todayIndex = SimpleDateFormat("u", Locale.US).format(Date()).toIntOrNull()?.coerceIn(1, 7) ?: 1
             updated.add(WorkoutPlan(
@@ -4323,16 +4133,14 @@ class MainActivity : Activity() {
         box.gravity = Gravity.CENTER_VERTICAL
         val text = LinearLayout(this)
         text.orientation = LinearLayout.VERTICAL
-        text.addView(label(plan.title, white, 23f, true))
+        text.addView(label(plan.title, white, 24f, true))
         text.addView(label(
-            weekdayNames()[workoutPlanDayIndex(plan, planIndex) - 1] + " | " + plan.exercises.size + " exercicios",
+            weekdayNames()[workoutPlanDayIndex(plan, planIndex) - 1] + " · " + plan.exercises.size + " exercícios",
             muted,
-            13f,
+            14f,
             false,
         ))
-        val focus = label(workoutFocusText(plan.focus), muted, 12f, false)
-        focus.maxLines = 2
-        focus.ellipsize = TextUtils.TruncateAt.END
+        val focus = label(workoutFocusText(plan.focus), muted, 14f, false)
         text.addView(focus)
         box.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         val edit = exerciseIconButton(Mo2ActionIcon.Edit, green, "Editar treino", sizeDp = 48, surfaceColor = surface2, strokeColor = border)
@@ -4342,7 +4150,6 @@ class MainActivity : Activity() {
     }
 
     private fun planStrengthExerciseList(planIndex: Int, plan: WorkoutPlan): View {
-        val selected = editorExerciseIndex(plan)
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
         box.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Xs), dp(Mo2Spacing.Md), dp(Mo2Spacing.Xs))
@@ -4352,25 +4159,24 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dp(1),
             ).apply { marginStart = dp(56) })
-            val active = index == selected
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL
             row.gravity = Gravity.CENTER_VERTICAL
             row.setPadding(dp(Mo2Spacing.Xs), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Xs), dp(Mo2Spacing.Sm))
             row.minimumHeight = dp(68)
-            row.background = rounded(android.graphics.Color.TRANSPARENT, dp(Mo2Radius.Sm), if (active) green else null)
-            row.addView(Mo2DragHandleView(this), LinearLayout.LayoutParams(dp(32), dp(42)))
-            val number = label((index + 1).toString(), if (active) white else muted, 12f, true)
+            row.background = rounded(android.graphics.Color.TRANSPARENT, dp(Mo2Radius.Sm))
+            row.addView(Mo2DragHandleView(this), LinearLayout.LayoutParams(dp(48), dp(48)))
+            val number = label((index + 1).toString(), muted, 14f, true)
             number.gravity = Gravity.CENTER
-            number.background = rounded(if (active) Mo2Colors.PrimarySoft else surface2, dp(Mo2Radius.Sm))
-            row.addView(number, LinearLayout.LayoutParams(dp(34), dp(34)))
+            number.background = rounded(surface2, dp(Mo2Radius.Pill))
+            row.addView(number, LinearLayout.LayoutParams(dp(40), dp(40)))
             val text = LinearLayout(this)
             text.orientation = LinearLayout.VERTICAL
-            text.addView(label(exercise.name, if (active) green else white, 15f, true).apply {
+            text.addView(label(exercise.name, white, 16f, true).apply {
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
             })
-            text.addView(label(exercise.target + " | descanso " + exercise.rest, muted, 12f, false))
+            text.addView(label(exercise.target + " · descanso " + exercise.rest, muted, 14f, false))
             row.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = dp(Mo2Spacing.Md)
             })
@@ -4432,11 +4238,11 @@ class MainActivity : Activity() {
         lateinit var dialog: AlertDialog
         val sheet = moreSheetContent("Editar treino", plan.title)
         val title = input("Nome do treino", plan.title)
-        val focus = textArea("Foco e observacoes", workoutFocusText(plan.focus))
+        val focus = textArea("Foco e observações", workoutFocusText(plan.focus))
         var selectedDay = workoutPlanDayIndex(plan, planIndex)
         sheet.addView(title)
         sheet.addView(focus)
-        sheet.addView(label("DIA DA SEMANA", muted, 12f, true).apply {
+        sheet.addView(label("Dia da semana", muted, 12f, true).apply {
             setPadding(0, dp(Mo2Spacing.Md), 0, dp(Mo2Spacing.Sm))
         })
         sheet.addView(weekdaySelector(selectedDay) { day -> selectedDay = day })
@@ -4475,7 +4281,7 @@ class MainActivity : Activity() {
     private fun duplicatePlanStrengthWorkout(planIndex: Int) {
         val updated = plans.toMutableList()
         val plan = updated[planIndex.coerceIn(updated.indices)]
-        updated.add(plan.copy(id = "custom-" + System.currentTimeMillis(), title = plan.title + " copia"))
+        updated.add(plan.copy(id = "custom-" + System.currentTimeMillis(), title = plan.title + " cópia"))
         saveWorkoutPlans(updated)
         prefs.edit().putInt("editor_plan", updated.lastIndex).putInt("editor_exercise", 0).apply()
         Toast.makeText(this, "Treino duplicado.", Toast.LENGTH_SHORT).show()
@@ -4488,49 +4294,39 @@ class MainActivity : Activity() {
             return
         }
         val plan = plans[planIndex.coerceIn(plans.indices)]
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Remover " + plan.title + "?")
-            .setMessage("O treino sai do planejamento. Seu historico permanece salvo.")
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Remover") { _, _ ->
-                val updated = plans.toMutableList()
-                updated.removeAt(planIndex)
-                saveWorkoutPlans(updated)
-                prefs.edit().putInt("editor_plan", 0).putInt("editor_exercise", 0).putInt("selected_plan", 0).apply()
-                Toast.makeText(this, "Treino removido.", Toast.LENGTH_SHORT).show()
-                render()
-            }
-            .create()
-        dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawable(Mo2Drawables.rounded(this, surface, Mo2Radius.Modal, border))
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(danger)
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(muted)
+        confirmAction("Remover " + plan.title + "?", "O treino sai do planejamento. Seu histórico permanece salvo.", "Remover", destructive = true) {
+
+            val updated = plans.toMutableList()
+            updated.removeAt(planIndex)
+            saveWorkoutPlans(updated)
+            prefs.edit().putInt("editor_plan", 0).putInt("editor_exercise", 0).putInt("selected_plan", 0).apply()
+            Toast.makeText(this, "Treino removido.", Toast.LENGTH_SHORT).show()
+            render()
         }
-        dialog.show()
     }
 
     private fun showPlanExerciseEditorSheet(planIndex: Int, exerciseIndex: Int) {
         val plan = plans[planIndex.coerceIn(plans.indices)]
         val exercise = plan.exercises[exerciseIndex.coerceIn(plan.exercises.indices)]
         lateinit var dialog: AlertDialog
-        val sheet = moreSheetContent("Editar exercicio", exercise.name)
-        sheet.addView(label("Titulo, descricao e GIF sao sincronizados com a biblioteca de Exercicios.", muted, 13f, false))
-        val target = input("Series e repeticoes", exercise.target)
+        val sheet = moreSheetContent("Editar exercício", exercise.name)
+        sheet.addView(label("Título, descrição e GIF são sincronizados com a biblioteca de Exercícios.", muted, 13f, false))
+        val target = input("Séries e repetições", exercise.target)
         val rest = input("Descanso", exercise.rest)
-        val notes = textArea("Orientacoes do treino", exercise.notes)
+        val notes = textArea("Orientações do treino", exercise.notes)
         sheet.addView(target)
         sheet.addView(rest)
         sheet.addView(notes)
 
         val swapActions = LinearLayout(this)
         swapActions.orientation = LinearLayout.HORIZONTAL
-        val catalogButton = actionButton("Catalogo", surface2, green)
+        val catalogButton = actionButton("Catálogo", surface2, green)
         catalogButton.setOnClickListener {
             dialog.dismiss()
             val excluded = plan.exercises.mapNotNull(ExercisePlan::catalogExerciseId).toMutableSet()
             exercise.catalogExerciseId?.let(excluded::remove)
-            showCatalogExercisePicker("Trocar exercicio", excluded) { selected ->
-                replacePlanExerciseIdentity(planIndex, exerciseIndex, selected, "Exercicio vinculado ao catalogo.")
+            showCatalogExercisePicker("Trocar exercício", excluded) { selected ->
+                replacePlanExerciseIdentity(planIndex, exerciseIndex, selected, "Exercício vinculado ao catálogo.")
             }
         }
         swapActions.addView(catalogButton, LinearLayout.LayoutParams(0, dp(56), 1f))
@@ -4538,20 +4334,20 @@ class MainActivity : Activity() {
         recommended.setOnClickListener {
             val current = catalogMatchForWorkoutExercise(exercise)
             if (current == null) {
-                Toast.makeText(this, "Vincule este item ao catalogo primeiro.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Vincule este item ao catálogo primeiro.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             dialog.dismiss()
             val excluded = plan.exercises.mapNotNull(ExercisePlan::catalogExerciseId).toMutableSet()
             exercise.catalogExerciseId?.let(excluded::remove)
             showPlanRecommendedExercisePicker(current, excluded) { selected ->
-                replacePlanExerciseIdentity(planIndex, exerciseIndex, selected, "Exercicio recomendado aplicado.")
+                replacePlanExerciseIdentity(planIndex, exerciseIndex, selected, "Exercício recomendado aplicado.")
             }
         }
         swapActions.addView(recommended, LinearLayout.LayoutParams(0, dp(56), 1f))
         sheet.addView(spacedRow(swapActions))
 
-        val save = actionButton("Salvar exercicio", green, onGreen)
+        val save = actionButton("Salvar exercício", green, onGreen)
         save.setOnClickListener {
             dialog.dismiss()
             saveExerciseDetails(planIndex, exerciseIndex, target.textValue(), rest.textValue(), notes.textValue())
@@ -4560,7 +4356,7 @@ class MainActivity : Activity() {
         val remove = actionButton("Remover do treino", surface2, danger)
         remove.setOnClickListener {
             if (plan.exercises.size <= 1) {
-                Toast.makeText(this, "Mantenha pelo menos um exercicio.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Mantenha pelo menos um exercício.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             dialog.dismiss()
@@ -4587,25 +4383,15 @@ class MainActivity : Activity() {
 
     private fun showRemovePlanExerciseConfirmation(planIndex: Int, exerciseIndex: Int) {
         val exercise = plans[planIndex].exercises[exerciseIndex]
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Remover exercicio?")
-            .setMessage(exercise.name + " sera removido deste treino.")
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Remover") { _, _ ->
-                val exercises = plans[planIndex].exercises.toMutableList()
-                exercises.removeAt(exerciseIndex)
-                replacePlanExercises(planIndex, exercises)
-                prefs.edit().putInt("editor_exercise", exerciseIndex.coerceAtMost(exercises.lastIndex)).apply()
-                Toast.makeText(this, "Exercicio removido.", Toast.LENGTH_SHORT).show()
-                render()
-            }
-            .create()
-        dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawable(Mo2Drawables.rounded(this, surface, Mo2Radius.Modal, border))
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(danger)
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(muted)
+        confirmAction("Remover exercício?", exercise.name + " será removido deste treino.", "Remover", destructive = true) {
+
+            val exercises = plans[planIndex].exercises.toMutableList()
+            exercises.removeAt(exerciseIndex)
+            replacePlanExercises(planIndex, exercises)
+            prefs.edit().putInt("editor_exercise", exerciseIndex.coerceAtMost(exercises.lastIndex)).apply()
+            Toast.makeText(this, "Exercício removido.", Toast.LENGTH_SHORT).show()
+            render()
         }
-        dialog.show()
     }
 
     private fun renderPlanRunningRedesign(root: LinearLayout) {
@@ -4632,32 +4418,15 @@ class MainActivity : Activity() {
     }
 
     private fun planRunningGlobalAdjustmentRow(): View {
-        val speed = prefs.getString("running_speed_offset", "0.0") ?: "0.0"
+        val speed = prefs.getString("running_speed_offset", "0.0")?.toDoubleOrNull() ?: 0.0
         val distance = ((prefs.getString("running_distance_scale", "1.0")?.toDoubleOrNull() ?: 1.0) * 100.0).roundToInt()
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Md), dp(Mo2Spacing.Md), dp(Mo2Spacing.Md))
-        row.background = rounded(surface, dp(Mo2Radius.Md), border)
-        val icon = FrameLayout(this)
-        icon.background = rounded(Mo2Colors.RunningSoft, dp(Mo2Radius.Sm))
-        icon.addView(Mo2NavIconView(this, Mo2NavIcon.Running, Mo2Colors.Running), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
-        row.addView(icon, LinearLayout.LayoutParams(dp(48), dp(48)))
-        val text = LinearLayout(this)
-        text.orientation = LinearLayout.VERTICAL
-        text.addView(label("Ajuste global", white, 15f, true))
-        text.addView(label("Velocidade " + speed + " km/h | distancia " + distance + "%", muted, 12f, false))
-        row.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = dp(Mo2Spacing.Md)
+        val group = LinearLayout(this)
+        group.orientation = LinearLayout.VERTICAL
+        group.addView(runningLink("Ajuste de todo o ciclo", signedSpeedOffset(speed) + " · distância $distance%", Mo2ActionIcon.Filter) {
+            showPlanRunningGlobalAdjustmentSheet()
         })
-        row.addView(Mo2ActionIconView(this, Mo2ActionIcon.ChevronRight, muted), LinearLayout.LayoutParams(dp(20), dp(20)))
-        row.setOnClickListener { showPlanRunningGlobalAdjustmentSheet() }
-        return row.apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(Mo2Spacing.Lg) }
-        }
+        group.layoutParams = matchWrap(top = Mo2Spacing.Xs, bottom = Mo2Spacing.Md)
+        return styleSegments(group)
     }
 
     private fun planRunningWeekTabs(weeks: List<Int>, selectedWeek: Int): View {
@@ -4667,28 +4436,33 @@ class MainActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         weeks.forEach { week ->
             val active = week == selectedWeek
-            val tab = label("Semana " + week, if (active) Mo2Colors.Running else white, 13f, true)
+            val tab = label("Semana " + week, if (active) Mo2Colors.OnRunningSoft else muted, 14f, true)
             tab.gravity = Gravity.CENTER
             tab.setPadding(dp(Mo2Spacing.Lg), 0, dp(Mo2Spacing.Lg), 0)
             tab.background = rounded(
-                if (active) Mo2Colors.RunningSoft else surface,
-                dp(Mo2Radius.Sm),
+                if (active) Mo2Colors.RunningSoft else surface2,
+                dp(if (active) 24 else 14),
                 if (active) Mo2Colors.Running else border,
             )
             tab.setOnClickListener {
                 prefs.edit().putInt("editor_running_week", week).remove("editor_running_workout_id").putInt("editor_running_stage", 0).apply()
                 render()
             }
-            row.addView(tab, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)).apply {
+            row.addView(tab, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)).apply {
                 marginEnd = dp(Mo2Spacing.Sm)
             })
         }
         scroll.addView(row)
+        // Deixa a semana escolhida visivel mesmo em ciclos longos.
+        scroll.post {
+            val chosen = row.getChildAt(weeks.indexOf(selectedWeek).coerceAtLeast(0)) ?: return@post
+            scroll.scrollTo((chosen.left - dp(72)).coerceAtLeast(0), 0)
+        }
         return scroll.apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(Mo2Spacing.Lg) }
+            ).apply { topMargin = dp(Mo2Spacing.Xs) }
         }
     }
 
@@ -4702,53 +4476,52 @@ class MainActivity : Activity() {
         val heading = LinearLayout(this)
         heading.orientation = LinearLayout.HORIZONTAL
         heading.gravity = Gravity.CENTER_VERTICAL
-        heading.addView(label("Sessoes", white, 19f, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        heading.addView(sectionTitle("Sessões"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         val add = LinearLayout(this)
         add.orientation = LinearLayout.HORIZONTAL
         add.gravity = Gravity.CENTER
         add.addView(Mo2ActionIconView(this, Mo2ActionIcon.Plus, green), LinearLayout.LayoutParams(dp(18), dp(18)))
-        add.addView(label("Adicionar", green, 13f, true))
+        add.addView(label("Adicionar", green, 14f, true).apply { setPadding(dp(Mo2Spacing.Xs), 0, 0, 0) })
         add.setOnClickListener { addRunningPlanWorkout(selectedWeek) }
-        heading.addView(add, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
+        heading.addView(add, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)))
         section.addView(heading, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply {
-            topMargin = dp(Mo2Spacing.Xl)
-            bottomMargin = dp(Mo2Spacing.Sm)
+            topMargin = 0
+            bottomMargin = 0
         })
 
+        val group = LinearLayout(this)
+        group.orientation = LinearLayout.VERTICAL
         workouts.forEach { workout ->
+            val day = weekdayShortNames()[workout.dayIndex - 1]
             val active = workout.id == selectedWorkout?.id
             val row = LinearLayout(this)
-            row.orientation = LinearLayout.VERTICAL
-            row.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Md), dp(Mo2Spacing.Md), dp(Mo2Spacing.Md))
-            row.background = rounded(
-                if (active) Mo2Colors.RunningFaint else surface,
-                dp(Mo2Radius.Md),
-                if (active) Mo2Colors.Running else border,
-            )
-            val top = LinearLayout(this)
-            top.orientation = LinearLayout.HORIZONTAL
-            top.gravity = Gravity.CENTER_VERTICAL
-            top.addView(label(workout.title, white, 15f, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            top.addView(label(weekdayShortNames()[workout.dayIndex - 1] + " | " + formatDayForDisplay(scheduledDayFor(workout)), Mo2Colors.Running, 11f, true))
-            row.addView(top)
-            row.addView(label(
-                workout.stages.size.toString() + " etapas | " + formatKm(totalRunDistance(workout)) + " | " + estimatedWorkoutDurationLabel(workout),
-                muted,
-                12f,
-                false,
+            row.gravity = Gravity.CENTER_VERTICAL
+            val dayLabel = label(day, Mo2Colors.OnRunningSoft, 14f, true)
+            dayLabel.gravity = Gravity.CENTER
+            dayLabel.background = rounded(Mo2Colors.RunningSoft, dp(Mo2Radius.Pill))
+            row.addView(dayLabel, LinearLayout.LayoutParams(dp(48), dp(48)))
+            val text = LinearLayout(this)
+            text.orientation = LinearLayout.VERTICAL
+            text.addView(label(workout.title, white, 16f, true))
+            text.addView(label(
+                formatDayForDisplay(scheduledDayFor(workout)) + " · " + formatKm(totalRunDistance(workout)) + " · " + estimatedWorkoutDurationLabel(workout),
+                muted, 14f, false,
             ))
+            row.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(14) })
+            if (active) row.addView(Mo2ActionIconView(this, Mo2ActionIcon.Check, Mo2Colors.Running), LinearLayout.LayoutParams(dp(24), dp(24)))
+            row.isFocusable = true
+            row.isSelected = active
+            row.contentDescription = "$day, ${workout.title}" + if (active) ", selecionada" else ""
             row.setOnClickListener {
                 prefs.edit().putString("editor_running_workout_id", workout.id).putInt("editor_running_stage", 0).apply()
                 render()
             }
-            section.addView(row, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { bottomMargin = dp(Mo2Spacing.Sm) })
+            group.addView(row)
         }
+        section.addView(styleSegments(group))
         return section
     }
 
@@ -4765,17 +4538,17 @@ class MainActivity : Activity() {
         header.gravity = Gravity.CENTER_VERTICAL
         val text = LinearLayout(this)
         text.orientation = LinearLayout.VERTICAL
-        text.addView(label("SESSAO SELECIONADA", Mo2Colors.Running, 12f, true))
+        text.addView(label("Sessão selecionada", Mo2Colors.Running, 14f, true))
         text.addView(label(workout.title, white, 22f, true))
-        text.addView(label(workout.focus, muted, 12f, false))
+        text.addView(label(workout.focus, muted, 14f, false))
         header.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val edit = exerciseIconButton(Mo2ActionIcon.Edit, Mo2Colors.Running, "Editar sessao", sizeDp = 48, surfaceColor = surface, strokeColor = border)
+        val edit = exerciseIconButton(Mo2ActionIcon.Edit, Mo2Colors.Running, "Editar sessão", sizeDp = 48, surfaceColor = surface, strokeColor = border)
         edit.setOnClickListener { showPlanRunningWorkoutEditorSheet(workout) }
         header.addView(edit, LinearLayout.LayoutParams(dp(48), dp(48)))
         box.addView(header)
         val metrics = LinearLayout(this)
         metrics.orientation = LinearLayout.HORIZONTAL
-        metrics.addView(planOverviewMetric(formatKm(totalRunDistance(workout)), "Distancia"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        metrics.addView(planOverviewMetric(formatKm(totalRunDistance(workout)), "Distância"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         metrics.addView(planOverviewMetric(estimatedWorkoutDurationLabel(workout), "Tempo"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         metrics.addView(planOverviewMetric(workout.stages.size.toString(), "Etapas"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         box.addView(spacedRow(metrics))
@@ -4783,15 +4556,14 @@ class MainActivity : Activity() {
     }
 
     private fun planRunningStageList(workout: RunningWorkout): View {
-        val selected = prefs.getInt("editor_running_stage", 0).coerceIn(workout.stages.indices)
         val section = LinearLayout(this)
         section.orientation = LinearLayout.VERTICAL
-        section.addView(label("Etapas", white, 19f, true), LinearLayout.LayoutParams(
+        section.addView(sectionTitle("Etapas"), LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply {
-            topMargin = dp(Mo2Spacing.Xl)
-            bottomMargin = dp(Mo2Spacing.Sm)
+            topMargin = 0
+            bottomMargin = 0
         })
         val group = LinearLayout(this)
         group.orientation = LinearLayout.VERTICAL
@@ -4802,26 +4574,25 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dp(1),
             ).apply { marginStart = dp(56) })
-            val active = index == selected
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL
             row.gravity = Gravity.CENTER_VERTICAL
             row.setPadding(dp(Mo2Spacing.Xs), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Xs), dp(Mo2Spacing.Sm))
             row.minimumHeight = dp(64)
-            row.background = rounded(android.graphics.Color.TRANSPARENT, dp(Mo2Radius.Sm), if (active) Mo2Colors.Running else null)
-            row.addView(Mo2DragHandleView(this), LinearLayout.LayoutParams(dp(32), dp(42)))
-            val number = label((index + 1).toString(), Mo2Colors.Running, 11f, true)
+            row.background = rounded(android.graphics.Color.TRANSPARENT, dp(Mo2Radius.Sm))
+            row.addView(Mo2DragHandleView(this), LinearLayout.LayoutParams(dp(48), dp(48)))
+            val number = label((index + 1).toString(), Mo2Colors.OnRunningSoft, 14f, true)
             number.gravity = Gravity.CENTER
             number.background = rounded(Mo2Colors.RunningSoft, dp(Mo2Radius.Pill))
-            row.addView(number, LinearLayout.LayoutParams(dp(32), dp(32)))
+            row.addView(number, LinearLayout.LayoutParams(dp(40), dp(40)))
             val text = LinearLayout(this)
             text.orientation = LinearLayout.VERTICAL
-            text.addView(label(stage.title, white, 14f, true))
-            text.addView(label(formatKm(stage.distanceKm) + " | " + formatSpeed(stage.speedKmh), muted, 11f, false))
+            text.addView(label(stage.title, white, 16f, true))
+            text.addView(label(formatKm(stage.distanceKm) + " · " + formatSpeed(stage.speedKmh), muted, 14f, false))
             row.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = dp(Mo2Spacing.Md)
             })
-            val pace = label(formatPaceForSpeed(stage.speedKmh), Mo2Colors.Running, 11f, true)
+            val pace = label(formatPaceForSpeed(stage.speedKmh), Mo2Colors.OnRunningSoft, 13f, true)
             pace.gravity = Gravity.CENTER
             pace.setPadding(dp(Mo2Spacing.Sm), dp(Mo2Spacing.Xs), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Xs))
             pace.background = rounded(Mo2Colors.RunningSoft, dp(Mo2Radius.Sm))
@@ -4883,19 +4654,19 @@ class MainActivity : Activity() {
         lateinit var dialog: AlertDialog
         val sheet = moreSheetContent("Ajuste global", "Aplicado a todo o ciclo de corrida")
         val speed = input("Ajuste de velocidade km/h", prefs.getString("running_speed_offset", "0.0") ?: "0.0")
-        val scale = input("Multiplicador de distancia", prefs.getString("running_distance_scale", "1.00") ?: "1.00")
-        val start = input("Inicio do ciclo yyyy-mm-dd", prefs.getString("running_plan_start_day", dayKey()) ?: dayKey())
+        val scale = input("Multiplicador de distância", prefs.getString("running_distance_scale", "1.00") ?: "1.00")
+        val start = input("Início do ciclo yyyy-mm-dd", prefs.getString("running_plan_start_day", dayKey()) ?: dayKey())
         sheet.addView(speed)
         sheet.addView(scale)
         sheet.addView(start)
-        sheet.addView(label("Velocidade aceita de -2,0 a +2,0 km/h; distancia de 60% a 140%.", muted, 12f, false))
+        sheet.addView(label("Velocidade aceita de -2,0 a +2,0 km/h; distância de 60% a 140%.", muted, 12f, false))
         val save = actionButton("Salvar ajustes", green, onGreen)
         save.setOnClickListener {
             val speedValue = speed.textValue().replace(',', '.').toDoubleOrNull() ?: 0.0
             val scaleValue = (scale.textValue().replace(',', '.').toDoubleOrNull() ?: 1.0).coerceIn(0.60, 1.40)
             val startDay = start.textValue().trim()
             if (!isValidDayKey(startDay)) {
-                Toast.makeText(this, "Use uma data valida no formato yyyy-mm-dd.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Use uma data válida no formato yyyy-mm-dd.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             prefs.edit()
@@ -4916,22 +4687,22 @@ class MainActivity : Activity() {
 
     private fun showPlanRunningWorkoutEditorSheet(workout: RunningWorkout) {
         lateinit var dialog: AlertDialog
-        val sheet = moreSheetContent("Editar sessao", workout.title)
+        val sheet = moreSheetContent("Editar sessão", workout.title)
         var selectedDay = workout.dayIndex.coerceIn(1, 7)
         val title = input("Nome da corrida", workout.title)
         val focus = input("Objetivo", workout.focus)
-        val description = textArea("Descricao", workout.description)
+        val description = textArea("Descrição", workout.description)
         val week = input("Semana do ciclo", workout.week.toString())
         week.inputType = InputType.TYPE_CLASS_NUMBER
         sheet.addView(title)
         sheet.addView(focus)
         sheet.addView(description)
         sheet.addView(week)
-        sheet.addView(label("DIA DA SEMANA", muted, 12f, true).apply {
+        sheet.addView(label("Dia da semana", muted, 12f, true).apply {
             setPadding(0, dp(Mo2Spacing.Md), 0, dp(Mo2Spacing.Sm))
         })
         sheet.addView(weekdaySelector(selectedDay) { day -> selectedDay = day })
-        val save = actionButton("Salvar sessao", green, onGreen)
+        val save = actionButton("Salvar sessão", green, onGreen)
         save.setOnClickListener {
             dialog.dismiss()
             saveRunningWorkoutDetails(workout, week.textValue(), selectedDay, title.textValue(), focus.textValue(), description.textValue())
@@ -4961,18 +4732,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Mantenha pelo menos uma corrida no plano.", Toast.LENGTH_SHORT).show()
             return
         }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Remover sessao?")
-            .setMessage(workout.title + " sai do planejamento. O historico permanece salvo.")
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Remover") { _, _ -> removeRunningPlanWorkout(workout) }
-            .create()
-        dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawable(Mo2Drawables.rounded(this, surface, Mo2Radius.Modal, border))
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(danger)
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(muted)
-        }
-        dialog.show()
+        confirmAction("Remover sessão?", workout.title + " sai do planejamento. O histórico permanece salvo.", "Remover", destructive = true) { removeRunningPlanWorkout(workout) }
     }
 
     private fun showPlanRunningStageEditorSheet(workout: RunningWorkout, stageIndex: Int) {
@@ -4981,9 +4741,9 @@ class MainActivity : Activity() {
         lateinit var dialog: AlertDialog
         val sheet = moreSheetContent("Editar etapa", stage.title)
         val title = input("Nome da etapa", stage.title)
-        val distance = input("Distancia km", stage.distanceKm.toString())
+        val distance = input("Distância km", stage.distanceKm.toString())
         val speed = input("Velocidade km/h", stage.speedKmh.toString())
-        val note = textArea("Orientacao da etapa", stage.note)
+        val note = textArea("Orientação da etapa", stage.note)
         distance.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         speed.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         sheet.addView(title)
@@ -5020,18 +4780,7 @@ class MainActivity : Activity() {
     private fun showRemovePlanRunningStageConfirmation(workout: RunningWorkout, stageIndex: Int) {
         if (workout.stages.size <= 1) return
         val stage = workout.stages[stageIndex]
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Remover etapa?")
-            .setMessage(stage.title + " sera removida desta sessao.")
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Remover") { _, _ -> removeRunningPlanStage(workout, stageIndex) }
-            .create()
-        dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawable(Mo2Drawables.rounded(this, surface, Mo2Radius.Modal, border))
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(danger)
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(muted)
-        }
-        dialog.show()
+        confirmAction("Remover etapa?", stage.title + " será removida desta sessão.", "Remover", destructive = true) { removeRunningPlanStage(workout, stageIndex) }
     }
 
     private fun planEditorSummary(): View {
@@ -5039,110 +4788,25 @@ class MainActivity : Activity() {
         box.orientation = LinearLayout.VERTICAL
         val custom = prefs.contains("custom_workout_plans") || prefs.contains("custom_running_plan")
         val presetActive = prefs.getString("active_plan_preset", "") == Mo2FiveKmPlan.PresetId
-        box.addView(label("STATUS DO PLANO", green, 13f, true))
+        box.addView(label("Status do plano", green, 13f, true))
         box.addView(label(
-            if (presetActive) Mo2FiveKmPlan.CycleName else if (custom) "Plano personalizado ativo" else "Plano padrao ativo",
+            if (presetActive) Mo2FiveKmPlan.CycleName else if (custom) "Plano personalizado ativo" else "Plano padrão ativo",
             white,
             23f,
             true,
         ))
-        box.addView(label(plans.size.toString() + " treinos de musculacao | " + runningPlan.size + " corridas planejadas", muted, 15f, false))
-        box.addView(label("Edicoes feitas aqui aparecem imediatamente na aba Treino e nos atalhos da Home.", muted, 14f, false))
+        box.addView(label(plans.size.toString() + " treinos de musculação · " + runningPlan.size + " corridas planejadas", muted, 15f, false))
+        box.addView(label("Edições feitas aqui aparecem imediatamente na aba Treino e nos atalhos da Home.", muted, 14f, false))
         return box
     }
 
-    private fun fiveKmPresetPanel(): View {
-        val active = prefs.getString("active_plan_preset", "") == Mo2FiveKmPlan.PresetId
-        val box = card()
-        box.orientation = LinearLayout.VERTICAL
-        box.addView(label("PLANO PARA A PROVA", Mo2Colors.Running, 13f, true))
-        box.addView(label("5 km - 16/08/2026", white, 22f, true))
-        box.addView(label(
-            "Inicio em 27/07 | musculacao ter/qua/sex | corrida seg/ter/qui/sex | prova no domingo.",
-            muted,
-            14f,
-            false,
-        ))
-        box.addView(label(
-            if (active) "Preset ativo. Reaplicar restaura o desenho oficial do ciclo." else
-                "Seu plano atual so sera substituido depois da confirmacao.",
-            if (active) green else amber,
-            13f,
-            active,
-        ))
-        val apply = actionButton("Aplicar plano 5 km - 16/08/2026", if (active) surface2 else green, if (active) green else onGreen)
-        apply.setOnClickListener { showApplyFiveKmPlanConfirmation() }
-        box.addView(buttonParams(apply))
-        return box
-    }
 
-    private fun showApplyFiveKmPlanConfirmation() {
-        val hasCustomPlan = prefs.contains("custom_workout_plans") || prefs.contains("custom_running_plan")
-        val message = buildString {
-            append("O plano de musculacao e o planejamento de corrida serao substituidos pelo ciclo de 27/07 a 16/08/2026.")
-            if (hasCustomPlan) append("\n\nAs personalizacoes atuais do plano serao trocadas.")
-            append("\n\nHistorico, series, corridas, favoritos, equipamentos, metas e backups nao serao apagados.")
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Aplicar plano de 5 km?")
-            .setMessage(message)
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Aplicar") { _, _ -> applyFiveKmPlanPreset() }
-            .create()
-        dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawable(Mo2Drawables.rounded(this, surface, Mo2Radius.Modal, border))
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(green)
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(muted)
-        }
-        dialog.show()
-    }
 
-    private fun applyFiveKmPlanPreset() {
-        val strengthPlans = Mo2FiveKmPlan.strengthPlans()
-        val runningWorkouts = Mo2FiveKmPlan.runningWorkouts()
-        val editor = prefs.edit()
-            .putString("custom_workout_plans", workoutPlansToJson(strengthPlans).toString())
-            .putString("custom_running_plan", runningPlanToJson(runningWorkouts, 0.0, 1.0).toString())
-            .putString("active_plan_preset", Mo2FiveKmPlan.PresetId)
-            .putString("running_plan_start_day", Mo2FiveKmPlan.StartDay)
-            .putString("running_plan_race_day", Mo2FiveKmPlan.RaceDay)
-            .putString("running_plan_cycle_id", Mo2FiveKmPlan.CycleId)
-            .putString("running_plan_cycle_name", Mo2FiveKmPlan.CycleName)
-            .putString("running_plan_target_distance_km", Mo2FiveKmPlan.TargetDistanceKm.toString())
-            .putLong("running_goal_5k_seconds", Mo2FiveKmPlan.TargetSeconds)
-            .putString("running_speed_offset", "0.0")
-            .putString("running_distance_scale", "1.0")
-            .putInt("selected_plan", 0)
-            .putInt("selected_exercise", 0)
-            .putInt("editor_plan", 0)
-            .putInt("editor_exercise", 0)
-            .putInt("editor_running_week", 1)
-            .putString("selected_run_id", runningWorkouts.first().id)
-            .putString("editor_running_workout_id", runningWorkouts.first().id)
-            .putInt("editor_running_stage", 0)
-            .remove("running_schedule_overrides")
-            .remove("strength_session_started_at_ms")
-            .remove("strength_session_identity")
-            .remove("rest_timer_end_at")
-            .remove("rest_timer_duration_secs")
-            .remove("rest_timer_exercise")
-            .remove("rest_timer_notified")
-        clearActiveRunState(editor)
-        if (!editor.commit()) {
-            Toast.makeText(this, "Nao foi possivel aplicar o plano neste aparelho.", Toast.LENGTH_LONG).show()
-            return
-        }
-        selectedPlanIndex = 0
-        selectedExerciseIndex = 0
-        selectedRunId = runningWorkouts.first().id
-        Toast.makeText(this, "Plano de 5 km aplicado sem apagar o historico.", Toast.LENGTH_LONG).show()
-        render()
-    }
 
     private fun planEditorSelector(): View {
         val box = card()
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("TREINOS", green, 13f, true))
+        box.addView(label("Treinos", green, 13f, true))
         val selected = editorPlanIndex()
         plans.forEachIndexed { index, plan ->
             val item = card(if (index == selected) surface3 else surface)
@@ -5153,7 +4817,7 @@ class MainActivity : Activity() {
             }
             item.addView(label(plan.title + " - " + workoutFocusText(plan.focus), white, 17f, true))
             item.addView(label(
-                weekdayNames()[workoutPlanDayIndex(plan, index) - 1] + " | " + plan.exercises.size + " exercicios",
+                weekdayNames()[workoutPlanDayIndex(plan, index) - 1] + " · " + plan.exercises.size + " exercícios",
                 muted,
                 13f,
                 false,
@@ -5163,7 +4827,7 @@ class MainActivity : Activity() {
 
         val add = actionButton("Adicionar treino", surface2, green)
         add.setOnClickListener {
-            showCatalogExercisePicker("Primeiro exercicio do treino", emptySet()) { selectedExercise ->
+            showCatalogExercisePicker("Primeiro exercício do treino", emptySet()) { selectedExercise ->
                 val updated = plans.toMutableList()
                 val todayIndex = SimpleDateFormat("u", Locale.US).format(Date()).toIntOrNull()?.coerceIn(1, 7) ?: 1
                 updated.add(WorkoutPlan(
@@ -5214,15 +4878,15 @@ class MainActivity : Activity() {
         val plan = plans[planIndex]
         val box = card()
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("EDITAR TREINO", green, 13f, true))
+        box.addView(label("Editar treino", green, 13f, true))
         var selectedDayIndex = workoutPlanDayIndex(plan, planIndex)
         val title = input("Nome do treino", plan.title)
-        val focus = input("Foco e observacoes", workoutFocusText(plan.focus))
+        val focus = input("Foco e observações", workoutFocusText(plan.focus))
         box.addView(title)
         box.addView(focus)
-        box.addView(label("DIA DA SEMANA", muted, 12f, true))
+        box.addView(label("Dia da semana", muted, 12f, true))
         box.addView(weekdaySelector(selectedDayIndex) { dayIndex -> selectedDayIndex = dayIndex })
-        box.addView(label("CARD DA TELA INICIAL", muted, 12f, true))
+        box.addView(label("Card da tela inicial", muted, 12f, true))
         val currentCard = workoutHomeCardOption(plan.homeCardKey, planIndex)
         val cardPreview = ImageView(this)
         cardPreview.setImageResource(currentCard.imageRes)
@@ -5255,7 +4919,7 @@ class MainActivity : Activity() {
         val duplicate = actionButton("Duplicar", surface2, white)
         duplicate.setOnClickListener {
             val updated = plans.toMutableList()
-            val copy = plan.copy(id = "custom-" + System.currentTimeMillis(), title = plan.title + " copia")
+            val copy = plan.copy(id = "custom-" + System.currentTimeMillis(), title = plan.title + " cópia")
             updated.add(copy)
             saveWorkoutPlans(updated)
             prefs.edit().putInt("editor_plan", updated.lastIndex).putInt("editor_exercise", 0).apply()
@@ -5289,7 +4953,7 @@ class MainActivity : Activity() {
         val exercise = plan.exercises[exerciseIndex]
         val box = card()
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("EXERCICIOS DO TREINO", green, 13f, true))
+        box.addView(label("Exercícios do treino", green, 13f, true))
 
         plan.exercises.forEachIndexed { index, item ->
             val active = index == exerciseIndex
@@ -5300,29 +4964,29 @@ class MainActivity : Activity() {
                 render()
             }
             row.addView(label((index + 1).toString() + ". " + item.name, white, 16f, true))
-            row.addView(label(item.target + " | descanso " + item.rest, muted, 13f, false))
+            row.addView(label(item.target + " · descanso " + item.rest, muted, 13f, false))
             box.addView(row)
         }
 
         val identity = card(surface2)
         identity.orientation = LinearLayout.VERTICAL
-        identity.addView(label("EXERCICIO VINCULADO", muted, 11f, true))
+        identity.addView(label("Exercício vinculado", muted, 11f, true))
         identity.addView(label(exercise.name, white, 18f, true))
-        identity.addView(label("Titulo, descricao e GIF vem da aba Exercicios.", muted, 12f, false))
+        identity.addView(label("Título, descrição e GIF vem da aba Exercícios.", muted, 12f, false))
         val replaceActions = LinearLayout(this)
         replaceActions.orientation = LinearLayout.HORIZONTAL
-        val replace = actionButton("Trocar pelo catalogo", surface3, green)
+        val replace = actionButton("Trocar pelo catálogo", surface3, green)
         replace.setOnClickListener {
             val excluded = plan.exercises.mapNotNull(ExercisePlan::catalogExerciseId).toMutableSet()
             exercise.catalogExerciseId?.let(excluded::remove)
-            showCatalogExercisePicker("Trocar exercicio", excluded) { selected ->
+            showCatalogExercisePicker("Trocar exercício", excluded) { selected ->
                 val exercises = plan.exercises.toMutableList()
                 exercises[exerciseIndex] = exercise.copy(
                     name = selected.name,
                     catalogExerciseId = selected.id,
                 )
                 replacePlanExercises(planIndex, exercises)
-                Toast.makeText(this, "Exercicio vinculado ao catalogo.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Exercício vinculado ao catálogo.", Toast.LENGTH_SHORT).show()
                 render()
             }
         }
@@ -5331,7 +4995,7 @@ class MainActivity : Activity() {
         recommended.setOnClickListener {
             val currentCatalogExercise = catalogMatchForWorkoutExercise(exercise)
             if (currentCatalogExercise == null) {
-                Toast.makeText(this, "Vincule este item ao catalogo primeiro.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Vincule este item ao catálogo primeiro.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val excluded = plan.exercises.mapNotNull(ExercisePlan::catalogExerciseId).toMutableSet()
@@ -5343,7 +5007,7 @@ class MainActivity : Activity() {
                     catalogExerciseId = selected.id,
                 )
                 replacePlanExercises(planIndex, exercises)
-                Toast.makeText(this, "Exercicio recomendado aplicado.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Exercício recomendado aplicado.", Toast.LENGTH_SHORT).show()
                 render()
             }
         }
@@ -5364,7 +5028,7 @@ class MainActivity : Activity() {
         box.addView(rest)
         box.addView(notes)
 
-        val save = actionButton("Salvar exercicio", green, onGreen)
+        val save = actionButton("Salvar exercício", green, onGreen)
         save.setOnClickListener {
             saveExerciseDetails(planIndex, exerciseIndex, target.textValue(), rest.textValue(), notes.textValue())
         }
@@ -5379,7 +5043,7 @@ class MainActivity : Activity() {
                 val exercises = plan.exercises + planExerciseFromCatalog(selected)
                 replacePlanExercises(planIndex, exercises)
                 prefs.edit().putInt("editor_exercise", exercises.lastIndex).apply()
-                Toast.makeText(this, "Exercicio adicionado.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Exercício adicionado.", Toast.LENGTH_SHORT).show()
                 render()
             }
         }
@@ -5387,14 +5051,14 @@ class MainActivity : Activity() {
         val remove = actionButton("Remover", surface2, danger)
         remove.setOnClickListener {
             if (plan.exercises.size <= 1) {
-                Toast.makeText(this, "Mantenha pelo menos um exercicio.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Mantenha pelo menos um exercício.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val exercises = plan.exercises.toMutableList()
             exercises.removeAt(exerciseIndex)
             replacePlanExercises(planIndex, exercises)
             prefs.edit().putInt("editor_exercise", exerciseIndex.coerceAtMost(exercises.lastIndex)).apply()
-            Toast.makeText(this, "Exercicio removido.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Exercício removido.", Toast.LENGTH_SHORT).show()
             render()
         }
         row.addView(remove, LinearLayout.LayoutParams(0, dp(56), 1f))
@@ -5411,7 +5075,7 @@ class MainActivity : Activity() {
             .filterNot { it.id in hiddenCatalogIds() || it.id in excludedIds }
             .sortedWith(compareBy<CatalogExercise> { it.muscle }.thenBy { it.name })
         if (available.isEmpty()) {
-            Toast.makeText(this, "Nao ha outro exercicio disponivel no catalogo.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Não há outro exercício disponível no catálogo.", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -5420,7 +5084,7 @@ class MainActivity : Activity() {
             setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Lg), 0)
         }
         val search = EditText(this).apply {
-            hint = "Buscar exercicio ou grupo muscular"
+            hint = "Buscar exercício ou grupo muscular"
             setTextColor(white)
             setHintTextColor(muted)
             setSingleLine(true)
@@ -5435,7 +5099,7 @@ class MainActivity : Activity() {
         var adapter = ArrayAdapter(
             this,
             android.R.layout.simple_list_item_1,
-            filtered.map { it.name + "  |  " + it.muscle },
+            filtered.map { it.name + "  ·  " + it.muscle },
         )
         list.adapter = adapter
         content.addView(search, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)))
@@ -5458,7 +5122,7 @@ class MainActivity : Activity() {
                 adapter = ArrayAdapter(
                     this@MainActivity,
                     android.R.layout.simple_list_item_1,
-                    filtered.map { it.name + "  |  " + it.muscle },
+                    filtered.map { it.name + "  ·  " + it.muscle },
                 )
                 list.adapter = adapter
             }
@@ -5478,7 +5142,7 @@ class MainActivity : Activity() {
             rest = "60s",
             notes = exercise.technicalCare
                 .ifBlank { exercise.description }
-                .ifBlank { "Mantenha a execucao controlada." },
+                .ifBlank { "Mantenha a execução controlada." },
             catalogExerciseId = exercise.id,
         )
     }
@@ -5496,7 +5160,7 @@ class MainActivity : Activity() {
                 alternatives.filterNot { it.id == preferredId }
             ).distinctBy(CatalogExercise::id)
         if (ordered.isEmpty()) {
-            Toast.makeText(this, "Nenhuma alternativa recomendada disponivel.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Nenhuma alternativa recomendada disponível.", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -5505,10 +5169,10 @@ class MainActivity : Activity() {
             setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Md))
             background = rounded(surface, dp(Mo2Radius.Modal), border)
         }
-        sheet.addView(label("TROCA RECOMENDADA", green, 12f, true))
+        sheet.addView(label("Troca recomendada", green, 12f, true))
         sheet.addView(label(exercise.name, white, 22f, true))
         sheet.addView(label(
-            "Alternativas definidas na biblioteca de Exercicios.",
+            "Alternativas definidas na biblioteca de Exercícios.",
             muted,
             13f,
             false,
@@ -5548,7 +5212,7 @@ class MainActivity : Activity() {
                 alternative.toAlternativeProfile(),
             )
             text.addView(label(
-                compatibility + " | " +
+                compatibility + " · " +
                     Mo2ExerciseCatalogUiRules.equipmentLabel(alternative.name, alternative.equipment),
                 if (isPreferred) amber else muted,
                 12f,
@@ -5614,15 +5278,15 @@ class MainActivity : Activity() {
 
         val calibration = card()
         calibration.orientation = LinearLayout.VERTICAL
-        calibration.addView(label("AJUSTES DA CORRIDA", green, 13f, true))
-        calibration.addView(label("Calibre o ciclo inteiro; as edicoes individuais abaixo continuam preservadas.", muted, 14f, false))
+        calibration.addView(label("Ajustes da corrida", green, 13f, true))
+        calibration.addView(label("Calibre o ciclo inteiro; as edições individuais abaixo continuam preservadas.", muted, 14f, false))
         val speed = input("Ajuste de velocidade km/h", prefs.getString("running_speed_offset", "0.0") ?: "0.0")
-        val scale = input("Multiplicador de distancia", prefs.getString("running_distance_scale", "1.00") ?: "1.00")
-        val start = input("Inicio do ciclo yyyy-mm-dd", prefs.getString("running_plan_start_day", dayKey()) ?: dayKey())
+        val scale = input("Multiplicador de distância", prefs.getString("running_distance_scale", "1.00") ?: "1.00")
+        val start = input("Início do ciclo yyyy-mm-dd", prefs.getString("running_plan_start_day", dayKey()) ?: dayKey())
         calibration.addView(speed)
         calibration.addView(scale)
         calibration.addView(start)
-        calibration.addView(label("Exemplo: velocidade 0.3 soma 0,3 km/h; distancia 0.90 usa 90% de cada etapa.", muted, 13f, false))
+        calibration.addView(label("Exemplo: velocidade 0.3 soma 0,3 km/h; distância 0.90 usa 90% de cada etapa.", muted, 13f, false))
 
         val save = actionButton("Salvar ajustes da corrida", green, onGreen)
         save.setOnClickListener {
@@ -5630,7 +5294,7 @@ class MainActivity : Activity() {
             val scaleValue = (scale.textValue().replace(',', '.').toDoubleOrNull() ?: 1.0).coerceIn(0.60, 1.40)
             val startDay = start.textValue().trim()
             if (!isValidDayKey(startDay)) {
-                Toast.makeText(this, "Use uma data valida no formato yyyy-mm-dd.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Use uma data válida no formato yyyy-mm-dd.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             prefs.edit()
@@ -5656,8 +5320,8 @@ class MainActivity : Activity() {
 
         val selector = card()
         selector.orientation = LinearLayout.VERTICAL
-        selector.addView(label("PLANEJAMENTO DE CORRIDA", Mo2Colors.Running, 13f, true))
-        selector.addView(label("Escolha a semana e a sessao que deseja alterar.", white, 19f, true))
+        selector.addView(label("Planejamento de corrida", Mo2Colors.Running, 13f, true))
+        selector.addView(label("Escolha a semana e a sessão que deseja alterar.", white, 19f, true))
         val weekScroll = HorizontalScrollView(this)
         weekScroll.isHorizontalScrollBarEnabled = false
         val weekRow = LinearLayout(this)
@@ -5683,14 +5347,14 @@ class MainActivity : Activity() {
             row.setPadding(dp(14), dp(12), dp(14), dp(12))
             row.background = rounded(if (active) surface3 else surface, dp(Mo2Radius.Md), if (active) Mo2Colors.Running else border)
             row.addView(label(
-                weekdayNames()[workout.dayIndex - 1] + " | " + workout.title +
-                    (if (workout.isRace) " | PROVA" else ""),
+                weekdayNames()[workout.dayIndex - 1] + " · " + workout.title +
+                    (if (workout.isRace) " · prova" else ""),
                 if (workout.isRace) green else white,
                 16f,
                 true,
             ))
             row.addView(label(
-                formatDayForDisplay(scheduledDayFor(workout)) + " | " + workout.stages.size + " etapas | " +
+                formatDayForDisplay(scheduledDayFor(workout)) + " · " + workout.stages.size + " etapas · " +
                     formatKm(totalRunDistance(workout)),
                 muted,
                 13f,
@@ -5716,20 +5380,20 @@ class MainActivity : Activity() {
 
         val details = card()
         details.orientation = LinearLayout.VERTICAL
-        details.addView(label("EDITAR SESSAO", Mo2Colors.Running, 13f, true))
+        details.addView(label("Editar sessão", Mo2Colors.Running, 13f, true))
         var selectedDayIndex = selectedWorkout.dayIndex.coerceIn(1, 7)
         val title = input("Nome da corrida", selectedWorkout.title)
         val focus = input("Objetivo", selectedWorkout.focus)
-        val description = textArea("Descricao", selectedWorkout.description)
+        val description = textArea("Descrição", selectedWorkout.description)
         val week = input("Semana do ciclo", selectedWorkout.week.toString())
         week.inputType = InputType.TYPE_CLASS_NUMBER
         details.addView(title)
         details.addView(focus)
         details.addView(description)
         details.addView(week)
-        details.addView(label("DIA DA SEMANA", muted, 12f, true))
+        details.addView(label("Dia da semana", muted, 12f, true))
         details.addView(weekdaySelector(selectedDayIndex) { dayIndex -> selectedDayIndex = dayIndex })
-        val saveWorkout = actionButton("Salvar sessao", green, onGreen)
+        val saveWorkout = actionButton("Salvar sessão", green, onGreen)
         saveWorkout.setOnClickListener {
             saveRunningWorkoutDetails(
                 selectedWorkout,
@@ -5754,13 +5418,13 @@ class MainActivity : Activity() {
 
         val stages = card()
         stages.orientation = LinearLayout.VERTICAL
-        stages.addView(label("ETAPAS", Mo2Colors.Running, 13f, true))
+        stages.addView(label("Etapas", Mo2Colors.Running, 13f, true))
         val selectedStageIndex = prefs.getInt("editor_running_stage", 0).coerceIn(selectedWorkout.stages.indices)
         selectedWorkout.stages.forEachIndexed { index, stage ->
             val active = index == selectedStageIndex
             val stageButton = actionButton(
-                (index + 1).toString() + ". " + stage.title + " | " + formatKm(stage.distanceKm) +
-                    " | " + formatSpeed(stage.speedKmh) + " | " + formatPaceForSpeed(stage.speedKmh),
+                (index + 1).toString() + ". " + stage.title + " · " + formatKm(stage.distanceKm) +
+                    " · " + formatSpeed(stage.speedKmh) + " · " + formatPaceForSpeed(stage.speedKmh),
                 if (active) surface3 else surface,
                 if (active) Mo2Colors.Running else white,
             )
@@ -5773,9 +5437,9 @@ class MainActivity : Activity() {
         }
         val selectedStage = selectedWorkout.stages[selectedStageIndex]
         val stageTitle = input("Nome da etapa", selectedStage.title)
-        val distance = input("Distancia km", selectedStage.distanceKm.toString())
+        val distance = input("Distância km", selectedStage.distanceKm.toString())
         val stageSpeed = input("Velocidade km/h", selectedStage.speedKmh.toString())
-        val note = textArea("Orientacao da etapa", selectedStage.note)
+        val note = textArea("Orientação da etapa", selectedStage.note)
         distance.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         stageSpeed.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         stages.addView(stageTitle)
@@ -5827,9 +5491,9 @@ class MainActivity : Activity() {
             dayName = "Segunda",
             dayIndex = 1,
             title = "Nova corrida",
-            focus = "Objetivo da sessao",
+            focus = "Objetivo da sessão",
             description = "Edite o dia e as etapas antes de iniciar.",
-            stages = listOf(RunningStage("Etapa 1", 1.0, 7.0, "Ritmo confortavel.")),
+            stages = listOf(RunningStage("Etapa 1", 1.0, 7.0, "Ritmo confortável.")),
             scheduledDate = scheduledDateForWeekAndDay(week, 1),
             cycleId = prefs.getString("running_plan_cycle_id", "").orEmpty(),
         )
@@ -5853,7 +5517,7 @@ class MainActivity : Activity() {
     ) {
         val week = weekRaw.toIntOrNull()?.coerceIn(1, Mo2PersonalPlanRules.MaxRunningPlanWeeks)
         if (week == null || titleRaw.isBlank()) {
-            Toast.makeText(this, "Informe semana e nome validos.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Informe semana e nome válidos.", Toast.LENGTH_SHORT).show()
             return
         }
         val updatedWorkout = workout.copy(
@@ -5868,15 +5532,15 @@ class MainActivity : Activity() {
         replaceRunningPlanWorkout(updatedWorkout)
         clearRunningScheduleOverrideSilently(workout.id)
         prefs.edit().putInt("editor_running_week", week).putString("editor_running_workout_id", workout.id).apply()
-        Toast.makeText(this, "Sessao de corrida salva.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Sessão de corrida salva.", Toast.LENGTH_SHORT).show()
         render()
     }
 
     private fun duplicateRunningPlanWorkout(workout: RunningWorkout) {
-        val copy = workout.copy(id = "custom-run-" + System.currentTimeMillis(), title = workout.title + " copia")
+        val copy = workout.copy(id = "custom-run-" + System.currentTimeMillis(), title = workout.title + " cópia")
         saveRunningPlan(runningPlan + copy)
         prefs.edit().putString("editor_running_workout_id", copy.id).putInt("editor_running_stage", 0).apply()
-        Toast.makeText(this, "Sessao duplicada.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Sessão duplicada.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -5891,7 +5555,7 @@ class MainActivity : Activity() {
         clearRunningScheduleOverrideSilently(workout.id)
         if (wasActive) clearActiveRun()
         prefs.edit().remove("editor_running_workout_id").putInt("editor_running_stage", 0).apply()
-        Toast.makeText(this, "Sessao removida; o historico foi preservado.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Sessão removida; o histórico foi preservado.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -5906,7 +5570,7 @@ class MainActivity : Activity() {
         val distance = distanceRaw.replace(',', '.').toDoubleOrNull()
         val speed = speedRaw.replace(',', '.').toDoubleOrNull()
         if (titleRaw.isBlank() || distance == null || distance <= 0.0 || speed == null || speed !in 1.0..30.0) {
-            Toast.makeText(this, "Revise nome, distancia e velocidade da etapa.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Revise nome, distância e velocidade da etapa.", Toast.LENGTH_SHORT).show()
             return
         }
         val stages = workout.stages.toMutableList()
@@ -5969,42 +5633,6 @@ class MainActivity : Activity() {
         prefs.edit().putString("running_schedule_overrides", overrides.toString()).apply()
     }
 
-    private fun planEditorResetPanel(): View {
-        val box = card()
-        box.orientation = LinearLayout.VERTICAL
-        box.addView(label("RESTAURAR PADRAO", green, 13f, true))
-        box.addView(label("Volta ao preset da prova de 5 km. O historico nao e apagado.", muted, 14f, false))
-        val reset = actionButton("Restaurar plano padrao", surface2, danger)
-        reset.setOnClickListener {
-            val editor = prefs.edit()
-                .remove("custom_workout_plans")
-                .remove("custom_running_plan")
-                .remove("running_schedule_overrides")
-                .remove("editor_running_workout_id")
-                .remove("editor_running_week")
-                .remove("editor_running_stage")
-                .putString("active_plan_preset", Mo2FiveKmPlan.PresetId)
-                .putString("running_plan_start_day", Mo2FiveKmPlan.StartDay)
-                .putString("running_plan_race_day", Mo2FiveKmPlan.RaceDay)
-                .putString("running_plan_cycle_id", Mo2FiveKmPlan.CycleId)
-                .putString("running_plan_cycle_name", Mo2FiveKmPlan.CycleName)
-                .putString("running_plan_target_distance_km", Mo2FiveKmPlan.TargetDistanceKm.toString())
-                .putLong("running_goal_5k_seconds", Mo2FiveKmPlan.TargetSeconds)
-                .putString("running_speed_offset", "0.0")
-                .putString("running_distance_scale", "1.0")
-                .putInt("editor_plan", 0)
-                .putInt("editor_exercise", 0)
-                .putInt("selected_plan", 0)
-                .putInt("selected_exercise", 0)
-                .putString("selected_run_id", Mo2FiveKmPlan.runningWorkouts().first().id)
-            clearActiveRunState(editor)
-            editor.apply()
-            Toast.makeText(this, "Plano padrao restaurado.", Toast.LENGTH_SHORT).show()
-            render()
-        }
-        box.addView(buttonParams(reset))
-        return box
-    }
 
     private var historyVisibleActivities = HISTORY_PAGE_SIZE
 
@@ -6383,10 +6011,10 @@ class MainActivity : Activity() {
     private fun historyFilterPanel(): View {
         val box = card(surface)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("FILTROS AVANCADOS", green, 13f, true))
+        box.addView(label("Filtros avançados", green, 13f, true))
         val from = input("De yyyy-mm-dd", prefs.getString("history_from", "") ?: "")
-        val to = input("Ate yyyy-mm-dd", prefs.getString("history_to", "") ?: "")
-        val query = input("Buscar exercicio, treino ou observacao", prefs.getString("history_query", "") ?: "")
+        val to = input("Até yyyy-mm-dd", prefs.getString("history_to", "") ?: "")
+        val query = input("Buscar exercício, treino ou observação", prefs.getString("history_query", "") ?: "")
         box.addView(from)
         box.addView(to)
         box.addView(query)
@@ -6400,7 +6028,7 @@ class MainActivity : Activity() {
             val toValue = to.textValue().trim()
             if ((fromValue.isNotBlank() && !isValidHistoryDay(fromValue)) ||
                 (toValue.isNotBlank() && !isValidHistoryDay(toValue))) {
-                Toast.makeText(this, "Use datas validas no formato yyyy-mm-dd.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Use datas válidas no formato yyyy-mm-dd.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             if (fromValue.isNotBlank() && toValue.isNotBlank() && fromValue > toValue) {
@@ -6545,7 +6173,7 @@ class MainActivity : Activity() {
                 box.addView(historyRecordRow(
                     title = "Maior carga",
                     value = formatLoad(maxLoad.optDouble("load")),
-                    detail = maxLoad.optString("exercise", "Exercicio") + " · " + maxLoad.optInt("reps") + " reps | " + maxLoad.optString("day"),
+                    detail = maxLoad.optString("exercise", "Exercício") + " · " + maxLoad.optInt("reps") + " reps · " + maxLoad.optString("day"),
                     color = green,
                 ))
             }
@@ -6553,7 +6181,7 @@ class MainActivity : Activity() {
                 box.addView(historyRecordRow(
                     title = "Melhor 1RM estimado",
                     value = formatLoad(estimatedOneRepMax(bestEstimated)),
-                    detail = bestEstimated.optString("exercise", "Exercicio") + ", fórmula de Epley",
+                    detail = bestEstimated.optString("exercise", "Exercício") + ", fórmula de Epley",
                     color = green,
                 ))
             }
@@ -6671,7 +6299,7 @@ class MainActivity : Activity() {
 
         val grouped = linkedMapOf<String, MutableList<JSONObject>>()
         strengthLogs.forEach { item ->
-            val key = item.optString("exercise").ifBlank { "Exercicio" }
+            val key = item.optString("exercise").ifBlank { "Exercício" }
             grouped.getOrPut(key) { mutableListOf() }.add(item)
         }
         grouped.entries
@@ -6832,7 +6460,7 @@ class MainActivity : Activity() {
         val plan = item.optString("plan", "Treino")
         val expansionKey = strengthHistoryKey(day, plan)
         val expanded = prefs.getString("history_expanded_strength", "") == expansionKey
-        val exercises = sets.map { it.optString("exercise", "Exercicio") }.distinct()
+        val exercises = sets.map { it.optString("exercise", "Exercício") }.distinct()
         val volume = sets.sumOf { it.optDouble("load") * it.optInt("reps") }.roundToInt()
         val partial = jsonStringList(completion?.optJSONArray("partial_exercises"))
         val skipped = jsonStringList(completion?.optJSONArray("skipped_exercises"))
@@ -6860,7 +6488,7 @@ class MainActivity : Activity() {
             if (sets.isEmpty()) {
                 box.addView(label("Treino concluído sem séries registradas.", muted, 14f, false), matchWrap(top = Mo2Spacing.Md))
             }
-            sets.groupBy { it.optString("exercise", "Exercicio") }.forEach { entry ->
+            sets.groupBy { it.optString("exercise", "Exercício") }.forEach { entry ->
                 box.addView(label(entry.key, white, 14f, true), matchWrap(top = Mo2Spacing.Lg))
                 entry.value.forEachIndexed { index, set -> box.addView(strengthHistorySetRow(set, index + 1)) }
             }
@@ -6976,18 +6604,18 @@ class MainActivity : Activity() {
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(14), dp(14), dp(14), dp(8))
-        content.addView(label("EDITAR MUSCULACAO", green, 13f, true))
-        content.addView(label(item.optString("exercise", "Exercicio"), white, 22f, true))
+        content.addView(label("Editar musculação", green, 13f, true))
+        content.addView(label(item.optString("exercise", "Exercício"), white, 22f, true))
 
         val day = input("Data yyyy-mm-dd", item.optString("day"))
         val time = input("Hora hh:mm", item.optString("time"))
         content.addView(historyEditorRow(day, time))
         val plan = input("Treino", item.optString("plan"))
-        val exercise = input("Exercicio", item.optString("exercise"))
+        val exercise = input("Exercício", item.optString("exercise"))
         content.addView(plan)
         content.addView(exercise)
 
-        val reps = input("Repeticoes", item.optString("reps"))
+        val reps = input("Repetições", item.optString("reps"))
         reps.inputType = InputType.TYPE_CLASS_NUMBER
         val load = input("Carga kg", item.optString("load"))
         load.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
@@ -6998,7 +6626,7 @@ class MainActivity : Activity() {
         val rpe = input("RPE 1-10", item.optString("rpe"))
         rpe.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         content.addView(historyEditorRow(rir, rpe))
-        val notes = textArea("Observacoes", item.optString("notes"))
+        val notes = textArea("Observações", item.optString("notes"))
         content.addView(notes)
 
         val scroll = ScrollView(this)
@@ -7035,7 +6663,7 @@ class MainActivity : Activity() {
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(14), dp(14), dp(14), dp(8))
-        content.addView(label("EDITAR CORRIDA", Mo2Colors.Running, 13f, true))
+        content.addView(label("Editar corrida", Mo2Colors.Running, 13f, true))
         content.addView(label(item.optString("workout_title", "Corrida"), white, 22f, true))
 
         val day = input("Data yyyy-mm-dd", item.optString("day"))
@@ -7044,13 +6672,13 @@ class MainActivity : Activity() {
         val title = input("Nome da atividade", item.optString("workout_title", "Corrida"))
         content.addView(title)
 
-        val distance = input("Distancia km", item.optString("distance"))
+        val distance = input("Distância km", item.optString("distance"))
         distance.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         val speed = input("Velocidade km/h", item.optString("speed"))
         speed.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         content.addView(historyEditorRow(distance, speed))
 
-        val duration = input("Duracao mm:ss", item.optString("duration"))
+        val duration = input("Duração mm:ss", item.optString("duration"))
         val rpe = input("RPE 1-10", item.optString("rpe"))
         rpe.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         content.addView(historyEditorRow(duration, rpe))
@@ -7104,25 +6732,25 @@ class MainActivity : Activity() {
     private fun showEditRunStageDialog(item: JSONObject, stageIndex: Int) {
         val stages = runStagesForLog(item)
         if (stageIndex !in 0 until stages.length()) {
-            Toast.makeText(this, "Etapa nao encontrada.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Etapa não encontrada.", Toast.LENGTH_SHORT).show()
             return
         }
         val stage = stages.getJSONObject(stageIndex)
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(14), dp(14), dp(14), dp(8))
-        content.addView(label("EDITAR ETAPA " + (stageIndex + 1), Mo2Colors.Running, 13f, true))
+        content.addView(label("Editar etapa " + (stageIndex + 1), Mo2Colors.Running, 13f, true))
         content.addView(label(stage.optString("title", "Etapa"), white, 22f, true))
         val title = input("Nome da etapa", stage.optString("title", "Etapa"))
         content.addView(title)
-        val distance = input("Distancia km", stage.optString("distance"))
+        val distance = input("Distância km", stage.optString("distance"))
         distance.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         val speed = input("Velocidade km/h", stage.optString("speed"))
         speed.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         content.addView(historyEditorRow(distance, speed))
-        val note = textArea("Observacao da etapa", stage.optString("note"))
+        val note = textArea("Observação da etapa", stage.optString("note"))
         content.addView(note)
-        content.addView(label("A alteracao recalcula o total da corrida a partir das etapas salvas.", muted, 13f, false))
+        content.addView(label("A alteração recalcula o total da corrida a partir das etapas salvas.", muted, 13f, false))
 
         val dialog = AlertDialog.Builder(this)
             .setView(content)
@@ -7156,7 +6784,7 @@ class MainActivity : Activity() {
             return false
         }
         if (distance == null || distance <= 0.0) {
-            Toast.makeText(this, "Informe uma distancia maior que zero.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Informe uma distância maior que zero.", Toast.LENGTH_SHORT).show()
             return false
         }
         if (speed == null || speed !in 1.0..30.0) {
@@ -7166,13 +6794,13 @@ class MainActivity : Activity() {
         val logs = runLogs()
         val index = findHistoryRecordIndex(logs, target, "run")
         if (index < 0) {
-            Toast.makeText(this, "Corrida nao encontrada no historico.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Corrida não encontrada no histórico.", Toast.LENGTH_SHORT).show()
             return false
         }
         val updated = logs.getJSONObject(index)
         val stages = runStagesForLog(updated)
         if (stageIndex !in 0 until stages.length()) {
-            Toast.makeText(this, "Etapa nao encontrada.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Etapa não encontrada.", Toast.LENGTH_SHORT).show()
             return false
         }
         val stage = stages.getJSONObject(stageIndex)
@@ -7254,7 +6882,7 @@ class MainActivity : Activity() {
             return false
         }
         if (exerciseRaw.isBlank() || reps == null || reps <= 0 || load == null || load < 0.0) {
-            Toast.makeText(this, "Revise exercicio, repeticoes e carga.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Revise exercício, repetições e carga.", Toast.LENGTH_SHORT).show()
             return false
         }
         if (rirRaw.isNotBlank() && (rir == null || rir !in 0..10)) {
@@ -7269,7 +6897,7 @@ class MainActivity : Activity() {
         val logs = allLogs()
         val index = findHistoryRecordIndex(logs, target, "strength")
         if (index < 0) {
-            Toast.makeText(this, "Serie nao encontrada no historico.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Série não encontrada no histórico.", Toast.LENGTH_SHORT).show()
             return false
         }
         val updated = logs.getJSONObject(index)
@@ -7291,7 +6919,7 @@ class MainActivity : Activity() {
         refreshStrengthSessionSummary(originalDay, originalPlan)
         val updatedPlan = updated.optString("plan", "Treino")
         if (day != originalDay || updatedPlan != originalPlan) refreshStrengthSessionSummary(day, updatedPlan)
-        Toast.makeText(this, "Serie atualizada.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Série atualizada.", Toast.LENGTH_SHORT).show()
         return true
     }
 
@@ -7316,11 +6944,11 @@ class MainActivity : Activity() {
             return false
         }
         if (distance == null || distance <= 0.0) {
-            Toast.makeText(this, "Informe uma distancia maior que zero.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Informe uma distância maior que zero.", Toast.LENGTH_SHORT).show()
             return false
         }
         if ((speedInput == null || speedInput <= 0.0) && durationInput <= 0L) {
-            Toast.makeText(this, "Informe velocidade ou duracao valida.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Informe velocidade ou duração válida.", Toast.LENGTH_SHORT).show()
             return false
         }
         if (durationInput <= 0L && (speedInput == null || speedInput !in 1.0..30.0)) {
@@ -7344,13 +6972,13 @@ class MainActivity : Activity() {
         }
         val paceSeconds = (durationSeconds.toDouble() / distance).roundToInt().toLong()
         if (!isPlausibleRunningPace(paceSeconds)) {
-            Toast.makeText(this, "A duracao precisa equivaler a um ritmo entre 2:00 e 30:00 por km.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "A duração precisa equivaler a um ritmo entre 2:00 e 30:00 por km.", Toast.LENGTH_SHORT).show()
             return false
         }
         val logs = runLogs()
         val index = findHistoryRecordIndex(logs, target, "run")
         if (index < 0) {
-            Toast.makeText(this, "Corrida nao encontrada no historico.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Corrida não encontrada no histórico.", Toast.LENGTH_SHORT).show()
             return false
         }
         val updated = logs.getJSONObject(index)
@@ -7401,7 +7029,7 @@ class MainActivity : Activity() {
             .remove("history_expanded_strength")
         if (day == dayKey() && prefs.getString("last_finished_day", "") == day) editor.remove("last_finished_day")
         editor.apply()
-        Toast.makeText(this, "Treino excluido do historico.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Treino excluído do histórico.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -7423,13 +7051,13 @@ class MainActivity : Activity() {
         val logs = if (isRun) runLogs() else allLogs()
         val index = findHistoryRecordIndex(logs, activity.item, activity.type)
         if (index < 0) {
-            Toast.makeText(this, "Atividade nao encontrada.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Atividade não encontrada.", Toast.LENGTH_SHORT).show()
             return
         }
         logs.remove(index)
         prefs.edit().putString(if (isRun) "run_logs" else "set_logs", logs.toString()).apply()
         if (!isRun) refreshStrengthSessionSummary(strengthDay, strengthPlan)
-        Toast.makeText(this, "Atividade excluida.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Atividade excluída.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -7573,30 +7201,45 @@ class MainActivity : Activity() {
 
     private fun renderStats(root: LinearLayout) {
         val stats = computeStats(allLogs())
-        root.addView(sectionTitle("Central de evolucao"))
         root.addView(v12EvolutionPanel())
         root.addView(v12MuscleVolumePanel())
         root.addView(v12CurrentProgressionPanel())
+        root.addView(sectionTitle("Totais"))
         root.addView(metricGrid(listOf(
-            Pair("Series totais", stats.optInt("total_sets").toString()),
-            Pair("Volume total", stats.optInt("total_volume").toString() + " kg"),
-            Pair("Series semana", stats.optInt("week_sets").toString()),
-            Pair("Volume hoje", stats.optInt("today_volume").toString() + " kg"),
-            Pair("RPE medio", stats.optString("avg_rpe")),
+            Pair("Séries totais", formatThousands(stats.optInt("total_sets"))),
+            Pair("Volume total", formatThousands(stats.optInt("total_volume")) + " kg"),
+            Pair("Séries na semana", stats.optInt("week_sets").toString()),
+            Pair("Volume hoje", formatThousands(stats.optInt("today_volume")) + " kg"),
+            Pair("RPE médio", stats.optString("avg_rpe")),
             Pair("Melhor carga", stats.optString("best_load")),
         )))
 
-        val coach = card(surface3)
-        coach.orientation = LinearLayout.VERTICAL
-        coach.addView(label("COACH INTELIGENTE", green, 13f, true))
-        smartCoachLines().forEach { line -> coach.addView(label(line, white, 15f, false)) }
-        root.addView(coach)
+        root.addView(sectionTitle("Maiores cargas"))
+        val group = LinearLayout(this)
+        group.orientation = LinearLayout.VERTICAL
+        bestLoadsByExercise().forEach { line ->
+            val row = LinearLayout(this)
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.addView(label(line.substringBeforeLast(": "), white, 16f, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            if (": " in line) row.addView(label(line.substringAfterLast(": "), muted, 16f, true))
+            row.layoutParams = matchWrap()
+            group.addView(row)
+        }
+        root.addView(styleSegments(group))
 
-        val prs = card()
-        prs.orientation = LinearLayout.VERTICAL
-        prs.addView(label("TOP EXERCICIOS POR CARGA", green, 13f, true))
-        bestLoadsByExercise().forEach { line -> prs.addView(label(line, white, 15f, false)) }
-        root.addView(prs)
+        root.addView(sectionTitle("Coach"))
+        val coach = LinearLayout(this)
+        coach.orientation = LinearLayout.VERTICAL
+        smartCoachLines().forEach { line ->
+            val row = LinearLayout(this)
+            row.orientation = LinearLayout.VERTICAL
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.layoutParams = matchWrap()
+            row.addView(label(line.substringBefore(": "), muted, 14f, false))
+            row.addView(label(line.substringAfter(": "), white, 16f, false))
+            coach.addView(row)
+        }
+        root.addView(styleSegments(coach))
     }
 
     private fun v12EvolutionPanel(): View {
@@ -7614,22 +7257,21 @@ class MainActivity : Activity() {
 
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("EVOLUCAO V12", green, 13f, true))
-        box.addView(label("Ultimos 7 dias", white, 27f, true))
-        box.addView(label("Comparacao com os 7 dias anteriores usando somente registros salvos no aparelho.", muted, 14f, false))
+        box.addView(label("Últimos 7 dias", white, 26f, true))
+        box.addView(label("Comparação com os 7 dias anteriores.", muted, 14f, false))
 
         val metrics = LinearLayout(this)
         metrics.orientation = LinearLayout.HORIZONTAL
-        metrics.addView(compactMetric("Consistencia", consistency.toString() + "%"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        metrics.addView(compactMetric("Consistência", consistency.toString() + "%"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         metrics.addView(compactMetric("Treinos", (current.optInt("strength_sessions") + current.optInt("runs")).toString()), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         metrics.addView(compactMetric("Dias ativos", current.optInt("active_days").toString()), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         box.addView(spacedRow(metrics))
 
-        box.addView(v12TrendLine("Series", current.optInt("sets").toString(), setTrend))
-        box.addView(v12TrendLine("Volume", current.optInt("volume").toString() + " kg", volumeTrend))
+        box.addView(v12TrendLine("Séries", current.optInt("sets").toString(), setTrend))
+        box.addView(v12TrendLine("Volume", formatThousands(current.optInt("volume")) + " kg", volumeTrend))
         box.addView(v12TrendLine("Corrida", formatKm(current.optDouble("run_distance")), runTrend))
 
-        val copy = actionButton("Copiar relatorio V12", surface2, green)
+        val copy = actionButton("Copiar relatório", surface2, green)
         copy.setOnClickListener { copyV12Report(current, previous, consistency) }
         box.addView(buttonParams(copy))
         return box
@@ -7643,7 +7285,7 @@ class MainActivity : Activity() {
         row.addView(label(title + ": " + value, white, 15f, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         val trendText = trend.percent?.let { percent ->
             (if (percent > 0) "+" else "") + percent + "%"
-        } ?: trend.direction
+        } ?: if (trend.direction == "estavel") "estável" else trend.direction
         val color = when (trend.direction) {
             "subiu" -> green
             "caiu" -> amber
@@ -7698,16 +7340,16 @@ class MainActivity : Activity() {
         val volumes = muscleVolumes(historyDateOffset(-27), dayKey())
         val box = card(surface)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("VOLUME POR GRUPO", green, 13f, true))
-        box.addView(label("Ultimos 28 dias", white, 22f, true))
+        box.addView(label("Volume por grupo", white, 22f, true))
+        box.addView(label("Últimos 28 dias", muted, 14f, false))
         if (volumes.isEmpty()) {
-            box.addView(label("Registre series com carga para liberar a comparacao muscular.", muted, 14f, false))
+            box.addView(label("Registre séries com carga para liberar a comparação muscular.", muted, 14f, false))
             return box
         }
         val maximum = volumes.values.maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
         volumes.entries.sortedByDescending { it.value }.take(7).forEach { entry ->
             val percent = ((entry.value / maximum) * 100.0).roundToInt()
-            box.addView(dashboardProgressLine(entry.key, entry.value.roundToInt().toString() + " kg", percent, green))
+            box.addView(dashboardProgressLine(entry.key, formatThousands(entry.value.roundToInt()) + " kg", percent, green))
         }
         box.addView(label(Mo2ProgressEngine.volumeBalance(volumes), muted, 14f, false))
         return box
@@ -7736,13 +7378,13 @@ class MainActivity : Activity() {
         val adjustment = strengthAdjustmentFor(exercise)
         val box = card(surface2)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("PROXIMA PROGRESSAO", green, 13f, true))
+        box.addView(label("Próxima progressão", green, 13f, true))
         box.addView(label(exercise.name, white, 22f, true))
         box.addView(label("Carga sugerida: " + formatLoad(adjustment.nextLoad), white, 16f, true))
-        box.addView(label("Volume sugerido: " + adjustment.suggestedSetCount + " series", white, 15f, true))
+        box.addView(label("Volume sugerido: " + adjustment.suggestedSetCount + " séries", white, 15f, true))
         box.addView(label(adjustment.loadReason, muted, 14f, false))
         box.addView(label(adjustment.volumeReason, muted, 14f, false))
-        val open = actionButton("Abrir exercicio no treino", green, onGreen)
+        val open = actionButton("Abrir exercício no treino", green, onGreen)
         open.setOnClickListener { switchTab("workout") }
         box.addView(buttonParams(open))
         return box
@@ -7750,15 +7392,15 @@ class MainActivity : Activity() {
 
     private fun copyV12Report(current: JSONObject, previous: JSONObject, consistency: Int) {
         val report = listOf(
-            "Mo2 LOG v" + versionName + " - Relatorio pessoal",
-            "Periodo: " + historyDateOffset(-6) + " a " + dayKey(),
-            "Consistencia: " + consistency + "%",
-            "Series: " + current.optInt("sets") + " (anterior " + previous.optInt("sets") + ")",
+            "Mo2 LOG v" + versionName + " - Relatório pessoal",
+            "Período: " + historyDateOffset(-6) + " a " + dayKey(),
+            "Consistência: " + consistency + "%",
+            "Séries: " + current.optInt("sets") + " (anterior " + previous.optInt("sets") + ")",
             "Volume: " + current.optInt("volume") + " kg (anterior " + previous.optInt("volume") + " kg)",
             "Corrida: " + formatKm(current.optDouble("run_distance")) + " (anterior " + formatKm(previous.optDouble("run_distance")) + ")",
-            "Previsao " + goalDistanceLabel() + ": " + formatDuration(runningRaceForecast().predictedSeconds),
+            "Previsão " + goalDistanceLabel() + ": " + formatDuration(runningRaceForecast().predictedSeconds),
         ).joinToString("\n")
-        copyTextToClipboard("Mo2 LOG relatorio V12", report, "Relatorio V12 copiado.")
+        copyTextToClipboard("Mo2 LOG relatório V12", report, "Relatório V12 copiado.")
     }
 
     private fun renderExercises(root: LinearLayout) {
@@ -7770,7 +7412,7 @@ class MainActivity : Activity() {
             val loading = card(surface)
             loading.orientation = LinearLayout.VERTICAL
             loading.addView(label("Carregando biblioteca...", white, 18f, true))
-            loading.addView(label("Preparando exercicios, filtros e midias locais.", muted, 14f, false))
+            loading.addView(label("Preparando exercícios, filtros e mídias locais.", muted, 14f, false))
             root.addView(loading)
             loadExerciseCatalogAsync()
             return
@@ -7779,8 +7421,8 @@ class MainActivity : Activity() {
             root.addView(exerciseCatalogAppBar(0, "Todos", null))
             val empty = card()
             empty.orientation = LinearLayout.VERTICAL
-            empty.addView(label("Catalogo indisponivel", white, 20f, true))
-            empty.addView(label("Nao foi possivel carregar o asset local de exercicios.", muted, 15f, false))
+            empty.addView(label("Catálogo indisponível", white, 20f, true))
+            empty.addView(label("Não foi possível carregar o asset local de exercícios.", muted, 15f, false))
             root.addView(empty)
             return
         }
@@ -7813,7 +7455,7 @@ class MainActivity : Activity() {
         if (selected == null) {
             val empty = card()
             empty.orientation = LinearLayout.VERTICAL
-            empty.addView(label("Nenhum exercicio encontrado", white, 20f, true))
+            empty.addView(label("Nenhum exercício encontrado", white, 20f, true))
             empty.addView(label("Tente outro grupo muscular ou ajuste a busca.", muted, 15f, false))
             val reset = actionButton("Limpar busca e filtros", green, onGreen)
             reset.setOnClickListener {
@@ -7849,7 +7491,7 @@ class MainActivity : Activity() {
         titleRow.addView(favoriteButton, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
             marginStart = dp(Mo2Spacing.Sm)
         })
-        val editButton = exerciseIconButton(Mo2ActionIcon.Edit, green, "Editar titulo, descricao e GIF")
+        val editButton = exerciseIconButton(Mo2ActionIcon.Edit, green, "Editar título, descrição e GIF")
         editButton.setOnClickListener { showEditCatalogExerciseDialog(selected) }
         titleRow.addView(editButton, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
             marginStart = dp(Mo2Spacing.Sm)
@@ -7917,7 +7559,7 @@ class MainActivity : Activity() {
         primaryActions.addView(addToWorkout, LinearLayout.LayoutParams(0, dp(56), 1f))
         val registerSet = exerciseCommandButton(
             Mo2ActionIcon.Register,
-            "Registrar serie",
+            "Registrar série",
             primary = false,
         )
         registerSet.setOnClickListener { showRegisterCatalogExerciseDialog(selected) }
@@ -7952,7 +7594,7 @@ class MainActivity : Activity() {
             selected.primary.ifBlank { selected.muscle },
         )
         val secondaryMuscleInfo = exerciseMuscleInfo(
-            "Secundarios",
+            "Secundários",
             selected.secondary.ifBlank { "Sem destaque" },
         )
         musclesRow.addView(
@@ -8003,7 +7645,7 @@ class MainActivity : Activity() {
                 alternativesHost.removeAllViews()
                 if (alternatives.isEmpty()) {
                     alternativesHost.addView(label(
-                        "Nenhum alternativo configurado para este exercicio.",
+                        "Nenhum alternativo configurado para este exercício.",
                         muted,
                         14f,
                         false,
@@ -8037,7 +7679,7 @@ class MainActivity : Activity() {
         }
         root.addView(exerciseSectionHeading(relatedTitle))
         if (relatedItems.isEmpty()) {
-            root.addView(label("Nenhum outro exercicio neste recorte.", muted, 14f, false))
+            root.addView(label("Nenhum outro exercício neste recorte.", muted, 14f, false))
         } else {
             val resultLimit = prefs.getInt("catalog_compact_result_limit", 8).coerceIn(8, 48)
             relatedItems.take(resultLimit).forEach { exercise ->
@@ -8085,7 +7727,7 @@ class MainActivity : Activity() {
 
         val titleColumn = LinearLayout(this)
         titleColumn.orientation = LinearLayout.VERTICAL
-        val title = label("Exercicios", white, 24f, true)
+        val title = label("Exercícios", white, 24f, true)
         title.includeFontPadding = false
         titleColumn.addView(title)
         titleColumn.addView(label(
@@ -8116,7 +7758,7 @@ class MainActivity : Activity() {
         }
         row.addView(favorites, LinearLayout.LayoutParams(dp(48), dp(48)))
 
-        val more = exerciseIconButton(Mo2ActionIcon.More, white, "Mais opcoes", surfaceColor = bg, strokeColor = null)
+        val more = exerciseIconButton(Mo2ActionIcon.More, white, "Mais opções", surfaceColor = bg, strokeColor = null)
         more.setOnClickListener { anchor -> showExerciseCatalogMenu(anchor, selected, selectedFilter) }
         row.addView(more, LinearLayout.LayoutParams(dp(48), dp(48)))
         return row
@@ -8138,7 +7780,7 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(dp(22), dp(22)),
         )
         val search = EditText(this)
-        search.hint = "Buscar exercicio"
+        search.hint = "Buscar exercício"
         search.setText(currentQuery)
         search.setSingleLine(true)
         search.setTextColor(white)
@@ -8154,7 +7796,7 @@ class MainActivity : Activity() {
             Mo2ActionIcon.Clear,
             muted,
             "Limpar busca",
-            sizeDp = 40,
+            sizeDp = 48,
             surfaceColor = surface2,
             strokeColor = null,
         )
@@ -8171,7 +7813,7 @@ class MainActivity : Activity() {
         searchBox.addView(clear, LinearLayout.LayoutParams(dp(48), dp(48)))
         row.addView(searchBox, LinearLayout.LayoutParams(0, dp(56), 1f))
 
-        val filters = exerciseIconButton(Mo2ActionIcon.Filter, green, "Filtrar exercicios", sizeDp = 52)
+        val filters = exerciseIconButton(Mo2ActionIcon.Filter, green, "Filtrar exercícios", sizeDp = 52)
         filters.setOnClickListener { showExerciseCatalogFilterDialog() }
         row.addView(filters, LinearLayout.LayoutParams(dp(52), dp(52)).apply {
             marginStart = dp(Mo2Spacing.Sm)
@@ -8389,11 +8031,11 @@ class MainActivity : Activity() {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.TOP
-        val marker = label(number.toString(), green, 13f, true)
+        val marker = label(number.toString(), Mo2Colors.OnPrimarySoft, 14f, true)
         marker.gravity = Gravity.CENTER
         marker.background = rounded(Mo2Colors.PrimarySoft, dp(Mo2Radius.Pill))
-        row.addView(marker, LinearLayout.LayoutParams(dp(28), dp(28)))
-        val instruction = label(text, white, 15f, false)
+        row.addView(marker, LinearLayout.LayoutParams(dp(32), dp(32)))
+        val instruction = label(text, white, 16f, false)
         instruction.setLineSpacing(0f, 1.12f)
         row.addView(instruction, LinearLayout.LayoutParams(
             0,
@@ -8417,12 +8059,12 @@ class MainActivity : Activity() {
         note.orientation = LinearLayout.HORIZONTAL
         note.gravity = Gravity.TOP
         note.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Md), dp(Mo2Spacing.Md), dp(Mo2Spacing.Md))
-        note.background = rounded(surface2, dp(Mo2Radius.Sm), amber)
+        note.background = rounded(Mo2Colors.WarningSoft, dp(Mo2Radius.Md))
         note.addView(
-            Mo2ActionIconView(this, Mo2ActionIcon.Warning, amber),
+            Mo2ActionIconView(this, Mo2ActionIcon.Warning, Mo2Colors.OnWarningSoft),
             LinearLayout.LayoutParams(dp(22), dp(22)),
         )
-        val message = label(text, white, 14f, false)
+        val message = label(text, Mo2Colors.OnWarningSoft, 14f, false)
         note.addView(message, LinearLayout.LayoutParams(
             0,
             LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -8437,9 +8079,9 @@ class MainActivity : Activity() {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
         box.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Md), dp(Mo2Spacing.Md), dp(Mo2Spacing.Md))
-        box.background = rounded(surface, dp(Mo2Radius.Sm), border)
-        box.addView(label(title, muted, 11f, true))
-        val valueLabel = label(value, white, 14f, true)
+        box.background = rounded(surface, dp(Mo2Radius.Md), border)
+        box.addView(label(title, muted, 14f, false))
+        val valueLabel = label(value, white, 16f, true)
         box.addView(valueLabel)
         return box
     }
@@ -8453,7 +8095,8 @@ class MainActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm))
-        row.background = rounded(surface2, dp(Mo2Radius.Sm), if (preferred) amber else border)
+        row.background = rounded(surface, dp(Mo2Radius.Md))
+        row.foreground = Mo2Drawables.rippleForeground(this, Mo2Colors.Ripple, Mo2Radius.Md)
         row.isClickable = true
         row.isFocusable = true
         row.contentDescription = "Abrir " + alternative.name
@@ -8467,16 +8110,16 @@ class MainActivity : Activity() {
         }
 
         val iconBox = FrameLayout(this)
-        iconBox.background = rounded(surface3, dp(Mo2Radius.Sm))
+        iconBox.background = rounded(Mo2Colors.PrimarySoft, dp(Mo2Radius.Pill))
         iconBox.addView(
-            Mo2ActionIconView(this, Mo2ActionIcon.Dumbbell, green),
+            Mo2ActionIconView(this, Mo2ActionIcon.Dumbbell, Mo2Colors.OnPrimarySoft),
             FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER),
         )
-        row.addView(iconBox, LinearLayout.LayoutParams(dp(48), dp(48)))
+        row.addView(iconBox, LinearLayout.LayoutParams(dp(44), dp(44)))
 
         val textColumn = LinearLayout(this)
         textColumn.orientation = LinearLayout.VERTICAL
-        val name = label(alternative.name, white, 15f, true)
+        val name = label(alternative.name, white, 16f, true)
         name.maxLines = 2
         textColumn.addView(name)
         val compatibility = Mo2ExerciseAlternativeEngine.compatibilityLabel(
@@ -8484,10 +8127,10 @@ class MainActivity : Activity() {
             alternative.toAlternativeProfile(),
         )
         textColumn.addView(label(
-            compatibility + " | " +
+            compatibility + " · " +
                 Mo2ExerciseCatalogUiRules.equipmentLabel(alternative.name, alternative.equipment),
             if (preferred) amber else muted,
-            12f,
+            14f,
             preferred,
         ))
         row.addView(textColumn, LinearLayout.LayoutParams(
@@ -8502,8 +8145,8 @@ class MainActivity : Activity() {
             if (preferred) Mo2ActionIcon.StarFilled else Mo2ActionIcon.Star,
             if (preferred) amber else muted,
             if (preferred) "Alternativo preferido" else "Definir como preferido",
-            sizeDp = 40,
-            surfaceColor = surface2,
+            sizeDp = 48,
+            surfaceColor = surface,
             strokeColor = null,
         )
         star.setOnClickListener { setPreferredAlternative(selected, alternative) }
@@ -8517,7 +8160,7 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply {
-                bottomMargin = dp(Mo2Spacing.Sm)
+                bottomMargin = dp(Mo2Spacing.Xs)
             }
         }
     }
@@ -8527,7 +8170,8 @@ class MainActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md))
-        row.background = rounded(surface, dp(Mo2Radius.Sm), border)
+        row.background = rounded(surface, dp(Mo2Radius.Md))
+        row.foreground = Mo2Drawables.rippleForeground(this, Mo2Colors.Ripple, Mo2Radius.Md)
         row.isClickable = true
         row.isFocusable = true
         row.contentDescription = "Abrir " + exercise.name
@@ -8536,23 +8180,23 @@ class MainActivity : Activity() {
             render()
         }
         val iconBox = FrameLayout(this)
-        iconBox.background = rounded(surface2, dp(Mo2Radius.Sm))
+        iconBox.background = rounded(Mo2Colors.PrimarySoft, dp(Mo2Radius.Pill))
         iconBox.addView(
-            Mo2ActionIconView(this, Mo2ActionIcon.Dumbbell, green),
+            Mo2ActionIconView(this, Mo2ActionIcon.Dumbbell, Mo2Colors.OnPrimarySoft),
             FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER),
         )
-        row.addView(iconBox, LinearLayout.LayoutParams(dp(48), dp(48)))
+        row.addView(iconBox, LinearLayout.LayoutParams(dp(44), dp(44)))
 
         val textColumn = LinearLayout(this)
         textColumn.orientation = LinearLayout.VERTICAL
-        val name = label(exercise.name, white, 15f, true)
+        val name = label(exercise.name, white, 16f, true)
         name.maxLines = 2
         textColumn.addView(name)
         textColumn.addView(label(
-            exercise.muscle + " | " +
+            exercise.muscle + " · " +
                 Mo2ExerciseCatalogUiRules.equipmentLabel(exercise.name, exercise.equipment),
             muted,
-            12f,
+            14f,
             false,
         ))
         row.addView(textColumn, LinearLayout.LayoutParams(
@@ -8579,7 +8223,7 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply {
-                bottomMargin = dp(Mo2Spacing.Sm)
+                bottomMargin = dp(Mo2Spacing.Xs)
             }
         }
     }
@@ -8590,22 +8234,22 @@ class MainActivity : Activity() {
         selectedFilter: String,
     ) {
         val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, "Preparar midias do treino")
+        popup.menu.add(0, 1, 0, "Preparar mídias do treino")
         popup.menu.add(
             0,
             2,
             1,
-            if (selectedFilter == "Ocultos") "Voltar ao catalogo" else "Ver exercicios ocultos",
+            if (selectedFilter == "Ocultos") "Voltar ao catálogo" else "Ver exercícios ocultos",
         )
         if (selected != null) {
             popup.menu.add(
                 0,
                 3,
                 2,
-                if (selected.id in hiddenCatalogIds()) "Restaurar exercicio" else "Ocultar exercicio",
+                if (selected.id in hiddenCatalogIds()) "Restaurar exercício" else "Ocultar exercício",
             )
         }
-        popup.menu.add(0, 4, 3, "Limpar cache de midia (" + mediaCacheSizeLabel() + ")")
+        popup.menu.add(0, 4, 3, "Limpar cache de mídia (" + mediaCacheSizeLabel() + ")")
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> prefetchCurrentWorkoutMedia()
@@ -8630,7 +8274,7 @@ class MainActivity : Activity() {
         val selected = prefs.getString("catalog_muscle", "Todos") ?: "Todos"
         val checked = filters.indexOf(selected).coerceAtLeast(0)
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Filtrar exercicios")
+            .setTitle("Filtrar exercícios")
             .setSingleChoiceItems(filters.toTypedArray(), checked) { target, index ->
                 prefs.edit()
                     .putString("catalog_muscle", filters[index])
@@ -8659,12 +8303,12 @@ class MainActivity : Activity() {
                 if (plan.exercises.any {
                     it.catalogExerciseId == exercise.id || normalized(it.name) == normalized(exercise.name)
                 }) {
-                    Toast.makeText(this, "Este exercicio ja esta em " + plan.title + ".", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Este exercício já está em " + plan.title + ".", Toast.LENGTH_SHORT).show()
                     return@setItems
                 }
                 val notes = exercise.technicalCare
                     .ifBlank { exercise.description }
-                    .ifBlank { "Mantenha a execucao controlada." }
+                    .ifBlank { "Mantenha a execução controlada." }
                 replacePlanExercises(
                     index,
                     plan.exercises + ExercisePlan(
@@ -8691,8 +8335,8 @@ class MainActivity : Activity() {
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Md))
         content.addView(label(exercise.name, white, 21f, true))
-        content.addView(label("Registre a serie feita agora. Os dados ficam no historico local.", muted, 13f, false))
-        val reps = input("Repeticoes", "10")
+        content.addView(label("Registre a série feita agora. Os dados ficam no histórico local.", muted, 13f, false))
+        val reps = input("Repetições", "10")
         reps.inputType = InputType.TYPE_CLASS_NUMBER
         val lastLoad = lastLoadFor(exercise.name)
         val load = input(
@@ -8704,7 +8348,7 @@ class MainActivity : Activity() {
         rir.inputType = InputType.TYPE_CLASS_NUMBER
         val rpe = input("RPE (opcional)", "8")
         rpe.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        content.addView(label("Repeticoes", muted, 12f, true).apply {
+        content.addView(label("Repetições", muted, 12f, true).apply {
             setPadding(0, dp(Mo2Spacing.Sm), 0, 0)
         })
         content.addView(reps)
@@ -8732,7 +8376,7 @@ class MainActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(green)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 if ((reps.textValue().toIntOrNull() ?: 0) <= 0) {
-                    reps.error = "Informe as repeticoes"
+                    reps.error = "Informe as repetições"
                     return@setOnClickListener
                 }
                 saveSet(
@@ -8741,7 +8385,7 @@ class MainActivity : Activity() {
                     loadRaw = load.textValue(),
                     rirRaw = rir.textValue(),
                     rpeRaw = rpe.textValue(),
-                    notes = "Catalogo: " + exercise.muscle,
+                    notes = "Catálogo: " + exercise.muscle,
                     renderAfter = false,
                 )
                 dialog.dismiss()
@@ -8754,17 +8398,17 @@ class MainActivity : Activity() {
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(16), dp(16), dp(16), dp(10))
-        content.addView(label("EDITAR EXERCICIO", green, 13f, true))
+        content.addView(label("Editar exercício", green, 13f, true))
         content.addView(label(exercise.name, white, 22f, true))
-        content.addView(label("As alteracoes ficam somente neste celular e podem ser restauradas.", muted, 13f, false))
-        val title = input("Titulo", exercise.name)
-        val description = textArea("Descricao da execucao", exercise.description)
-        val links = textArea("Links HTTPS ou midia incluida no app, um por linha", exercise.links.joinToString("\n"))
+        content.addView(label("As alterações ficam somente neste celular e podem ser restauradas.", muted, 13f, false))
+        val title = input("Título", exercise.name)
+        val description = textArea("Descrição da execução", exercise.description)
+        val links = textArea("Links HTTPS ou mídia incluída no app, um por linha", exercise.links.joinToString("\n"))
         links.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_VARIATION_URI
         content.addView(title)
         content.addView(description)
         content.addView(links)
-        content.addView(label("Uma URL de GIF animado e exibida diretamente; varias URLs alternam como frames.", muted, 12f, false))
+        content.addView(label("Uma URL de GIF animado e exibida diretamente; várias URLs alternam como frames.", muted, 12f, false))
 
         val scroll = ScrollView(this)
         scroll.addView(content)
@@ -8814,17 +8458,17 @@ class MainActivity : Activity() {
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(18), dp(18), dp(18), dp(12))
-        content.addView(label("EDITAR ALTERNATIVOS", green, 13f, true))
+        content.addView(label("Editar alternativos", green, 13f, true))
         content.addView(label(exercise.name, white, 22f, true))
         content.addView(label(
-            "Selecione ate " + Mo2ExerciseAlternativeEngine.maxManualAlternatives() +
-                " substitutos. O ranking automatico prioriza regiao e padrao de movimento.",
+            "Selecione até " + Mo2ExerciseAlternativeEngine.maxManualAlternatives() +
+                " substitutos. O ranking automático prioriza região e padrão de movimento.",
             muted,
             13f,
             false,
         ))
 
-        val search = input("Buscar exercicio, musculo ou equipamento", "")
+        val search = input("Buscar exercício, músculo ou equipamento", "")
         val selectedCount = label("", muted, 13f, true)
         val results = LinearLayout(this)
         results.orientation = LinearLayout.VERTICAL
@@ -8851,7 +8495,7 @@ class MainActivity : Activity() {
             }
 
             if (candidates.isEmpty()) {
-                results.addView(label("Nenhum exercicio encontrado para esta busca.", muted, 14f, false))
+                results.addView(label("Nenhum exercício encontrado para esta busca.", muted, 14f, false))
             }
             candidates.forEach { candidate ->
                 val item = card(if (candidate.id in selectedIds) surface3 else surface2)
@@ -8876,7 +8520,7 @@ class MainActivity : Activity() {
                     candidate.toAlternativeProfile(),
                 )
                 item.addView(label(
-                    compatibility + " | " +
+                    compatibility + " · " +
                         Mo2ExerciseCatalogUiRules.equipmentLabel(candidate.name, candidate.equipment),
                     muted,
                     12f,
@@ -8921,7 +8565,7 @@ class MainActivity : Activity() {
         val dialog = AlertDialog.Builder(this)
             .setView(scroll)
             .setNegativeButton("Cancelar", null)
-            .setNeutralButton("Usar automatico", null)
+            .setNeutralButton("Usar automático", null)
             .setPositiveButton("Salvar", null)
             .create()
         dialog.setOnShowListener {
@@ -8983,7 +8627,7 @@ class MainActivity : Activity() {
             editor.putString("catalog_alternative_overrides", overrides.toString())
         }
         editor.apply()
-        Toast.makeText(this, "Ranking automatico restaurado.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Ranking automático restaurado.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -8995,12 +8639,12 @@ class MainActivity : Activity() {
     ): Boolean {
         val title = titleRaw.trim()
         if (title.isBlank()) {
-            Toast.makeText(this, "O titulo nao pode ficar vazio.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "O título não pode ficar vazio.", Toast.LENGTH_SHORT).show()
             return false
         }
         val validation = Mo2PersonalPlanRules.validateMediaLinks(linksRaw)
         if (!validation.isValid) {
-            Toast.makeText(this, "Use links HTTPS validos ou uma midia incluida no app.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Use links HTTPS válidos ou uma mídia incluída no app.", Toast.LENGTH_SHORT).show()
             return false
         }
         val linksJson = JSONArray()
@@ -9013,7 +8657,7 @@ class MainActivity : Activity() {
         prefs.edit().putString("catalog_exercise_overrides", overrides.toString()).apply()
         catalogCache = null
         resetCatalogDerivedCaches()
-        Toast.makeText(this, "Exercicio personalizado.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Exercício personalizado.", Toast.LENGTH_SHORT).show()
         render()
         return true
     }
@@ -9024,7 +8668,7 @@ class MainActivity : Activity() {
         prefs.edit().putString("catalog_exercise_overrides", overrides.toString()).apply()
         catalogCache = null
         resetCatalogDerivedCaches()
-        Toast.makeText(this, "Titulo, descricao e GIF originais restaurados.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Título, descrição e GIF originais restaurados.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -9225,17 +8869,17 @@ class MainActivity : Activity() {
     private fun workoutCatalogAliases(name: String): List<String> {
         val key = normalized(name)
         val manual = mapOf(
-            normalized("Supino reto ou maquina peitoral") to listOf("Supino reto na maquina", "Supino reto com barra", "Supino reto com halteres", "Chest press horizontal"),
-            normalized("Supino reto") to listOf("Supino reto com barra", "Supino reto com halteres", "Supino reto na maquina", "Chest press horizontal"),
-            normalized("Supino maquina") to listOf("Supino reto na maquina", "Chest press horizontal", "Supino reto com barra"),
-            normalized("Supino inclinado com halteres") to listOf("Supino inclinado com halteres", "Supino inclinado com barra", "Supino inclinado na maquina"),
-            normalized("Desenvolvimento de ombros") to listOf("Desenvolvimento na maquina", "Desenvolvimento com halteres", "Desenvolvimento militar com barra"),
-            normalized("Elevacao lateral") to listOf("Elevacao lateral com halteres", "Elevacao lateral na maquina", "Elevacao lateral na polia"),
-            normalized("Triceps corda") to listOf("Triceps corda na polia", "Triceps barra V na polia", "Triceps barra reta na polia"),
+            normalized("Supino reto ou máquina peitoral") to listOf("Supino reto na máquina", "Supino reto com barra", "Supino reto com halteres", "Chest press horizontal"),
+            normalized("Supino reto") to listOf("Supino reto com barra", "Supino reto com halteres", "Supino reto na máquina", "Chest press horizontal"),
+            normalized("Supino máquina") to listOf("Supino reto na máquina", "Chest press horizontal", "Supino reto com barra"),
+            normalized("Supino inclinado com halteres") to listOf("Supino inclinado com halteres", "Supino inclinado com barra", "Supino inclinado na máquina"),
+            normalized("Desenvolvimento de ombros") to listOf("Desenvolvimento na máquina", "Desenvolvimento com halteres", "Desenvolvimento militar com barra"),
+            normalized("Elevação lateral") to listOf("Elevação lateral com halteres", "Elevação lateral na máquina", "Elevação lateral na polia"),
+            normalized("Tríceps corda") to listOf("Tríceps corda na polia", "Tríceps barra V na polia", "Tríceps barra reta na polia"),
             normalized("Prancha") to listOf("Prancha frontal", "Prancha com toque no ombro", "Prancha lateral"),
-            normalized("Puxada frente") to listOf("Puxada frente pegada aberta", "Puxada frente pegada neutra", "Puxada articulada na maquina"),
-            normalized("Puxada ou remada") to listOf("Puxada frente pegada aberta", "Remada baixa com triangulo", "Remada sentado na maquina"),
-            normalized("Remada baixa") to listOf("Remada baixa com triangulo", "Remada baixa com barra reta", "Remada sentado na maquina"),
+            normalized("Puxada frente") to listOf("Puxada frente pegada aberta", "Puxada frente pegada neutra", "Puxada articulada na máquina"),
+            normalized("Puxada ou remada") to listOf("Puxada frente pegada aberta", "Remada baixa com triângulo", "Remada sentado na máquina"),
+            normalized("Remada baixa") to listOf("Remada baixa com triângulo", "Remada baixa com barra reta", "Remada sentado na máquina"),
             normalized("Remada unilateral") to listOf("Remada unilateral com halter", "Remada baixa unilateral", "Remada serrote"),
             normalized("Face pull") to listOf("Face pull", "Crucifixo inverso na polia", "Remada alta para posterior de ombro"),
             normalized("Rosca direta") to listOf("Rosca direta com barra reta", "Rosca direta com barra W", "Rosca direta com halteres"),
@@ -9249,8 +8893,8 @@ class MainActivity : Activity() {
             normalized("Cadeira extensora") to listOf("Cadeira extensora bilateral", "Cadeira extensora com pausa", "Cadeira extensora unilateral"),
             normalized("Mesa flexora") to listOf("Mesa flexora", "Cadeira flexora", "Flexora unilateral"),
             normalized("Stiff") to listOf("Stiff com barra", "Stiff com halteres", "Levantamento terra romeno"),
-            normalized("Panturrilha") to listOf("Panturrilha em pe na maquina", "Panturrilha no leg press", "Panturrilha sentada na maquina"),
-            normalized("Abdominal na polia") to listOf("Abdominal crunch na polia", "Abdominal crunch na maquina", "Abdominal crunch no solo"),
+            normalized("Panturrilha") to listOf("Panturrilha em pé na máquina", "Panturrilha no leg press", "Panturrilha sentada na máquina"),
+            normalized("Abdominal na polia") to listOf("Abdominal crunch na polia", "Abdominal crunch na máquina", "Abdominal crunch no solo"),
             normalized("Abdominal ou prancha") to listOf("Abdominal crunch no solo", "Prancha frontal", "Abdominal remador"),
             normalized("Mobilidade final") to listOf("Bird dog", "Dead bug", "Pallof press"),
         )
@@ -9263,9 +8907,9 @@ class MainActivity : Activity() {
     }
 
     private fun exerciseMeta(exercise: CatalogExercise): String {
-        val equipment = exercise.equipment.ifBlank { "equipamento variavel" }
+        val equipment = exercise.equipment.ifBlank { "equipamento variável" }
         val primary = exercise.primary.ifBlank { exercise.subgroup.ifBlank { exercise.muscle } }
-        return exercise.muscle + " | " + equipment + " | " + primary
+        return exercise.muscle + " · " + equipment + " · " + primary
     }
 
     private fun mediaHealthLabel(exercise: CatalogExercise): String {
@@ -9280,7 +8924,7 @@ class MainActivity : Activity() {
             else -> exercise.links.size.toString() + " frames remotos"
         }
         val status = exercise.status.ifBlank { "fonte externa" }
-        return "Midia: " + media + " | " + status
+        return "Mídia: " + media + " · " + status
     }
 
     private fun normalized(text: String): String {
@@ -9300,147 +8944,73 @@ class MainActivity : Activity() {
     }
 
     private fun goalsRaceHero(days: Long?, completed: Boolean): View {
-        val box = card(surface3)
+        val onSoft = Mo2Colors.OnRunningSoft
+        val box = card(Mo2Colors.RunningSoft)
         box.orientation = LinearLayout.VERTICAL
-        val header = LinearLayout(this)
-        header.orientation = LinearLayout.HORIZONTAL
-        header.gravity = Gravity.CENTER_VERTICAL
-        val icon = FrameLayout(this)
-        icon.background = rounded(Mo2Colors.RunningSoft, dp(Mo2Radius.Md), null)
-        icon.addView(
-            br.com.mo2log.mobile.ui.Mo2NavIconView(this, Mo2NavIcon.Running, Mo2Colors.Running),
-            FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER),
-        )
-        header.addView(icon, LinearLayout.LayoutParams(dp(52), dp(52)))
-        val title = LinearLayout(this)
-        title.orientation = LinearLayout.VERTICAL
-        title.setPadding(dp(Mo2Spacing.Md), 0, 0, 0)
-        title.addView(label(if (completed) "PROVA CONCLUIDA" else "META PRINCIPAL", Mo2Colors.Running, 12f, true))
-        title.addView(label(goalTitle(), white, 22f, true))
-        title.addView(label(goalDistanceLabel() + " | " + goalRaceLongLabel(), muted, 13f, false))
-        header.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        header.addView(Mo2Components.badge(this, if (completed) "CONCLUIDA" else "ATIVA", !completed))
-        box.addView(header)
-
-        val metrics = LinearLayout(this)
-        metrics.orientation = LinearLayout.HORIZONTAL
-        metrics.addView(goalsMetric(
-            when {
-                days == null -> "-"
-                days < 0L -> "Finalizada"
-                days == 0L -> "Hoje"
-                else -> "D-$days"
-            },
-            "Contagem",
-        ), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        metrics.addView(goalsMetric(formatDuration(goalTargetSeconds()), "Tempo alvo"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        metrics.addView(goalsMetric(formatPaceSeconds((goalTargetSeconds().toDouble() / goalTargetDistanceKm()).roundToInt().toLong()), "Pace alvo"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        box.addView(spacedRow(metrics))
+        box.background = rounded(Mo2Colors.RunningSoft, dp(32))
+        box.setPadding(dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl))
+        box.addView(label(if (completed) "Prova concluída" else "Meta principal", onSoft, 16f, true))
+        box.addView(label(goalTitle(), onSoft, 26f, true))
+        val countdown = LinearLayout(this)
+        countdown.gravity = Gravity.CENTER_VERTICAL
+        if (days != null && days > 0L) {
+            countdown.addView(label(days.toString(), onSoft, 60f, true).apply { includeFontPadding = false })
+            countdown.addView(label((if (days == 1L) "dia" else "dias") + "\naté " + goalRaceDayMonth(), onSoft, 16f, true).apply {
+                setPadding(dp(Mo2Spacing.Md), 0, 0, 0)
+            })
+        } else {
+            countdown.addView(label(if (days == 0L) "A prova é hoje" else goalRaceDayMonth(), onSoft, 24f, true))
+        }
+        box.addView(countdown, matchWrap(top = Mo2Spacing.Md))
+        val pace = formatPaceSeconds((goalTargetSeconds().toDouble() / goalTargetDistanceKm()).roundToInt().toLong())
+        box.addView(label("Alvo " + formatDuration(goalTargetSeconds()) + " · " + pace, onSoft, 16f, true), matchWrap(top = Mo2Spacing.Md))
         return box
     }
 
-    private fun goalsMetric(value: String, caption: String): View {
-        val item = LinearLayout(this)
-        item.orientation = LinearLayout.VERTICAL
-        item.gravity = Gravity.CENTER
-        item.setPadding(dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md))
-        item.background = rounded(surface, dp(Mo2Radius.Sm), border)
-        item.addView(label(value, white, 16f, true).apply { gravity = Gravity.CENTER })
-        item.addView(label(caption, muted, 10f, false).apply { gravity = Gravity.CENTER })
-        return item
-    }
 
     private fun goalsRaceEditorCard(): View {
-        val box = card(surface)
+        val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("PLANEJAMENTO DA PROVA", green, 12f, true))
-        box.addView(label("A base que alimenta Home e Corrida", white, 21f, true))
-        box.addView(label(
-            "Edite aqui a data, a distancia e o tempo alvo. O ciclo e os indicadores das outras abas acompanham esta meta.",
-            muted,
-            13f,
-            false,
-        ))
-
-        val date = goalsSettingRow(Mo2ActionIcon.Calendar, "Data da prova", goalRaceLongLabel(), Mo2Colors.Running)
-        date.setOnClickListener { showRaceDateEditor() }
-        box.addView(date, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = dp(Mo2Spacing.Sm) })
-
-        val distance = goalsSettingRow(Mo2ActionIcon.Target, "Distancia objetivo", goalDistanceLabel(), Mo2Colors.Running)
-        distance.setOnClickListener { showRaceDistanceEditor() }
-        box.addView(distance, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = dp(Mo2Spacing.Sm) })
-
-        val target = goalsSettingRow(Mo2ActionIcon.Chart, "Tempo alvo", formatDuration(goalTargetSeconds()), Mo2Colors.Running)
-        target.setOnClickListener { showRaceTargetEditor() }
-        box.addView(target, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = dp(Mo2Spacing.Sm) })
+        box.addView(sectionTitle("Prova"))
+        val group = LinearLayout(this)
+        group.orientation = LinearLayout.VERTICAL
+        group.addView(runningLink("Data da prova", goalRaceDayMonth() + " de " + goalRaceDay().take(4), Mo2ActionIcon.Calendar) { showRaceDateEditor() })
+        group.addView(runningLink("Distância", goalDistanceLabel(), Mo2ActionIcon.Target) { showRaceDistanceEditor() })
+        group.addView(runningLink("Tempo alvo", formatDuration(goalTargetSeconds()), Mo2ActionIcon.Chart) { showRaceTargetEditor() })
+        box.addView(styleSegments(group))
+        box.addView(label("Mudar a data reposiciona o ciclo. Corridas concluídas e o histórico não mudam.", muted, 14f, false),
+            matchWrap(top = Mo2Spacing.Sm).apply { marginStart = dp(Mo2Spacing.Xs) })
         return box
     }
 
-    private fun goalsSettingRow(icon: Mo2ActionIcon, title: String, value: String, accent: Int): View {
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm))
-        row.background = rounded(surface2, dp(Mo2Radius.Sm), border)
-        row.addView(Mo2ActionIconView(this, icon, accent), LinearLayout.LayoutParams(dp(22), dp(22)))
-        val text = LinearLayout(this)
-        text.orientation = LinearLayout.VERTICAL
-        text.addView(label(title, muted, 11f, false))
-        text.addView(label(value, white, 15f, true))
-        row.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = dp(Mo2Spacing.Md)
-        })
-        row.addView(Mo2ActionIconView(this, Mo2ActionIcon.ChevronRight, muted), LinearLayout.LayoutParams(dp(20), dp(20)))
-        return row
-    }
 
     private fun goalsPlanConnectionCard(): View {
-        val box = card(surface3)
+        val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("PLANEJAMENTO CONECTADO", Mo2Colors.Running, 12f, true))
-        box.addView(label(
-            runningPlan.size.toString() + " sessoes de corrida e " + plans.size + " treinos de musculacao",
-            white,
-            18f,
-            true,
-        ))
-        box.addView(label(
-            "A data da prova desloca as datas relativas do ciclo. As sessoes ja concluidas e o historico permanecem intactos.",
-            muted,
-            13f,
-            false,
-        ))
-        val actions = LinearLayout(this)
-        actions.orientation = LinearLayout.HORIZONTAL
-        val running = actionButton("Abrir corrida", surface2, Mo2Colors.Running)
-        running.setOnClickListener { switchTab("running") }
-        actions.addView(running, LinearLayout.LayoutParams(0, dp(56), 1f))
-        val plan = actionButton("Abrir plano", surface2, green)
-        plan.setOnClickListener { switchTab("more"); prefs.edit().putString("more_section", "plan").apply(); render() }
-        actions.addView(plan, LinearLayout.LayoutParams(0, dp(56), 1f))
-        box.addView(spacedRow(actions))
+        box.addView(sectionTitle("Planejamento"))
+        val group = LinearLayout(this)
+        group.orientation = LinearLayout.VERTICAL
+        group.addView(runningLink("Corrida", runningPlan.size.toString() + " sessões no ciclo", Mo2ActionIcon.Calendar) { switchTab("running") })
+        group.addView(runningLink("Musculação", plans.size.toString() + " treinos por semana", Mo2ActionIcon.Dumbbell) {
+            prefs.edit().putString("plan_editor_mode", "strength").apply()
+            switchTab("plan_editor")
+        })
+        box.addView(styleSegments(group))
         return box
     }
 
     private fun goalsTrainingTargetsCard(): View {
-        val weeklyTarget = input("Meta semanal de series", prefs.getString("goal_week_sets", "60") ?: "60")
-        val volumeTarget = input("Meta semanal de volume kg", prefs.getString("goal_week_volume", "12000") ?: "12000")
-        val weight = input("Peso corporal", prefs.getString("body_weight", "") ?: "")
+        val weeklyTarget = input("Meta semanal de séries", prefs.getString("goal_week_sets", "60") ?: "60")
+        val volumeTarget = input("Meta semanal de volume (kg)", prefs.getString("goal_week_volume", "12000") ?: "12000")
+        val weight = input("Peso corporal (kg)", prefs.getString("body_weight", "") ?: "")
         val stats = computeStats(allLogs())
+        val outer = LinearLayout(this)
+        outer.orientation = LinearLayout.VERTICAL
+        outer.addView(sectionTitle("Metas da semana"))
         val box = card(surface)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("METAS DE TREINO", green, 12f, true))
-        box.addView(progressLine("Series semana", stats.optInt("week_sets"), weeklyTarget.textValue().toIntOrNull() ?: 60))
-        box.addView(progressLine("Volume semana", stats.optInt("week_volume"), volumeTarget.textValue().toIntOrNull() ?: 12000))
+        box.addView(progressLine("Séries na semana", stats.optInt("week_sets"), weeklyTarget.textValue().toIntOrNull() ?: 60))
+        box.addView(progressLine("Volume na semana (kg)", stats.optInt("week_volume"), volumeTarget.textValue().toIntOrNull() ?: 12000))
         box.addView(weeklyTarget)
         box.addView(volumeTarget)
         box.addView(weight)
@@ -9455,15 +9025,16 @@ class MainActivity : Activity() {
             render()
         }
         box.addView(buttonParams(save))
-        return box
+        outer.addView(box)
+        return outer
     }
 
     private fun showRaceDateEditor() {
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Sm))
-        content.addView(label("DATA DA PROVA", Mo2Colors.Running, 12f, true))
-        content.addView(label("Quando voce quer estar pronto?", white, 21f, true))
+        content.addView(label("Data da prova", Mo2Colors.Running, 12f, true))
+        content.addView(label("Quando você quer estar pronto?", white, 21f, true))
         val selected = Calendar.getInstance()
         runCatching {
             selected.time = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(goalRaceDay()) ?: Date()
@@ -9504,13 +9075,13 @@ class MainActivity : Activity() {
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Sm))
-        content.addView(label("DISTANCIA OBJETIVO", Mo2Colors.Running, 12f, true))
-        content.addView(label("Qual distancia voce quer completar?", white, 21f, true))
+        content.addView(label("Distância objetivo", Mo2Colors.Running, 12f, true))
+        content.addView(label("Qual distância você quer completar?", white, 21f, true))
         val distance = input("km", formatKm(goalTargetDistanceKm()))
         distance.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         content.addView(distance)
         content.addView(label(
-            "A estrutura de etapas existente sera preservada; a distancia passa a ser a referencia da meta e dos indicadores.",
+            "A estrutura de etapas existente será preservada; a distância passa a ser a referência da meta e dos indicadores.",
             muted,
             12f,
             false,
@@ -9518,7 +9089,7 @@ class MainActivity : Activity() {
         val dialog = AlertDialog.Builder(this)
             .setView(content)
             .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Salvar distancia", null)
+            .setPositiveButton("Salvar distância", null)
             .create()
         dialog.setOnShowListener {
             dialog.window?.setBackgroundDrawable(Mo2Drawables.rounded(this, surface, Mo2Radius.Modal, border))
@@ -9527,12 +9098,12 @@ class MainActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val value = distance.textValue().replace(',', '.').toDoubleOrNull()
                 if (value == null || value !in 1.0..100.0) {
-                    Toast.makeText(this, "Use uma distancia entre 1 e 100 km.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Use uma distância entre 1 e 100 km.", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 prefs.edit().putString("running_plan_target_distance_km", roundKm(value).toString()).apply()
                 dialog.dismiss()
-                Toast.makeText(this, "Distancia da prova atualizada.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Distância da prova atualizada.", Toast.LENGTH_SHORT).show()
                 render()
             }
         }
@@ -9543,8 +9114,8 @@ class MainActivity : Activity() {
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Sm))
-        content.addView(label("TEMPO ALVO", Mo2Colors.Running, 12f, true))
-        content.addView(label("Qual resultado voce quer buscar?", white, 21f, true))
+        content.addView(label("Tempo alvo", Mo2Colors.Running, 12f, true))
+        content.addView(label("Qual resultado você quer buscar?", white, 21f, true))
         val target = input("mm:ss ou hh:mm:ss", formatDuration(goalTargetSeconds()))
         content.addView(target)
         content.addView(label(
@@ -9596,23 +9167,34 @@ class MainActivity : Activity() {
     }
 
     private fun renderCoach(root: LinearLayout) {
-        val box = card()
+        val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("COACH V12", green, 13f, true))
-        box.addView(label("Musculacao e corrida no mesmo contexto", white, 24f, true))
-        localInsights().forEach { insight -> box.addView(label("- " + insight, white, 15f, false)) }
-        root.addView(box)
+        localInsights().forEach { insight ->
+            val row = LinearLayout(this)
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.layoutParams = matchWrap()
+            val circle = FrameLayout(this)
+            circle.background = rounded(Mo2Colors.PrimarySoft, dp(Mo2Radius.Pill))
+            circle.addView(Mo2ActionIconView(this, Mo2ActionIcon.Coach, Mo2Colors.OnPrimarySoft), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+            row.addView(circle, LinearLayout.LayoutParams(dp(44), dp(44)))
+            row.addView(label(insight, white, 16f, false), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(14) })
+            box.addView(row)
+        }
+        root.addView(styleSegments(box))
+        root.addView(sectionTitle("Próximas decisões"))
         root.addView(v12CoachDecisionPanel())
         root.addView(runningRaceForecastPanel())
 
-        val report = card()
-        report.orientation = LinearLayout.VERTICAL
         val stats = computeStats(allLogs())
-        report.addView(label("RELATORIO RAPIDO", green, 13f, true))
-        report.addView(label("Series: " + stats.optInt("total_sets") + " | Volume: " + stats.optInt("total_volume") + " kg", white, 16f, true))
-        report.addView(label("Consistencia semanal: " + stats.optInt("week_sets") + " series.", muted, 15f, false))
-        report.addView(label("Se a academia estiver cheia, troque por exercicio do mesmo padrao: empurrar, puxar, pernas ou core.", muted, 15f, false))
-        root.addView(report)
+        root.addView(sectionTitle("Seus números"))
+        root.addView(metricGrid(listOf(
+            Pair("Séries totais", formatThousands(stats.optInt("total_sets"))),
+            Pair("Séries na semana", stats.optInt("week_sets").toString()),
+            Pair("Volume total", formatThousands(stats.optInt("total_volume")) + " kg"),
+            Pair("RPE médio", stats.optString("avg_rpe")),
+        )))
+        root.addView(label("Se a academia estiver cheia, troque por um exercício do mesmo padrão: empurrar, puxar, pernas ou core.", muted, 14f, false),
+            matchWrap(top = Mo2Spacing.Md).apply { marginStart = dp(Mo2Spacing.Xs) })
     }
 
     private fun v12CoachDecisionPanel(): View {
@@ -9620,10 +9202,9 @@ class MainActivity : Activity() {
         val running = smartRunningAdjustment()
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("PROXIMAS DECISOES", green, 13f, true))
-        box.addView(label("Musculacao", white, 18f, true))
-        box.addView(label(currentExercise().name + ": " + formatLoad(strength.nextLoad) + " em " + strength.suggestedSetCount + " series.", muted, 14f, false))
-        box.addView(label("Corrida", Mo2Colors.Running, 18f, true))
+        box.addView(label("Musculação", green, 16f, true))
+        box.addView(label(currentExercise().name + ": " + formatLoad(strength.nextLoad) + " em " + strength.suggestedSetCount + " séries.", muted, 14f, false))
+        box.addView(label("Corrida", Mo2Colors.Running, 16f, true), matchWrap(top = Mo2Spacing.Md))
         box.addView(label(running.headline + ". " + running.reason, muted, 14f, false))
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
@@ -9836,14 +9417,14 @@ class MainActivity : Activity() {
         val enabled = mutableListOf<String>()
         if (prefs.getBoolean("accessibility_large_text", false)) enabled.add("texto ampliado")
         if (prefs.getBoolean("accessibility_reduce_motion", false)) enabled.add("movimento reduzido")
-        return if (enabled.isEmpty()) "Padrao" else enabled.joinToString(" e ")
+        return if (enabled.isEmpty()) "Padrão" else enabled.joinToString(" e ")
     }
 
     private fun showMoreDataOptionsSheet() {
         lateinit var dialog: AlertDialog
         val sheet = moreSheetContent(
-            "Opcoes de dados",
-            "Backup, restauracao e armazenamento local",
+            "Opções de dados",
+            "Backup, restauração e armazenamento local",
         )
         sheet.addView(sheetActionRow("Criar backup", "Copiar JSON para o clipboard", Mo2ActionIcon.Backup) {
             dialog.dismiss()
@@ -9853,12 +9434,12 @@ class MainActivity : Activity() {
             dialog.dismiss()
             showBackupImportSheet()
         })
-        sheet.addView(sheetActionRow("Limpar cache de midia", mediaCacheFileCount().toString() + " arquivos | " + mediaCacheSizeLabel(), Mo2ActionIcon.Image) {
+        sheet.addView(sheetActionRow("Limpar cache de mídia", mediaCacheFileCount().toString() + " arquivos · " + mediaCacheSizeLabel(), Mo2ActionIcon.Image) {
             dialog.dismiss()
             clearMediaCache()
         })
         if (prefs.contains(preImportBackupKey)) {
-            sheet.addView(sheetActionRow("Desfazer ultima importacao", "Restaurar a copia anterior", Mo2ActionIcon.History, amber) {
+            sheet.addView(sheetActionRow("Desfazer última importação", "Restaurar a cópia anterior", Mo2ActionIcon.History, amber) {
                 dialog.dismiss()
                 showUndoBackupImportDialog()
             })
@@ -9869,7 +9450,7 @@ class MainActivity : Activity() {
             topMargin = dp(Mo2Spacing.Sm)
             bottomMargin = dp(Mo2Spacing.Sm)
         })
-        sheet.addView(sheetActionRow("Apagar historico", "Remover series e corridas salvas", Mo2ActionIcon.Trash, danger) {
+        sheet.addView(sheetActionRow("Apagar histórico", "Remover séries e corridas salvas", Mo2ActionIcon.Trash, danger) {
             dialog.dismiss()
             showClearLocalDataDialog()
         })
@@ -9888,9 +9469,9 @@ class MainActivity : Activity() {
         )
         val fileInfo = card(surface2)
         fileInfo.orientation = LinearLayout.VERTICAL
-        fileInfo.addView(label("ARQUIVO DE BACKUP", Mo2Colors.Running, 11f, true))
+        fileInfo.addView(label("Arquivo de backup", Mo2Colors.Running, 11f, true))
         fileInfo.addView(label("Escolha um .json exportado pelo app.", white, 16f, true))
-        fileInfo.addView(label("A importacao valida o arquivo e pede confirmacao antes de substituir os dados.", muted, 12f, false))
+        fileInfo.addView(label("A importação válida o arquivo e pede confirmação antes de substituir os dados.", muted, 12f, false))
         sheet.addView(fileInfo)
         val choose = actionButton("Selecionar arquivo JSON", green, onGreen)
         choose.setOnClickListener {
@@ -9914,7 +9495,7 @@ class MainActivity : Activity() {
         try {
             startActivityForResult(intent, BACKUP_FILE_REQUEST_CODE)
         } catch (_: Exception) {
-            Toast.makeText(this, "Nao foi possivel abrir o seletor de arquivos.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Não foi possível abrir o seletor de arquivos.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -9922,7 +9503,7 @@ class MainActivity : Activity() {
         lateinit var dialog: AlertDialog
         val sheet = moreSheetContent(
             "Acessibilidade",
-            "Preferencias aplicadas em todo o app",
+            "Preferências aplicadas em todo o app",
         )
         val largeText = runningVoiceCheckBox(
             "Texto ampliado",
@@ -9952,7 +9533,7 @@ class MainActivity : Activity() {
         lateinit var dialog: AlertDialog
         val sheet = moreSheetContent(
             "Avisos de voz",
-            "Orientacoes durante os treinos de corrida",
+            "Orientações durante os treinos de corrida",
         )
         val tenSeconds = runningVoiceCheckBox(
             "Aviso adicional aos 10 segundos",
@@ -9975,7 +9556,7 @@ class MainActivity : Activity() {
         test.setOnClickListener {
             when {
                 !isRunningVoiceEnabled() -> Toast.makeText(this, "Ative os avisos de voz primeiro.", Toast.LENGTH_SHORT).show()
-                !voiceCoachReady -> Toast.makeText(this, "A voz do Android ainda nao esta pronta.", Toast.LENGTH_SHORT).show()
+                !voiceCoachReady -> Toast.makeText(this, "A voz do Android ainda não está pronta.", Toast.LENGTH_SHORT).show()
                 else -> speakRunCue("Comandos de voz ativos. Bom treino.", flush = true)
             }
         }
@@ -9997,17 +9578,17 @@ class MainActivity : Activity() {
         val backupAge = if (isValidDayKey(backupDay)) daysBetween(backupDay, dayKey()) else null
         val health = Mo2ProgressEngine.dataHealth(invalidCollections, backupAge, recordCount)
         val detail = if (health.issues.isEmpty()) {
-            "Colecoes locais legiveis e sem inconsistencias detectadas."
+            "Coleções locais legíveis e sem inconsistências detectadas."
         } else {
             health.issues.joinToString("\n")
         }
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Sm))
-        content.addView(label("DIAGNOSTICO", green, 12f, true))
-        content.addView(label(health.status, if (health.status == "Integro") green else amber, 24f, true))
+        content.addView(label("Diagnóstico", green, 12f, true))
+        content.addView(label(health.status, if (health.status == "Íntegro") green else amber, 24f, true))
         content.addView(label(detail, muted, 14f, false))
-        content.addView(label(recordCount.toString() + " registros | cache " + mediaCacheSizeLabel(), white, 14f, true))
+        content.addView(label(recordCount.toString() + " registros · cache " + mediaCacheSizeLabel(), white, 14f, true))
         val dialog = AlertDialog.Builder(this)
             .setView(content)
             .setNegativeButton("Fechar", null)
@@ -10059,15 +9640,15 @@ class MainActivity : Activity() {
         val health = Mo2ProgressEngine.dataHealth(invalidCollections, backupAge, recordCount)
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("INTEGRIDADE V12", green, 13f, true))
-        box.addView(label(health.status, if (health.status == "Integro") green else amber, 24f, true))
+        box.addView(label("Integridade", green, 13f, true))
+        box.addView(label(health.status, if (health.status == "Íntegro") green else amber, 24f, true))
         val detail = if (health.issues.isEmpty()) {
-            "Colecoes locais legiveis e backup dentro do periodo recomendado."
+            "Coleções locais legíveis e backup dentro do período recomendado."
         } else {
-            health.issues.joinToString(" | ")
+            health.issues.joinToString(" · ")
         }
         box.addView(label(detail, muted, 14f, false))
-        box.addView(label(recordCount.toString() + " registros | cache " + mediaCacheSizeLabel(), white, 14f, true))
+        box.addView(label(recordCount.toString() + " registros · cache " + mediaCacheSizeLabel(), white, 14f, true))
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         val verify = actionButton("Verificar", surface2, white)
@@ -10085,9 +9666,9 @@ class MainActivity : Activity() {
     private fun v12AccessibilityPanel(): View {
         val box = card(surface)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("ACESSIBILIDADE", green, 13f, true))
+        box.addView(label("Acessibilidade", green, 13f, true))
         box.addView(label("Leitura e movimento", white, 22f, true))
-        box.addView(label("Preferencias aplicadas localmente em todas as proximas aberturas.", muted, 14f, false))
+        box.addView(label("Preferências aplicadas localmente em todas as próximas aberturas.", muted, 14f, false))
         val largeText = runningVoiceCheckBox(
             "Texto ampliado",
             prefs.getBoolean("accessibility_large_text", false),
@@ -10165,9 +9746,9 @@ class MainActivity : Activity() {
         content.addView(icon, LinearLayout.LayoutParams(dp(52), dp(52)).apply {
             bottomMargin = dp(Mo2Spacing.Md)
         })
-        content.addView(label("Apagar historico?", white, 22f, true).apply { gravity = Gravity.CENTER })
+        content.addView(label("Apagar histórico?", white, 22f, true).apply { gravity = Gravity.CENTER })
         content.addView(label(
-            "Series e corridas salvas serao removidas. Plano, metas e favoritos permanecem.",
+            "Séries e corridas salvas serão removidas. Plano, metas e favoritos permanecem.",
             muted,
             14f,
             false,
@@ -10177,7 +9758,7 @@ class MainActivity : Activity() {
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Apagar") { _, _ ->
                 prefs.edit().remove("set_logs").remove("run_logs").remove("strength_session_logs").apply()
-                Toast.makeText(this, "Historico local apagado.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Histórico local apagado.", Toast.LENGTH_SHORT).show()
                 render()
             }
             .create()
@@ -10347,7 +9928,7 @@ class MainActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(0, dp(Mo2Spacing.Md), 0, 0)
-        val caption = label("SERIES", muted, 11f, true)
+        val caption = label("Séries", muted, 11f, true)
         row.addView(caption, LinearLayout.LayoutParams(dp(58), LinearLayout.LayoutParams.WRAP_CONTENT))
         for (index in 0 until sets.length()) {
             val done = sets.getJSONObject(index).optBoolean("done", false)
@@ -10378,7 +9959,7 @@ class MainActivity : Activity() {
             )
             if (dragStarted) {
                 item.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                Toast.makeText(this, "Arraste o exercicio para a nova posicao.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Arraste o exercício para a nova posição.", Toast.LENGTH_SHORT).show()
             }
         }
         item.setOnTouchListener { _, event ->
@@ -10753,7 +10334,7 @@ class MainActivity : Activity() {
         if (countDonePlannedSets(sets) >= sets.length()) {
             moveAfterExerciseCompleted()
         } else {
-            Toast.makeText(this, "Serie concluida. Descanso iniciado.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Série concluída. Descanso iniciado.", Toast.LENGTH_SHORT).show()
             renderWorkoutInPlace()
         }
     }
@@ -10773,7 +10354,7 @@ class MainActivity : Activity() {
         sets.put(index, item)
         savePlannedSets(sets)
         if (logId.isNotBlank()) removeSetLogById(logId)
-        Toast.makeText(this, "Serie desmarcada e removida do historico.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Série desmarcada e removida do histórico.", Toast.LENGTH_SHORT).show()
         renderWorkoutInPlace()
     }
 
@@ -10993,7 +10574,7 @@ class MainActivity : Activity() {
         selectedExerciseIndex = oldOrder.indexOf(selectedExerciseIndex).coerceAtLeast(0)
         replacePlanExercises(selectedPlanIndex.coerceIn(plans.indices), reordered)
         prefs.edit().putInt("selected_exercise", selectedExerciseIndex).apply()
-        Toast.makeText(this, "Ordem dos exercicios atualizada.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Ordem dos exercícios atualizada.", Toast.LENGTH_SHORT).show()
         renderWorkoutInPlace()
     }
 
@@ -11100,7 +10681,7 @@ class MainActivity : Activity() {
         val editor = prefs.edit().putString("strength_session_logs", sessions.toString())
         if (prefs.getString("last_finished_day", "") == dayKey()) editor.remove("last_finished_day")
         editor.apply()
-        Toast.makeText(this, "Treino reaberto com as series ja registradas.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Treino reaberto com as séries já registradas.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -11132,7 +10713,7 @@ class MainActivity : Activity() {
         for (index in 0 until logs.length()) {
             val item = logs.getJSONObject(index)
             if (item.optString("day") == day && item.optString("plan") == planTitle) {
-                val exercise = item.optString("exercise", "Exercicio")
+                val exercise = item.optString("exercise", "Exercício")
                 counts[exercise] = (counts[exercise] ?: 0) + 1
             }
         }
@@ -11190,7 +10771,7 @@ class MainActivity : Activity() {
         }
         selectedExerciseIndex = nextIncomplete
         prefs.edit().putInt("selected_exercise", selectedExerciseIndex).apply()
-        Toast.makeText(this, "Exercicio concluido. Primeiro pendente aberto.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Exercício concluído. Primeiro pendente aberto.", Toast.LENGTH_SHORT).show()
         renderWorkoutInPlace()
     }
 
@@ -11211,10 +10792,10 @@ class MainActivity : Activity() {
             if (!item.optBoolean("done", false)) {
                 val load = item.optString("load", lastLoadFor(currentExercise().name))
                 val reps = item.optString("reps", defaultRepsFor(currentExercise().target))
-                return "proxima " + (index + 1) + ": " + load + " kg x " + reps
+                return "próxima " + (index + 1) + ": " + load + " kg x " + reps
             }
         }
-        return "todas as series deste exercicio foram feitas"
+        return "todas as séries deste exercício foram feitas"
     }
 
     private fun nextExerciseName(): String {
@@ -11233,7 +10814,7 @@ class MainActivity : Activity() {
             return constrainAdjustmentToAvailableWeights(exercise, StrengthAdjustment(
                 nextLoad = baseLoad,
                 suggestedSetCount = targetSets.coerceAtLeast(completedSets),
-                loadReason = if (baseLoad <= 0.0) "Sem historico para este exercicio. Use a primeira serie para registrar uma carga real." else "Use a ultima carga conhecida como ponto de partida.",
+                loadReason = if (baseLoad <= 0.0) "Sem histórico para este exercício. Use a primeira série para registrar uma carga real." else "Use a última carga conhecida como ponto de partida.",
                 volumeReason = "Comece pelo volume planejado e deixe o app ajustar depois dos registros.",
             ))
         }
@@ -11252,19 +10833,19 @@ class MainActivity : Activity() {
         val loadReason = when {
             baseLoad <= 0.0 -> {
                 nextLoad = 0.0
-                "A ultima serie nao tem carga registrada. Preencha a carga real antes de progredir."
+                "A última série não tem carga registrada. Preencha a carga real antes de progredir."
             }
-            avgRpe == null -> "Sem RPE recente suficiente. Repita a ultima carga e registre RPE para calibrar melhor."
+            avgRpe == null -> "Sem RPE recente suficiente. Repita a última carga e registre RPE para calibrar melhor."
             avgRpe <= 7.5 && avgReps >= repBounds.second -> {
                 nextLoad = roundLoad(baseLoad + step)
-                "RPE medio baixo e reps no topo da faixa. Boa hora para subir " + formatLoad(step) + "."
+                "RPE médio baixo e reps no topo da faixa. Boa hora para subir " + formatLoad(step) + "."
             }
             avgRpe >= 9.0 || avgReps < repBounds.first -> {
                 nextLoad = roundLoad((baseLoad - step).coerceAtLeast(0.0))
-                "RPE alto ou reps abaixo da faixa. Reduza um passo e preserve tecnica."
+                "RPE alto ou reps abaixo da faixa. Reduza um passo e preserve técnica."
             }
-            avgRpe <= 8.5 -> "Zona boa de trabalho. Repita a carga e tente fechar todas as series limpas."
-            else -> "Fadiga um pouco alta. Mantenha carga e evite series extras hoje."
+            avgRpe <= 8.5 -> "Zona boa de trabalho. Repita a carga e tente fechar todas as séries limpas."
+            else -> "Fadiga um pouco alta. Mantenha carga e evite séries extras hoje."
         }
 
         val rawSuggestedSets = when {
@@ -11274,10 +10855,10 @@ class MainActivity : Activity() {
         }
         val suggestedSets = rawSuggestedSets.coerceIn(1, 8).coerceAtLeast(completedSets)
         val volumeReason = when {
-            suggestedSets > targetSets -> "Voce ja fechou o planejado com folga. Uma serie extra leve e opcional."
+            suggestedSets > targetSets -> "Você já fechou o planejado com folga. Uma série extra leve e opcional."
             suggestedSets < targetSets -> "Volume reduzido para hoje por sinal de fadiga recente."
-            completedSets < targetSets -> "Faltam " + (targetSets - completedSets).coerceAtLeast(0) + " series para o volume base."
-            else -> "Volume do exercicio esta dentro do planejado."
+            completedSets < targetSets -> "Faltam " + (targetSets - completedSets).coerceAtLeast(0) + " séries para o volume base."
+            else -> "Volume do exercício está dentro do planejado."
         }
 
         return constrainAdjustmentToAvailableWeights(exercise, StrengthAdjustment(
@@ -11292,12 +10873,12 @@ class MainActivity : Activity() {
         val exercise = currentExercise()
         val customWeights = customAvailableWeightsFor(exercise)
         if (customWeights != null && customWeights.isEmpty()) {
-            Toast.makeText(this, "Adicione ao menos um peso disponivel para este exercicio.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Adicione ao menos um peso disponível para este exercício.", Toast.LENGTH_SHORT).show()
             return
         }
         val adjustment = strengthAdjustmentFor(exercise)
         if (adjustment.nextLoad <= 0.0) {
-            Toast.makeText(this, "Preencha uma carga real antes de aplicar a sugestao.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Preencha uma carga real antes de aplicar a sugestão.", Toast.LENGTH_SHORT).show()
             return
         }
         val sets = plannedSetsForCurrentExercise()
@@ -11311,11 +10892,11 @@ class MainActivity : Activity() {
             }
         }
         if (changed == 0) {
-            Toast.makeText(this, "Todas as series ja foram concluidas.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Todas as séries já foram concluídas.", Toast.LENGTH_SHORT).show()
             return
         }
         savePlannedSets(sets)
-        Toast.makeText(this, "Carga sugerida aplicada nas series pendentes.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Carga sugerida aplicada nas séries pendentes.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -11348,11 +10929,11 @@ class MainActivity : Activity() {
         }
 
         if (!changed) {
-            Toast.makeText(this, "Volume ja esta no ponto sugerido.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Volume já está no ponto sugerido.", Toast.LENGTH_SHORT).show()
             return
         }
         savePlannedSets(sets)
-        Toast.makeText(this, "Series ajustadas pelo coach.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Séries ajustadas pelo coach.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -11434,14 +11015,14 @@ class MainActivity : Activity() {
     private fun constrainAdjustmentToAvailableWeights(exercise: ExercisePlan, adjustment: StrengthAdjustment): StrengthAdjustment {
         val custom = customAvailableWeightsFor(exercise) ?: return adjustment
         if (custom.isEmpty() || adjustment.nextLoad <= 0.0) {
-            val reason = if (custom.isEmpty()) adjustment.loadReason + " Adicione pelo menos um peso disponivel." else adjustment.loadReason
+            val reason = if (custom.isEmpty()) adjustment.loadReason + " Adicione pelo menos um peso disponível." else adjustment.loadReason
             return adjustment.copy(loadReason = reason)
         }
         val constrained = Mo2ProgressEngine.nearestAvailableWeight(adjustment.nextLoad, custom)
         if (kotlin.math.abs(constrained - adjustment.nextLoad) < 0.001) return adjustment
         return adjustment.copy(
             nextLoad = constrained,
-            loadReason = adjustment.loadReason + " Ajustada para " + formatLoad(constrained) + ", disponivel neste exercicio.",
+            loadReason = adjustment.loadReason + " Ajustada para " + formatLoad(constrained) + ", disponível neste exercício.",
         )
     }
 
@@ -11545,7 +11126,7 @@ class MainActivity : Activity() {
                 val result = outcome.getOrNull()
                 if (outcome.isFailure) {
                     Log.e("Mo2WorkoutSwap", "Falha ao preparar alternativas", outcome.exceptionOrNull())
-                    Toast.makeText(this, "Nao foi possivel preparar as alternativas.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Não foi possível preparar as alternativas.", Toast.LENGTH_SHORT).show()
                     return@runOnUiThread
                 }
                 if (result == null || result.baseOptions.isEmpty()) {
@@ -11655,7 +11236,7 @@ class MainActivity : Activity() {
     private fun markEquipmentUnavailable(equipment: String, reason: String) {
         val key = equipmentKey(equipment)
         if (key.isBlank()) {
-            Toast.makeText(this, "Equipamento variavel; use a troca manual.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Equipamento variável; use a troca manual.", Toast.LENGTH_SHORT).show()
             return
         }
         val map = unavailableEquipmentMap()
@@ -11679,25 +11260,25 @@ class MainActivity : Activity() {
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(18), dp(18), dp(18), dp(12))
         content.background = rounded(surface, dp(Mo2Radius.Modal), border)
-        content.addView(label("EQUIPAMENTO INDISPONIVEL", danger, 13f, true))
-        content.addView(label(exercise.equipment.ifBlank { "Equipamento variavel" }, white, 22f, true))
-        content.addView(label("Marcar aqui tira esse equipamento das sugestoes automaticas. Os exercicios continuam disponiveis manualmente no catalogo.", muted, 14f, false))
+        content.addView(label("Equipamento indisponível", danger, 13f, true))
+        content.addView(label(exercise.equipment.ifBlank { "Equipamento variável" }, white, 22f, true))
+        content.addView(label("Marcar aqui tira esse equipamento das sugestões automáticas. Os exercícios continuam disponíveis manualmente no catálogo.", muted, 14f, false))
 
         lateinit var dialog: AlertDialog
         val occupied = actionButton("Equipamento ocupado hoje", surface2, amber)
         occupied.setOnClickListener {
             markEquipmentUnavailable(exercise.equipment, "ocupado")
             dialog.dismiss()
-            Toast.makeText(this, "Equipamento oculto das sugestoes automaticas.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Equipamento oculto das sugestões automáticas.", Toast.LENGTH_SHORT).show()
             swapCurrentExerciseForRecommended()
         }
         content.addView(buttonParams(occupied))
 
-        val missing = actionButton("Nao existe nesta academia", surface2, danger)
+        val missing = actionButton("Não existe nesta academia", surface2, danger)
         missing.setOnClickListener {
             markEquipmentUnavailable(exercise.equipment, "inexistente")
             dialog.dismiss()
-            Toast.makeText(this, "Equipamento removido das sugestoes automaticas.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Equipamento removido das sugestões automáticas.", Toast.LENGTH_SHORT).show()
             swapCurrentExerciseForRecommended()
         }
         content.addView(buttonParams(missing))
@@ -11707,7 +11288,7 @@ class MainActivity : Activity() {
             restore.setOnClickListener {
                 clearUnavailableEquipment(exercise.equipment)
                 dialog.dismiss()
-                Toast.makeText(this, "Equipamento liberado nas sugestoes.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Equipamento liberado nas sugestões.", Toast.LENGTH_SHORT).show()
                 render()
             }
             content.addView(buttonParams(restore))
@@ -11754,8 +11335,8 @@ class MainActivity : Activity() {
         header.gravity = Gravity.CENTER_VERTICAL
         val headerText = LinearLayout(this)
         headerText.orientation = LinearLayout.VERTICAL
-        headerText.addView(label("Trocar exercicio", white, 21f, true))
-        headerText.addView(label("Escolha uma alternativa compativel.", muted, 12f, false))
+        headerText.addView(label("Trocar exercício", white, 21f, true))
+        headerText.addView(label("Escolha uma alternativa compatível.", muted, 12f, false))
         header.addView(headerText, LinearLayout.LayoutParams(
             0,
             LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -11775,13 +11356,13 @@ class MainActivity : Activity() {
         currentSummary.gravity = Gravity.CENTER_VERTICAL
         currentSummary.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm))
         currentSummary.background = rounded(surface2, dp(Mo2Radius.Sm), border)
-        val currentIcon = workoutIconButton(Mo2ActionIcon.Dumbbell, green, surface3, "Exercicio atual")
+        val currentIcon = workoutIconButton(Mo2ActionIcon.Dumbbell, green, surface3, "Exercício atual")
         currentIcon.isClickable = false
         currentSummary.addView(currentIcon, LinearLayout.LayoutParams(dp(48), dp(48)))
         val currentText = LinearLayout(this)
         currentText.orientation = LinearLayout.VERTICAL
         currentText.setPadding(dp(Mo2Spacing.Md), 0, 0, 0)
-        currentText.addView(label("EXERCICIO ATUAL", muted, 9f, true))
+        currentText.addView(label("Exercício atual", muted, 9f, true))
         val currentName = label(currentExercise().name, white, 13f, true)
         currentName.maxLines = 2
         currentName.ellipsize = TextUtils.TruncateAt.END
@@ -11796,11 +11377,11 @@ class MainActivity : Activity() {
         val reasons = listOf(
             Pair("occupied", "Equip. ocupado"),
             Pair("missing", "Equip. inexistente"),
-            Pair("same_muscle", "Mesmo musculo"),
-            Pair("same_level", "Nivel similar"),
+            Pair("same_muscle", "Mesmo músculo"),
+            Pair("same_level", "Nível similar"),
         )
 
-        content.addView(label("MOTIVO DA TROCA", muted, 10f, true).also { view ->
+        content.addView(label("Motivo da troca", muted, 10f, true).also { view ->
             view.setPadding(0, dp(Mo2Spacing.Lg), 0, 0)
         })
         val reasonScroll = HorizontalScrollView(this)
@@ -11823,7 +11404,7 @@ class MainActivity : Activity() {
         content.addView(reasonScroll)
 
         val hideEquipment = CheckBox(this)
-        hideEquipment.text = "Ocultar " + current.equipment.ifBlank { "este equipamento" } + " nas sugestoes de hoje"
+        hideEquipment.text = "Ocultar " + current.equipment.ifBlank { "este equipamento" } + " nas sugestões de hoje"
         hideEquipment.setTextColor(muted)
         hideEquipment.textSize = accessibleTextSize(11f)
         hideEquipment.isChecked = isEquipmentUnavailable(current.equipment)
@@ -11833,7 +11414,7 @@ class MainActivity : Activity() {
         )
         content.addView(hideEquipment)
 
-        content.addView(label("ALTERNATIVAS RECOMENDADAS", muted, 10f, true).also { view ->
+        content.addView(label("Alternativas recomendadas", muted, 10f, true).also { view ->
             view.setPadding(0, dp(Mo2Spacing.Md), 0, 0)
         })
         val optionsContainer = LinearLayout(this)
@@ -11900,7 +11481,7 @@ class MainActivity : Activity() {
                     option.toAlternativeProfile(),
                 )
                 val meta = label(
-                    compatibility + " · " + option.muscle + " · " + option.equipment.ifBlank { "equipamento variavel" },
+                    compatibility + " · " + option.muscle + " · " + option.equipment.ifBlank { "equipamento variável" },
                     if (selected) green else muted,
                     10f,
                     selected,
@@ -11975,7 +11556,7 @@ class MainActivity : Activity() {
             1f,
         ))
 
-        val apply = actionButton("Trocar exercicio", green, onGreen)
+        val apply = actionButton("Trocar exercício", green, onGreen)
         apply.setOnClickListener {
             val selected = selectedOption
             if (selected == null) {
@@ -12038,7 +11619,7 @@ class MainActivity : Activity() {
 
     private fun applyRecommendedExerciseSwap(recommended: CatalogExercise) {
         if (isExercisePlannedForSelectedWorkoutDay(recommended)) {
-            Toast.makeText(this, "Esse exercicio ja esta planejado para este dia.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Esse exercício já está planejado para este dia.", Toast.LENGTH_SHORT).show()
             return
         }
         val planIndex = selectedPlanIndex.coerceIn(plans.indices)
@@ -12048,13 +11629,13 @@ class MainActivity : Activity() {
         val persistedIndex = persistedExerciseIndex(currentPlan(), selectedExerciseIndex)
         exercises[persistedIndex] = current.copy(
             name = recommended.name,
-            notes = "Substituido por recomendado para " + recommended.muscle + ". " + current.notes,
+            notes = "Substituído por recomendado para " + recommended.muscle + ". " + current.notes,
             catalogExerciseId = recommended.id,
         )
         replacePlanExercises(planIndex, exercises)
         prefs.edit().remove(plannedSetKey()).apply()
         catalogMatchCache[normalized(recommended.name)] = recommended
-        Toast.makeText(this, "Exercicio trocado por " + recommended.name + ".", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Exercício trocado por " + recommended.name + ".", Toast.LENGTH_SHORT).show()
         renderWorkoutInPlace()
     }
 
@@ -12089,19 +11670,19 @@ class MainActivity : Activity() {
         val skippedExercises = jsonStringList(completion.optJSONArray("skipped_exercises"))
         val avgRpe = if (rpeCount == 0) "-" else String.format(Locale("pt", "BR"), "%.1f", rpeSum / rpeCount)
         val exerciseLines = if (exerciseCounts.isEmpty()) {
-            "Nenhuma serie registrada hoje."
+            "Nenhuma série registrada hoje."
         } else {
-            exerciseCounts.entries.joinToString("\n") { entry -> "- " + entry.key + ": " + entry.value + " series" }
+            exerciseCounts.entries.joinToString("\n") { entry -> "- " + entry.key + ": " + entry.value + " séries" }
         }
         val message = listOf(
             "Treino: " + currentPlan().title,
-            "Series: " + exerciseCounts.values.sum(),
-            "Exercicios feitos: " + exerciseCounts.size,
+            "Séries: " + exerciseCounts.values.sum(),
+            "Exercícios feitos: " + exerciseCounts.size,
             "Volume: " + totalVolume.roundToInt() + " kg",
-            "RPE medio: " + avgRpe,
+            "RPE médio: " + avgRpe,
             "Melhor carga: " + if (bestLoad <= 0.0) "-" else bestExercise + " " + formatLoad(bestLoad),
             "",
-            "Exercicios:",
+            "Exercícios:",
             exerciseLines,
             "Parciais: " + if (partialExercises.isEmpty()) "Nenhum." else partialExercises.joinToString(", "),
             "Pulados: " + if (skippedExercises.isEmpty()) "Nenhum." else skippedExercises.joinToString(", "),
@@ -12109,7 +11690,7 @@ class MainActivity : Activity() {
             "Corrida hoje:",
             if (runLines.isEmpty()) "Nenhuma corrida registrada hoje." else runLines.joinToString("\n"),
             "",
-            "Proximo ajuste:",
+            "Próximo ajuste:",
             smartCoachLines().joinToString("\n"),
         ).joinToString("\n")
 
@@ -12131,14 +11712,14 @@ class MainActivity : Activity() {
         header.gravity = Gravity.CENTER_VERTICAL
         val headerText = LinearLayout(this)
         headerText.orientation = LinearLayout.VERTICAL
-        headerText.addView(label(currentPlan().title + " concluido", white, 22f, true))
-        headerText.addView(label("Resumo da sessao", muted, 12f, false))
+        headerText.addView(label(currentPlan().title + " concluído", white, 22f, true))
+        headerText.addView(label("Resumo da sessão", muted, 12f, false))
         header.addView(headerText, LinearLayout.LayoutParams(
             0,
             LinearLayout.LayoutParams.WRAP_CONTENT,
             1f,
         ))
-        header.addView(statusChip("CONCLUIDO"))
+        header.addView(statusChip("Concluído"))
         val close = workoutIconButton(Mo2ActionIcon.Clear, white, surface2, "Fechar")
         close.setOnClickListener { dialog.dismiss() }
         val closeParams = LinearLayout.LayoutParams(dp(48), dp(48))
@@ -12151,7 +11732,7 @@ class MainActivity : Activity() {
         content.setPadding(0, dp(Mo2Spacing.Md), 0, dp(Mo2Spacing.Md))
         content.addView(label(
             if (partialExercises.isEmpty() && skippedExercises.isEmpty()) {
-                "Todos os exercicios planejados foram concluidos e salvos no historico."
+                "Todos os exercícios planejados foram concluídos e salvos no histórico."
             } else {
                 "Treino encerrado. O app registrou o que foi feito e marcou o restante como parcial ou pulado."
             },
@@ -12160,9 +11741,9 @@ class MainActivity : Activity() {
             false,
         ))
         content.addView(workoutMetricStrip(listOf(
-            Pair("EXERCICIOS", exerciseCounts.size.toString() + "/" + currentPlan().exercises.size),
-            Pair("SERIES", exerciseCounts.values.sum().toString()),
-            Pair("DURACAO", formatDuration(completion.optLong("duration_seconds", 0L))),
+            Pair("Exercícios", exerciseCounts.size.toString() + "/" + currentPlan().exercises.size),
+            Pair("Séries", exerciseCounts.values.sum().toString()),
+            Pair("Duração", formatDuration(completion.optLong("duration_seconds", 0L))),
         )))
         content.addView(summaryMetricRow(
             Triple("Volume", totalVolume.roundToInt().toString() + " kg", "movimentado"),
@@ -12172,18 +11753,18 @@ class MainActivity : Activity() {
 
         val details = card(surface2)
         details.orientation = LinearLayout.VERTICAL
-        details.addView(label("EXERCICIOS REALIZADOS", muted, 10f, true))
+        details.addView(label("Exercícios realizados", muted, 10f, true))
         details.addView(label(exerciseLines, white, 12f, false))
         if (partialExercises.isNotEmpty()) {
-            details.addView(label("EXERCICIOS PARCIAIS", amber, 10f, true))
+            details.addView(label("Exercícios parciais", amber, 10f, true))
             details.addView(label(partialExercises.joinToString("\n") { exercise -> "- " + exercise }, white, 12f, false))
         }
         if (skippedExercises.isNotEmpty()) {
-            details.addView(label("EXERCICIOS PULADOS", muted, 10f, true))
+            details.addView(label("Exercícios pulados", muted, 10f, true))
             details.addView(label(skippedExercises.joinToString("\n") { exercise -> "- " + exercise }, white, 12f, false))
         }
         if (runLines.isNotEmpty()) {
-            details.addView(label("CORRIDA HOJE", muted, 10f, true))
+            details.addView(label("Corrida hoje", muted, 10f, true))
             details.addView(label(runLines.joinToString("\n"), white, 12f, false))
         }
         content.addView(details)
@@ -12256,7 +11837,7 @@ class MainActivity : Activity() {
                 .putBoolean("rest_timer_notified", false)
         }
         editor.apply()
-        Toast.makeText(this, if (autoAdvance) "Serie salva. Descanso iniciado." else "Serie salva no celular.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (autoAdvance) "Série salva. Descanso iniciado." else "Série salva no celular.", Toast.LENGTH_SHORT).show()
         if (renderAfter) render()
         return id
     }
@@ -12276,18 +11857,18 @@ class MainActivity : Activity() {
                     .put("edited_at", timestamp())
                 logs.put(i, item)
                 prefs.edit().putString("set_logs", logs.toString()).apply()
-                Toast.makeText(this, "Ultima serie atualizada.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Última série atualizada.", Toast.LENGTH_SHORT).show()
                 render()
                 return
             }
         }
-        Toast.makeText(this, "Serie nao encontrada para edicao.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Série não encontrada para edição.", Toast.LENGTH_SHORT).show()
     }
 
     private fun undoLastSet() {
         val logs = allLogs()
         if (logs.length() == 0) {
-            Toast.makeText(this, "Nenhuma serie para desfazer.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Nenhuma série para desfazer.", Toast.LENGTH_SHORT).show()
             return
         }
         val removed = logs.getJSONObject(logs.length() - 1)
@@ -12302,7 +11883,7 @@ class MainActivity : Activity() {
             .putInt("selected_plan", selectedPlanIndex)
             .putInt("selected_exercise", selectedExerciseIndex)
             .apply()
-        Toast.makeText(this, "Ultima serie desfeita.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Última série desfeita.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -12372,7 +11953,7 @@ class MainActivity : Activity() {
                 .apply()
             if (stageIndex < workout.stages.size) {
                 prefs.edit().putString("running_active_speed", workout.stages[stageIndex].speedKmh.toString()).apply()
-                speakRunCue("Etapa concluida. Agora: " + speakableStageCue(workout.stages[stageIndex]) + ".", flush = true)
+                speakRunCue("Etapa concluída. Agora: " + speakableStageCue(workout.stages[stageIndex]) + ".", flush = true)
             }
         }
 
@@ -12478,7 +12059,7 @@ class MainActivity : Activity() {
             .remove("running_30_announced_key")
             .remove("running_10_announced_key")
             .apply()
-        speakRunCue("Proxima etapa: " + speakableStageCue(workout.stages[nextStage]) + ".", flush = true)
+        speakRunCue("Próxima etapa: " + speakableStageCue(workout.stages[nextStage]) + ".", flush = true)
         refreshRunningSessionViews()
     }
 
@@ -12592,7 +12173,7 @@ class MainActivity : Activity() {
         completedStagesOverride: Int? = null,
     ): JSONObject? {
         if (isRunWorkoutCompleted(workout)) {
-            Toast.makeText(this, "Este treino ja esta concluido neste ciclo.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Este treino já está concluído neste ciclo.", Toast.LENGTH_SHORT).show()
             return null
         }
         val distance = (distanceOverride ?: totalRunDistance(workout)).coerceAtLeast(0.0)
@@ -12623,7 +12204,7 @@ class MainActivity : Activity() {
             .put("stages", runStageSnapshot(workout, !manual))
             .put("manual", manual)
             .put("source", if (manual) "manual" else "guided")
-            .put("notes", if (manual) "Marcado como concluido sem iniciar pelo app." else "Treino guiado pelo app.")
+            .put("notes", if (manual) "Marcado como concluído sem iniciar pelo app." else "Treino guiado pelo app.")
         val logs = runLogs()
         logs.put(log)
         val nextRunId = if (hasFiveKmCycle()) {
@@ -12640,7 +12221,7 @@ class MainActivity : Activity() {
             .putString("run_logs", logs.toString())
             .putString("selected_run_id", nextRunId)
             .apply()
-        Toast.makeText(this, if (manual) "Treino marcado como concluido." else "Corrida salva localmente.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (manual) "Treino marcado como concluído." else "Corrida salva localmente.", Toast.LENGTH_SHORT).show()
         if (rerender) render()
         return log
     }
@@ -12656,13 +12237,13 @@ class MainActivity : Activity() {
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
         content.setPadding(dp(12), dp(14), dp(12), dp(8))
-        content.addView(label("RESUMO POS-TREINO", green, 13f, true))
-        content.addView(label(log.optString("workout_title", "Corrida concluida"), white, 24f, true))
-        content.addView(label("Treino salvo localmente. Complete sua percepcao de esforco para melhorar os proximos ajustes.", muted, 14f, false))
+        content.addView(label("Resumo pós-treino", green, 13f, true))
+        content.addView(label(log.optString("workout_title", "Corrida concluída"), white, 24f, true))
+        content.addView(label("Treino salvo localmente. Complete sua percepção de esforço para melhorar os próximos ajustes.", muted, 14f, false))
 
         content.addView(summaryMetricRow(
-            Triple("Duracao", formatDuration(seconds), "tempo ativo"),
-            Triple("Distancia", formatKm(distance), "percorrida"),
+            Triple("Duração", formatDuration(seconds), "tempo ativo"),
+            Triple("Distância", formatKm(distance), "percorrida"),
             Mo2Colors.Running,
         ))
         content.addView(summaryMetricRow(
@@ -12673,10 +12254,10 @@ class MainActivity : Activity() {
 
         val effort = input("RPE de 1 a 10", log.optInt("rpe", -1).takeIf { it in 1..10 }?.toString().orEmpty())
         effort.inputType = InputType.TYPE_CLASS_NUMBER
-        content.addView(label("PERCEPCAO DE ESFORCO", muted, 12f, true))
+        content.addView(label("Percepção de esforço", muted, 12f, true))
         content.addView(effort)
         val notes = textArea("Como foi a corrida?", log.optString("feedback_notes", ""))
-        content.addView(label("NOTAS", muted, 12f, true))
+        content.addView(label("Notas", muted, 12f, true))
         content.addView(notes)
 
         val scroll = ScrollView(this)
@@ -12685,7 +12266,7 @@ class MainActivity : Activity() {
         val dialog = AlertDialog.Builder(this)
             .setView(scroll)
             .setNegativeButton("Fechar", null)
-            .setNeutralButton("Historico", null)
+            .setNeutralButton("Histórico", null)
             .setPositiveButton("Salvar", null)
             .create()
         dialog.setOnShowListener {
@@ -12743,7 +12324,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Resumo atualizado.", Toast.LENGTH_SHORT).show()
             return true
         }
-        Toast.makeText(this, "Corrida nao encontrada no historico.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Corrida não encontrada no histórico.", Toast.LENGTH_SHORT).show()
         return false
     }
 
@@ -12799,10 +12380,10 @@ class MainActivity : Activity() {
         val key = workout.id + ":" + stageIndex
         if (remainingSeconds in 28L..30L && prefs.getString("running_30_announced_key", "") != key) {
             val message = if (stageIndex < workout.stages.lastIndex) {
-                "Em 30 segundos, voce termina " + workout.stages[stageIndex].title + ". Depois: " +
+                "Em 30 segundos, você termina " + workout.stages[stageIndex].title + ". Depois: " +
                     speakableStageCue(workout.stages[stageIndex + 1]) + "."
             } else {
-                "Em 30 segundos, voce termina a ultima etapa e conclui o treino."
+                "Em 30 segundos, você termina a última etapa e conclui o treino."
             }
             prefs.edit().putString("running_30_announced_key", key).apply()
             speakRunCue(message, flush = true)
@@ -12821,11 +12402,11 @@ class MainActivity : Activity() {
 
     private fun repeatCurrentRunCue(workout: RunningWorkout) {
         if (!isRunningVoiceEnabled()) {
-            Toast.makeText(this, "Ative a voz para repetir a instrucao.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Ative a voz para repetir a instrução.", Toast.LENGTH_SHORT).show()
             return
         }
         if (!voiceCoachReady) {
-            Toast.makeText(this, "A voz do Android ainda nao esta pronta.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "A voz do Android ainda não está pronta.", Toast.LENGTH_SHORT).show()
             return
         }
         val stageIndex = prefs.getInt("running_active_stage", 0).coerceIn(workout.stages.indices)
@@ -12833,9 +12414,9 @@ class MainActivity : Activity() {
         val speed = currentActiveRunSpeed(workout)
         val remaining = activeRunStageRemainingKm(workout)
         val next = if (stageIndex < workout.stages.lastIndex) {
-            " Proxima etapa: " + speakableStageCue(workout.stages[stageIndex + 1]) + "."
+            " Próxima etapa: " + speakableStageCue(workout.stages[stageIndex + 1]) + "."
         } else {
-            " Esta e a ultima etapa."
+            " Esta e a última etapa."
         }
         speakRunCue(
             "Etapa atual: " + stage.title + ", restam " + speakableDistance(remaining) +
@@ -12845,9 +12426,9 @@ class MainActivity : Activity() {
     }
 
     private fun announceRunCompletion(distance: Double, seconds: Long, completed: Boolean) {
-        val status = if (completed) "Treino concluido." else "Treino encerrado."
+        val status = if (completed) "Treino concluído." else "Treino encerrado."
         speakRunCue(
-            status + " Distancia " + speakableDistance(distance) + ". Tempo " + speakableDuration(seconds) + ".",
+            status + " Distância " + speakableDistance(distance) + ". Tempo " + speakableDuration(seconds) + ".",
             flush = true,
         )
     }
@@ -13016,7 +12597,7 @@ class MainActivity : Activity() {
             validateBackupPayload(payload)
             showBackupImportConfirmation(payload)
         } catch (error: Exception) {
-            Toast.makeText(this, error.message ?: "JSON de backup invalido.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, error.message ?: "JSON de backup inválido.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -13028,17 +12609,17 @@ class MainActivity : Activity() {
             payload.optJSONArray("run_logs") != null ||
             payload.optJSONObject("goals") != null
         if (source.isNotBlank() && source != backupSource) {
-            throw IllegalArgumentException("Este backup nao pertence ao Mo2 LOG Android.")
+            throw IllegalArgumentException("Este backup não pertence ao Mo2 LOG Android.")
         }
         if (schema.isNotBlank() && schema !in supportedBackupSchemas) {
-            throw IllegalArgumentException("Versao de backup ainda nao suportada: " + schema + ".")
+            throw IllegalArgumentException("Versão de backup ainda não suportada: " + schema + ".")
         }
         if (payload.optJSONObject("preferences") == null && !hasLegacyContent) {
-            throw IllegalArgumentException("O JSON nao contem dados restauraveis do Mo2 LOG.")
+            throw IllegalArgumentException("O JSON não contém dados restauráveis do Mo2 LOG.")
         }
         listOf("strength_logs", "strength_sessions", "run_logs").forEach { key ->
             if (payload.has(key) && payload.optJSONArray(key) == null) {
-                throw IllegalArgumentException("O campo " + key + " esta corrompido no backup.")
+                throw IllegalArgumentException("O campo " + key + " está corrompido no backup.")
             }
         }
     }
@@ -13046,23 +12627,12 @@ class MainActivity : Activity() {
     private fun showBackupImportConfirmation(payload: JSONObject) {
         val summary = backupSummary(payload)
         val backupVersion = payload.optString("version", "legado")
-        val exportedAt = payload.optString("exported_at", "data nao informada")
-        val message = "Backup v" + backupVersion + " | " + exportedAt + "\n\n" +
-            summary.first + " series, " + summary.second + " treinos de musculacao e " +
+        val exportedAt = payload.optString("exported_at", "data não informada")
+        val message = "Backup v" + backupVersion + " · " + exportedAt + "\n\n" +
+            summary.first + " séries, " + summary.second + " treinos de musculação e " +
             summary.third + " corridas.\n\n" +
-            "Antes de importar, o app guardara automaticamente uma copia dos dados atuais."
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Importar este backup?")
-            .setMessage(message)
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Importar") { _, _ -> applyBackupPayload(payload, createSafetySnapshot = true) }
-            .create()
-        dialog.setOnShowListener {
-            dialog.window?.setBackgroundDrawable(Mo2Drawables.rounded(this, surface, Mo2Radius.Modal, border))
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(green)
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(muted)
-        }
-        dialog.show()
+            "Antes de importar, o app guardará automaticamente uma cópia dos dados atuais."
+        confirmAction("Importar este backup?", message, "Importar", destructive = false) { applyBackupPayload(payload, createSafetySnapshot = true) }
     }
 
     private fun backupSummary(payload: JSONObject): Triple<Int, Int, Int> {
@@ -13115,14 +12685,14 @@ class MainActivity : Activity() {
         editor.putString("last_restore_version", payload.optString("version", "legado"))
 
         if (!editor.commit()) {
-            Toast.makeText(this, "Nao foi possivel gravar o backup neste aparelho.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Não foi possível gravar o backup neste aparelho.", Toast.LENGTH_LONG).show()
             return
         }
         catalogCache = null
         resetCatalogDerivedCaches()
         syncTrainingPlanVersion()
         restorePersistedState(currentTab)
-        Toast.makeText(this, if (createSafetySnapshot) "Backup importado com copia de seguranca." else "Importacao desfeita.", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, if (createSafetySnapshot) "Backup importado com cópia de segurança." else "Importação desfeita.", Toast.LENGTH_LONG).show()
         render()
     }
 
@@ -13177,8 +12747,8 @@ class MainActivity : Activity() {
 
     private fun showUndoBackupImportDialog() {
         AlertDialog.Builder(this)
-            .setTitle("Desfazer ultima importacao?")
-            .setMessage("Os dados que estavam no aparelho antes da ultima importacao serao restaurados.")
+            .setTitle("Desfazer última importação?")
+            .setMessage("Os dados que estavam no aparelho antes da última importação serão restaurados.")
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Desfazer") { _, _ ->
                 val raw = prefs.getString(preImportBackupKey, "").orEmpty()
@@ -13187,7 +12757,7 @@ class MainActivity : Activity() {
                     validateBackupPayload(payload)
                     applyBackupPayload(payload, createSafetySnapshot = false)
                 } catch (_: Exception) {
-                    Toast.makeText(this, "A copia de seguranca nao esta mais valida.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "A cópia de segurança não está mais válida.", Toast.LENGTH_LONG).show()
                 }
             }
             .show()
@@ -13253,7 +12823,7 @@ class MainActivity : Activity() {
             true
         }
         saveFavoriteCatalogIds(ids)
-        Toast.makeText(this, if (added) "Exercicio favoritado." else "Favorito removido.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (added) "Exercício favoritado." else "Favorito removido.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -13294,7 +12864,7 @@ class MainActivity : Activity() {
             true
         }
         saveHiddenCatalogIds(hiddenIds)
-        Toast.makeText(this, if (hidden) "Exercicio oculto do catalogo." else "Exercicio restaurado.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (hidden) "Exercício oculto do catálogo." else "Exercício restaurado.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -13366,7 +12936,7 @@ class MainActivity : Activity() {
             .put("week_volume", weekVolume.roundToInt())
             .put("week_sets", weekSets)
             .put("avg_rpe", avgRpe)
-            .put("best_load", if (bestLoad <= 0.0) "-" else bestExercise + " " + bestLoad + " kg")
+            .put("best_load", if (bestLoad <= 0.0) "-" else bestExercise + " " + formatLoad(bestLoad))
     }
 
     private fun bestLoadsByExercise(): List<String> {
@@ -13379,23 +12949,23 @@ class MainActivity : Activity() {
             if (load > (best[exercise] ?: 0.0)) best[exercise] = load
         }
         if (best.isEmpty()) return listOf("Sem cargas registradas ainda.")
-        return best.entries.sortedByDescending { it.value }.take(8).map { it.key + ": " + it.value + " kg" }
+        return best.entries.sortedByDescending { it.value }.take(8).map { it.key + ": " + formatLoad(it.value) }
     }
 
     private fun localInsights(): List<String> {
         val stats = computeStats(allLogs())
         val insights = mutableListOf<String>()
         when (readinessStatus()) {
-            "green" -> insights.add("Check-in verde: siga o plano e use progressao controlada.")
-            "yellow" -> insights.add("Check-in amarelo: mantenha intensidade moderada e nao adicione volume extra.")
-            "red" -> insights.add("Check-in vermelho: priorize recuperacao; se treinar, reduza carga e ritmo.")
-            else -> insights.add("Faça o check-in rapido na Home antes de decidir a intensidade do dia.")
+            "green" -> insights.add("Check-in verde: siga o plano e use progressão controlada.")
+            "yellow" -> insights.add("Check-in amarelo: mantenha intensidade moderada e não adicione volume extra.")
+            "red" -> insights.add("Check-in vermelho: priorize recuperação; se treinar, reduza carga e ritmo.")
+            else -> insights.add("Faça o check-in rápido no Início antes de decidir a intensidade do dia.")
         }
-        if (stats.optInt("week_sets") < 30) insights.add("Semana ainda com volume baixo. Priorize consistencia antes de aumentar carga.")
-        else insights.add("Boa consistencia semanal. Mantenha progressao gradual.")
-        if (stats.optString("avg_rpe") != "-") insights.add("Use RPE medio para decidir progressao: acima de 9 pede cautela; abaixo de 7 permite subir carga.")
+        if (stats.optInt("week_sets") < 30) insights.add("Semana ainda com volume baixo. Priorize consistência antes de aumentar carga.")
+        else insights.add("Boa consistência semanal. Mantenha progressão gradual.")
+        if (stats.optString("avg_rpe") != "-") insights.add("Use RPE médio para decidir progressão: acima de 9 pede cautela; abaixo de 7 permite subir carga.")
         if (runLogs().length() == 0) insights.add("Nenhuma corrida salva. Use Corrida para registrar esteira e acompanhar a meta de " + goalDistanceLabel() + ".")
-        if (stats.optInt("total_sets") == 0) insights.add("Primeiro passo: salve uma serie real no Treino.")
+        if (stats.optInt("total_sets") == 0) insights.add("Primeiro passo: salve uma série real no Treino.")
         return insights
     }
 
@@ -13403,9 +12973,9 @@ class MainActivity : Activity() {
         val strength = strengthAdjustmentFor(currentExercise())
         val run = smartRunningAdjustment()
         return listOf(
-            "Musculacao: " + currentExercise().name + " -> " + formatLoad(strength.nextLoad) + " em " + strength.suggestedSetCount + " series.",
+            "Musculação: " + currentExercise().name + " -> " + formatLoad(strength.nextLoad) + " em " + strength.suggestedSetCount + " séries.",
             "Carga: " + strength.loadReason,
-            "Corrida: " + run.headline + " -> " + signedSpeedOffset(run.speedOffset) + " e distancia x" + String.format(Locale.US, "%.2f", run.distanceScale) + ".",
+            "Corrida: " + run.headline + " -> " + signedSpeedOffset(run.speedOffset) + " e distância x" + String.format(Locale.US, "%.2f", run.distanceScale) + ".",
             "Ritmo: " + run.reason,
         )
     }
@@ -13457,19 +13027,19 @@ class MainActivity : Activity() {
         WorkoutHomeCardOption(
             key = Mo2WorkoutHomeCard.Push,
             title = "Empurrar",
-            subtitle = "Peito, ombros e triceps",
+            subtitle = "Peito, ombros e tríceps",
             imageRes = R.drawable.home_tuesday_push,
         ),
         WorkoutHomeCardOption(
             key = Mo2WorkoutHomeCard.Legs,
             title = "Pernas",
-            subtitle = "Quadriceps, posterior e core",
+            subtitle = "Quadríceps, posterior e core",
             imageRes = R.drawable.home_thursday_legs,
         ),
         WorkoutHomeCardOption(
             key = Mo2WorkoutHomeCard.Pull,
             title = "Puxar",
-            subtitle = "Costas e biceps",
+            subtitle = "Costas e bíceps",
             imageRes = R.drawable.home_saturday_pull,
         ),
     )
@@ -13522,7 +13092,7 @@ class MainActivity : Activity() {
                 updated[safePlanIndex] = updated[safePlanIndex].copy(homeCardKey = option.key)
                 saveWorkoutPlans(updated)
                 dialog.dismiss()
-                Toast.makeText(this, "Card da Home atualizado.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Imagem do Início atualizada.", Toast.LENGTH_SHORT).show()
                 render()
             }
             content.addView(
@@ -13555,7 +13125,7 @@ class MainActivity : Activity() {
             notes = notesRaw.ifBlank { "Sem notas." },
         )
         replacePlanExercises(planIndex, exercises)
-        Toast.makeText(this, "Exercicio salvo.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Exercício salvo.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -13611,7 +13181,7 @@ class MainActivity : Activity() {
                 for (j in 0 until exercisesArray.length()) {
                     val exercise = exercisesArray.getJSONObject(j)
                     exercises.add(ExercisePlan(
-                        name = exercise.optString("name").ifBlank { "Exercicio" },
+                        name = exercise.optString("name").ifBlank { "Exercício" },
                         target = exercise.optString("target").ifBlank { "3 x 10" },
                         rest = exercise.optString("rest").ifBlank { "60s" },
                         notes = exercise.optString("notes").ifBlank { "Sem notas." },
@@ -13623,7 +13193,7 @@ class MainActivity : Activity() {
                     id = item.optString("id").ifBlank { "custom-" + i },
                     title = item.optString("title").ifBlank { "Treino" },
                     focus = item.optString("focus").ifBlank { "Dia e foco" },
-                    exercises = exercises.ifEmpty { listOf(ExercisePlan("Exercicio", "3 x 10", "60s", "Sem notas.")) },
+                    exercises = exercises.ifEmpty { listOf(ExercisePlan("Exercício", "3 x 10", "60s", "Sem notas.")) },
                     dayIndex = item.optInt("dayIndex", 0).takeIf { it in 1..7 }
                         ?: legacyWorkoutDayIndex(item.optString("focus"), i),
                     homeCardKey = Mo2WorkoutHomeCard.normalize(item.optString("homeCard"), i),
@@ -13770,7 +13340,7 @@ class MainActivity : Activity() {
                 goalSeconds = goal,
                 sampleCount = 0,
                 confidence = "Inicial",
-                source = "Referencia do bloco de ritmo da semana",
+                source = "Referência do bloco de ritmo da semana",
                 trendSeconds = null,
                 usesMeasuredRuns = false,
             )
@@ -13790,7 +13360,7 @@ class MainActivity : Activity() {
             goalSeconds = goal,
             sampleCount = recent.size,
             confidence = confidence,
-            source = "Mediana de " + recent.size + " corrida" + (if (recent.size == 1) " valida" else "s validas"),
+            source = "Mediana de " + recent.size + " corrida" + (if (recent.size == 1) " válida" else "s válidas"),
             trendSeconds = trend,
             usesMeasuredRuns = true,
         )
@@ -13843,40 +13413,40 @@ class MainActivity : Activity() {
                 suggestedOffset = (currentOffset - 0.2).coerceIn(-2.0, 2.0)
                 suggestedScale = (currentScale - 0.04).coerceIn(0.60, 1.40)
                 headline = "Reduzir e recuperar"
-                reason = "Prontidao ou RPE recente pede cautela. Reduza velocidade e distancia antes de voltar a progredir."
+                reason = "Prontidão ou RPE recente pede cautela. Reduza velocidade e distância antes de voltar a progredir."
             }
             readiness == "yellow" || (avgRpe != null && avgRpe >= 8.0) || (forecast.trendSeconds ?: 0L) >= worseningTrend -> {
                 suggestedOffset = (currentOffset - 0.1).coerceIn(-2.0, 2.0)
                 suggestedScale = (currentScale - 0.02).coerceIn(0.60, 1.40)
                 headline = "Consolidar esta semana"
-                reason = "O esforco ou a tendencia de " + goalDistanceLabel() + " subiu. Um ajuste pequeno ajuda a recuperar consistencia sem abandonar o ciclo."
+                reason = "O esforço ou a tendência de " + goalDistanceLabel() + " subiu. Um ajuste pequeno ajuda a recuperar consistência sem abandonar o ciclo."
             }
             completedThisWeek >= 4 && avgRecentSpeed != null && avgRecentSpeed >= plannedAvgSpeed - 0.2 &&
                 (avgRpe == null || avgRpe <= 7.5) && (forecast.trendSeconds == null || forecast.trendSeconds <= stableTrend) -> {
                 suggestedOffset = (currentOffset + 0.1).coerceIn(-2.0, 2.0)
                 suggestedScale = (currentScale + 0.02).coerceIn(0.60, 1.40)
                 headline = "Subir levemente"
-                reason = "Consistencia, RPE e previsao de " + goalDistanceLabel() + " estao controlados. Proximo passo: +0,1 km/h e um pequeno aumento de distancia."
+                reason = "Consistência, RPE e previsão de " + goalDistanceLabel() + " estão controlados. Próximo passo: +0,1 km/h e um pequeno aumento de distância."
             }
             completedThisWeek >= 2 && avgRecentSpeed != null && avgRecentSpeed >= plannedAvgSpeed &&
                 (avgRpe == null || avgRpe <= 7.5) -> {
                 suggestedOffset = (currentOffset + 0.1).coerceIn(-2.0, 2.0)
                 headline = "Acelerar um pouco"
-                reason = "Ritmo valido esta igual ou acima do planejado com esforco controlado. Aumente somente 0,1 km/h."
+                reason = "Ritmo válido está igual ou acima do planejado com esforço controlado. Aumente somente 0,1 km/h."
             }
             recent.isEmpty() -> {
                 headline = "Base atual mantida"
-                reason = "Ainda nao ha corrida com ritmo plausivel para adaptar o plano. Registros incompletos ou de teste sao ignorados."
+                reason = "Ainda não há corrida com ritmo plausível para adaptar o plano. Registros incompletos ou de teste são ignorados."
             }
             completedThisWeek <= 1 && currentRunningPlanWeek() > 1 -> {
                 suggestedOffset = (currentOffset - 0.1).coerceIn(-2.0, 2.0)
                 suggestedScale = (currentScale - 0.02).coerceIn(0.60, 1.40)
                 headline = "Consolidar antes de subir"
-                reason = "Poucos treinos concluidos nesta semana. Reduza levemente para voltar a consistencia."
+                reason = "Poucos treinos concluídos nesta semana. Reduza levemente para voltar a consistência."
             }
             else -> {
                 headline = "Manter ritmo"
-                reason = "Consistencia e previsao estao estaveis. Mantenha o ajuste atual e registre a proxima corrida com RPE."
+                reason = "Consistência e previsão estão estáveis. Mantenha o ajuste atual e registre a próxima corrida com RPE."
             }
         }
 
@@ -13956,7 +13526,7 @@ class MainActivity : Activity() {
                 stage.title + " " + formatSpeed(stage.speedKmh) + " (" + formatPaceForSpeed(stage.speedKmh) + ")"
             }
         val suffix = if (workout.stages.size > 5) "..." else ""
-        return (parts + suffix).filter { it.isNotBlank() }.joinToString(" | ")
+        return (parts + suffix).filter { it.isNotBlank() }.joinToString(" · ")
     }
 
     private fun currentRunningWeekWorkouts(): List<RunningWorkout> {
@@ -14115,12 +13685,12 @@ class MainActivity : Activity() {
         return if (distanceKm < 1.0) {
             (distanceKm * 1000.0).roundToInt().toString() + " metros"
         } else {
-            String.format(Locale("pt", "BR"), "%.2f quilometros", distanceKm)
+            String.format(Locale("pt", "BR"), "%.2f quilômetros", distanceKm)
         }
     }
 
     private fun speakableSpeed(speedKmh: Double): String {
-        return String.format(Locale("pt", "BR"), "%.1f quilometros por hora", speedKmh)
+        return String.format(Locale("pt", "BR"), "%.1f quilômetros por hora", speedKmh)
     }
 
     private fun speakableDuration(totalSeconds: Long): String {
@@ -14215,13 +13785,13 @@ class MainActivity : Activity() {
                         throw IllegalArgumentException("O arquivo excede o limite de 8 MB.")
                     }
                 }.toString(Charsets.UTF_8)
-            } ?: throw IllegalArgumentException("Nao foi possivel ler o arquivo selecionado.")
+            } ?: throw IllegalArgumentException("Não foi possível ler o arquivo selecionado.")
         } catch (error: Exception) {
-            Toast.makeText(this, error.message ?: "Nao foi possivel ler o arquivo.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, error.message ?: "Não foi possível ler o arquivo.", Toast.LENGTH_LONG).show()
             return
         }
         if (raw.isBlank()) {
-            Toast.makeText(this, "O arquivo selecionado esta vazio.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "O arquivo selecionado está vazio.", Toast.LENGTH_LONG).show()
             return
         }
         importBackupJson(raw)
@@ -14258,19 +13828,7 @@ class MainActivity : Activity() {
 
     private fun goalDistanceLabel(): String = Mo2RaceForecastRules.distanceLabel(goalTargetDistanceKm())
 
-    private fun goalRaceLongLabel(): String {
-        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val output = SimpleDateFormat("dd MMM yyyy", Locale("pt", "BR"))
-        return runCatching { output.format(parser.parse(goalRaceDay()) ?: Date()).uppercase(Locale("pt", "BR")) }
-            .getOrDefault(goalRaceDay())
-    }
 
-    private fun goalRaceShortLabel(): String {
-        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val output = SimpleDateFormat("dd MMM", Locale("pt", "BR"))
-        return runCatching { output.format(parser.parse(goalRaceDay()) ?: Date()).uppercase(Locale("pt", "BR")) }
-            .getOrDefault(goalRaceDay())
-    }
 
     private fun goalRaceDayMonth(): String = runCatching {
         SimpleDateFormat("d 'de' MMMM", Locale("pt", "BR"))
@@ -14280,8 +13838,8 @@ class MainActivity : Activity() {
     private fun weekdayNameForDay(value: String): String {
         val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val output = SimpleDateFormat("EEEE", Locale("pt", "BR"))
-        return runCatching { output.format(parser.parse(value) ?: Date()).uppercase(Locale("pt", "BR")) }
-            .getOrDefault("PROVA")
+        return runCatching { output.format(parser.parse(value) ?: Date()).replaceFirstChar { it.uppercase() } }
+            .getOrDefault("Prova")
     }
 
     private fun goalDaysUntilRace(): Long? = signedDaysBetween(dayKey(), goalRaceDay())
@@ -14360,23 +13918,23 @@ class MainActivity : Activity() {
 
     private fun currentSectionTitle(): String {
         if (currentTab == "home") return "Essa Semana"
-        return navItems.firstOrNull { it.id == currentTab }?.title ?: "Inicio"
+        return navItems.firstOrNull { it.id == currentTab }?.title ?: "Início"
     }
 
     private fun currentSectionSubtitle(): String {
         return when (currentTab) {
             "home" -> ""
-            "workout" -> "Registro guiado com timer, midia de execucao, edicao e desfazer serie."
-            "running" -> "Seu proximo treino, progresso e meta para os " + goalDistanceLabel() + "."
+            "workout" -> "Registro guiado com timer, mídia de execução, edição e desfazer série."
+            "running" -> "Seu próximo treino, progresso e meta para os " + goalDistanceLabel() + "."
             "more" -> ""
-            "plan_editor" -> "Edite seu plano pessoal de musculacao e corrida direto no celular."
-            "exercises" -> "Catalogo completo com busca, midia por link, favoritos e alternativas."
-            "history" -> "Calendario, recordes, graficos e edicao completa dos registros locais."
-            "stats" -> "Indicadores de volume, frequencia e melhores cargas."
+            "plan_editor" -> "Edite seu plano pessoal de musculação e corrida direto no celular."
+            "exercises" -> "Catálogo completo com busca, mídia por link, favoritos e alternativas."
+            "history" -> "Calendário, recordes, gráficos e edição completa dos registros locais."
+            "stats" -> "Indicadores de volume, frequência e melhores cargas."
             "goals" -> "Metas semanais para manter treino e corrida em movimento."
-            "coach" -> "Leitura simples do seu momento para ajustar a proxima sessao."
-            "profile" -> "Configuracoes locais, exportacao e versao instalada."
-            else -> "Resumo rapido para abrir o treino certo no menor numero de toques."
+            "coach" -> "Leitura simples do seu momento para ajustar a próxima sessão."
+            "profile" -> "Configurações locais, exportação e versão instalada."
+            else -> "Resumo rápido para abrir o treino certo no menor número de toques."
         }
     }
 
@@ -14402,7 +13960,7 @@ class MainActivity : Activity() {
         val now = System.currentTimeMillis()
         val currentEnd = prefs.getLong("rest_timer_end_at", 0L)
         if (currentEnd <= now && seconds < 0) {
-            Toast.makeText(this, "O descanso ja esta pronto.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "O descanso já está pronto.", Toast.LENGTH_SHORT).show()
             return
         }
         val currentRemaining = if (currentEnd > now) restTimerRemainingSeconds() else 0L
@@ -14452,7 +14010,7 @@ class MainActivity : Activity() {
             activeRestUtteranceId = utteranceId
             duckedUtteranceIds.add(utteranceId)
             val result = voiceCoach?.speak(
-                "Descanso finalizado. Inicie a proxima serie.",
+                "Descanso finalizado. Inicie a próxima série.",
                 TextToSpeech.QUEUE_FLUSH,
                 null,
                 utteranceId,
@@ -14547,7 +14105,7 @@ class MainActivity : Activity() {
         return if (restTimerRemainingSeconds() > 0L) {
             "Descanso de " + formatDuration(duration.toLong()) + " para " + exercise + "."
         } else {
-            "Ao salvar uma serie, o descanso do exercicio atual inicia automaticamente."
+            "Ao salvar uma série, o descanso do exercício atual inicia automaticamente."
         }
     }
 
@@ -14585,7 +14143,7 @@ class MainActivity : Activity() {
 
     private fun prefetchCurrentWorkoutMedia() {
         val exercises = currentPlan().exercises
-        Toast.makeText(this, "Preparando midias do treino em segundo plano.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Preparando mídias do treino em segundo plano.", Toast.LENGTH_SHORT).show()
         Thread {
             var downloaded = 0
             var available = 0
@@ -14604,7 +14162,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 Toast.makeText(
                     this,
-                    available.toString() + " midias prontas" + if (downloaded > 0) " (" + downloaded + " novas)." else ".",
+                    available.toString() + " mídias prontas" + if (downloaded > 0) " (" + downloaded + " novas)." else ".",
                     Toast.LENGTH_LONG,
                 ).show()
                 if (currentTab == "exercises") render()
@@ -14689,30 +14247,42 @@ class MainActivity : Activity() {
     private fun metricGrid(metrics: List<Pair<String, String>>): View {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
-        metrics.chunked(2).forEach { rowItems ->
+        val rows = metrics.chunked(2)
+        rows.forEachIndexed { rowIndex, rowItems ->
             val row = LinearLayout(this)
-            row.orientation = LinearLayout.HORIZONTAL
-            rowItems.forEach { item ->
-                val card = card(surface2)
-                card.orientation = LinearLayout.VERTICAL
-                card.addView(label(item.first.uppercase(Locale("pt", "BR")), muted, 12f, true))
-                card.addView(label(item.second, white, 20f, true))
-                row.addView(card, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            rowItems.forEachIndexed { index, item ->
+                val cell = LinearLayout(this)
+                cell.orientation = LinearLayout.VERTICAL
+                cell.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Md), dp(Mo2Spacing.Md), dp(Mo2Spacing.Md))
+                val top = rowIndex == 0
+                val bottom = rowIndex == rows.lastIndex
+                cell.background = Mo2Drawables.corners(
+                    this, surface,
+                    if (top && index == 0) 24 else 6,
+                    if (top && index == rowItems.lastIndex) 24 else 6,
+                    if (bottom && index == rowItems.lastIndex) 24 else 6,
+                    if (bottom && index == 0) 24 else 6,
+                )
+                cell.addView(label(item.first, muted, 14f, false))
+                cell.addView(label(item.second, white, 19f, true))
+                row.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                    marginStart = if (index == 0) 0 else dp(3)
+                })
             }
-            box.addView(row)
+            box.addView(row, matchWrap().apply { topMargin = if (rowIndex == 0) 0 else dp(3) })
         }
         return box
     }
 
-    private fun progressLine(title: String, value: Int, target: Int): TextView {
+    private fun progressLine(title: String, value: Int, target: Int): View {
         val percent = if (target <= 0) 0 else ((value.toDouble() / target.toDouble()) * 100.0).roundToInt()
-        return label(title + ": " + value + "/" + target + " (" + percent + "%)", white, 15f, true)
+        return dashboardProgressLine(title, formatThousands(value) + " de " + formatThousands(target), percent, green)
     }
 
     private fun heroCard(kicker: String, title: String, subtitle: String): View {
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label(kicker.uppercase(Locale("pt", "BR")), green, 13f, true))
+        box.addView(label(kicker, green, 13f, true))
         box.addView(label(title, white, 30f, true))
         box.addView(label(subtitle, muted, 15f, false))
         return box

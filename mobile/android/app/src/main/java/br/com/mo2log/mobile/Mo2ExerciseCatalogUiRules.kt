@@ -44,15 +44,15 @@ object Mo2ExerciseCatalogUiRules {
         val normalizedMovement = normalize(movement)
         val setup = when {
             normalizedName.contains("agachamento") && normalizedEquipment.contains("smith") ->
-                "Ajuste a barra na altura dos ombros, posicione os pes firmes e destrave o equipamento."
+                "Ajuste a barra na altura dos ombros, posicione os pés firmes e destrave o equipamento."
             normalizedName.contains("supino") ->
-                "Ajuste o banco e os apoios para iniciar com escapulas firmes e pes apoiados."
+                "Ajuste o banco e os apoios para iniciar com escápulas firmes e pés apoiados."
             normalizedName.contains("remada") || normalizedName.contains("puxada") ->
-                "Ajuste o apoio e a pegada antes de iniciar, mantendo o tronco estavel."
+                "Ajuste o apoio e a pegada antes de iniciar, mantendo o tronco estável."
             normalizedName.contains("rosca") || normalizedName.contains("triceps") ->
-                "Escolha uma carga controlavel e estabilize ombros, tronco e cotovelos."
+                "Escolha uma carga controlável e estabilize ombros, tronco e cotovelos."
             else ->
-                "Ajuste o equipamento e a postura antes de iniciar a primeira repeticao."
+                "Ajuste o equipamento e a postura antes de iniciar a primeira repetição."
         }
         val descriptionIsMetadata = normalize(description).startsWith("foco principal") &&
             normalize(description).contains("padrao de movimento")
@@ -61,28 +61,28 @@ object Mo2ExerciseCatalogUiRules {
         } else {
             when {
                 normalizedName.contains("agachamento") || normalizedMovement.contains("agachar") ->
-                    "Desca com controle, flexionando quadris e joelhos sem perder o alinhamento dos pes."
+                    "Desça com controle, flexionando quadris e joelhos sem perder o alinhamento dos pés."
                 normalizedName.contains("supino") || normalizedMovement.contains("empurrar") ->
-                    "Conduza a carga pela amplitude confortavel, mantendo o tronco firme e o movimento simetrico."
+                    "Conduza a carga pela amplitude confortável, mantendo o tronco firme e o movimento simétrico."
                 normalizedName.contains("remada") || normalizedName.contains("puxada") ||
                     normalizedMovement.contains("puxar") ->
                     "Puxe a carga com os cotovelos, sem compensar o movimento com o tronco."
                 normalizedName.contains("stiff") || normalizedName.contains("terra") ||
                     normalizedMovement.contains("quadril") ->
-                    "Leve o quadril para tras com a coluna neutra e mantenha a carga proxima ao corpo."
+                    "Leve o quadril para trás com a coluna neutra e mantenha a carga próxima ao corpo."
                 normalizedName.contains("prancha") || normalizedName.contains("abdominal") ->
-                    "Mantenha o tronco organizado e execute a fase ativa sem compensar com pescoco ou lombar."
+                    "Mantenha o tronco organizado e execute a fase ativa sem compensar com pescoço ou lombar."
                 else ->
-                    "Execute o movimento na amplitude confortavel, mantendo a carga sob controle."
+                    "Execute o movimento na amplitude confortável, mantendo a carga sob controle."
             }
         }
         val finish = when {
             normalizedName.contains("agachamento") ->
-                "Suba empurrando o apoio com os pes e finalize sem travar os joelhos."
+                "Suba empurrando o apoio com os pés e finalize sem travar os joelhos."
             normalizedName.contains("supino") ->
-                "Retorne a carga com controle e mantenha a posicao das escapulas."
+                "Retorne a carga com controle e mantenha a posição das escápulas."
             else ->
-                "Retorne a carga com controle e reorganize a postura antes da proxima repeticao."
+                "Retorne a carga com controle e reorganize a postura antes da próxima repetição."
         }
         return listOf(setup, execution, finish)
     }
@@ -93,19 +93,19 @@ object Mo2ExerciseCatalogUiRules {
             normalizedName.contains("smith") -> "Smith"
             normalizedName.contains("landmine") -> "Landmine"
             normalizedName.contains("chest press") || normalizedName.contains("leg press") ||
-                normalizedName.contains("hack") -> "Maquina"
+                normalizedName.contains("hack") -> "Máquina"
             normalizedName.contains("halter") || normalizedName.contains("goblet") -> "Halter"
             normalizedName.contains("barra") -> "Barra"
             normalizedName.contains("maquina") || normalizedName.contains("cadeira") ||
-                normalizedName.contains("mesa flexora") -> "Maquina"
+                normalizedName.contains("mesa flexora") -> "Máquina"
             normalizedName.contains("polia") || normalizedName.contains("cabo") -> "Polia"
-            normalizedName.contains("elastico") -> "Elastico"
+            normalizedName.contains("elastico") -> "Elástico"
             normalizedName.contains("prancha") || normalizedName.contains("solo") -> "Peso corporal"
             else -> equipment
                 .split("/", ";", ",")
                 .map(String::trim)
                 .firstOrNull(String::isNotBlank)
-                ?: "Equipamento variavel"
+                ?: "Equipamento variável"
         }
     }
 

@@ -39,7 +39,7 @@ class Mo2ExerciseCatalogUiRulesTest {
         assertEquals(3, steps.size)
         assertTrue(steps.all(String::isNotBlank))
         assertTrue(steps.first().contains("barra", ignoreCase = true))
-        assertTrue(steps[1].contains("Desca", ignoreCase = true))
+        assertTrue(steps[1].contains("Desça", ignoreCase = true))
     }
 
     @Test
@@ -71,7 +71,7 @@ class Mo2ExerciseCatalogUiRulesTest {
             ),
         )
         assertEquals(
-            "Maquina",
+            "Máquina",
             Mo2ExerciseCatalogUiRules.equipmentLabel(
                 "Chest press horizontal",
                 "Barra/Halteres/Maquina/Smith",

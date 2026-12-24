@@ -91,14 +91,14 @@ object Mo2ExerciseAlternativeEngine {
         candidate: NormalizedProfile,
     ): String {
         if (current.muscle != candidate.muscle) {
-            return "Outro grupo muscular (selecao manual)"
+            return "Outro grupo muscular (seleção manual)"
         }
         val sameMovement = sameValue(current.movement, candidate.movement)
         val sameSubgroup = sameValue(current.subgroup, candidate.subgroup)
         return when {
-            sameMovement && sameSubgroup -> "Mesmo padrao e regiao"
-            sameMovement -> "Mesmo padrao de movimento"
-            sameSubgroup -> "Mesma regiao muscular"
+            sameMovement && sameSubgroup -> "Mesmo padrão e região"
+            sameMovement -> "Mesmo padrão de movimento"
+            sameSubgroup -> "Mesma região muscular"
             else -> "Mesmo grupo muscular"
         }
     }
