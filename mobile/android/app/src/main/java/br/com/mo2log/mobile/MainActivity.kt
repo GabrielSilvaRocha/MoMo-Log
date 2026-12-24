@@ -4007,6 +4007,7 @@ class MainActivity : Activity() {
     private fun planOverviewMetric(value: String, title: String): View {
         val column = LinearLayout(this)
         column.orientation = LinearLayout.VERTICAL
+        column.minimumHeight = dp(76)
         column.gravity = Gravity.CENTER
         column.setPadding(dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md))
         column.background = rounded(surface2, dp(Mo2Radius.Sm), border)
@@ -14266,6 +14267,7 @@ class MainActivity : Activity() {
     private fun compactMetric(title: String, value: String): View {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
+        box.minimumHeight = dp(64)
         box.setPadding(dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm))
         box.background = rounded(surface2, dp(Mo2Radius.Md), border)
         box.addView(fitText(label(title, muted, 13f, false), singleLine = true))
