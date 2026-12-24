@@ -1,0 +1,10 @@
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/mo2_background</item>
+        <item name="android:colorAccent">@color/mo2_primary</item>
+        <item name="android:colorControlActivated">@color/mo2_primary</item>
+        <item name="android:statusBarColor">@color/mo2_background</item>
+        <item name="android:navigationBarColor">@color/mo2_surface</item>
+    </style>
+</resources>

@@ -1,9 +1,29 @@
 <resources>
-    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+    <!-- Tema da janela de abertura; o app aplica Light ou Dark conforme a escolha salva. -->
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/mo2_background</item>
+        <item name="android:colorAccent">@color/mo2_primary</item>
+        <item name="android:colorControlActivated">@color/mo2_primary</item>
+        <item name="android:statusBarColor">@color/mo2_background</item>
+        <item name="android:navigationBarColor">@color/mo2_surface</item>
+    </style>
+
+    <style name="AppTheme.Light" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#F7FBF3</item>
+        <item name="android:colorAccent">#006E2F</item>
+        <item name="android:colorControlActivated">#006E2F</item>
+        <item name="android:statusBarColor">#F7FBF3</item>
+        <item name="android:navigationBarColor">#EAF0E6</item>
+    </style>
+
+    <style name="AppTheme.Dark" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">#0F172A</item>
-        <item name="android:colorAccent">#22C55E</item>
-        <item name="android:statusBarColor">#0F172A</item>
-        <item name="android:navigationBarColor">#111827</item>
+        <item name="android:windowBackground">#0F1510</item>
+        <item name="android:colorAccent">#4BE277</item>
+        <item name="android:colorControlActivated">#4BE277</item>
+        <item name="android:statusBarColor">#0F1510</item>
+        <item name="android:navigationBarColor">#1C231C</item>
     </style>
 </resources>

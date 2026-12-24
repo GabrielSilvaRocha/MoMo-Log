@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.net.Uri
 import android.graphics.Typeface
 import android.graphics.Bitmap
@@ -80,6 +81,8 @@ import br.com.mo2log.mobile.ui.Mo2NavIcon
 import br.com.mo2log.mobile.ui.Mo2NavIconView
 import br.com.mo2log.mobile.ui.Mo2Radius
 import br.com.mo2log.mobile.ui.Mo2Spacing
+import br.com.mo2log.mobile.ui.Mo2Theme
+import br.com.mo2log.mobile.ui.Mo2ThemeMode
 import br.com.mo2log.mobile.ui.Mo2WeeklyDashboardData
 import br.com.mo2log.mobile.ui.Mo2WeeklyDashboardView
 import br.com.mo2log.mobile.ui.Mo2WeeklyAgendaDay
@@ -568,6 +571,7 @@ class MainActivity : Activity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        Mo2Theme.apply(this)
         super.onCreate(savedInstanceState)
         sportX20Monitor = SportX20Monitor.create(
             applicationContext = applicationContext,
@@ -589,8 +593,24 @@ class MainActivity : Activity() {
         window.decorView.post { initVoiceCoach() }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyVisualTheme()
+    }
+
+    /** Troca as cores no lugar: abas, cronometros, corrida ativa e rolagem continuam como estavam. */
+    private fun applyVisualTheme() {
+        val before = Mo2Colors.palette
+        Mo2Theme.apply(this)
+        if (before == Mo2Colors.palette) return
+        val scrollY = pageScrollView?.scrollY ?: 0
+        render()
+        pageScrollView?.let { scroll -> scroll.post { scroll.scrollTo(0, scrollY) } }
+    }
+
     override fun onStart() {
         super.onStart()
+        applyVisualTheme()
         sportX20Monitor?.addListener(sportX20StateListener)
         sportX20Monitor?.start()
     }
