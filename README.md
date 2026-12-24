@@ -4,7 +4,7 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 ## Estado atual
 
-- Android nativo pessoal: v12.7.0.
+- Android nativo pessoal: v12.7.1.
 - Dados locais preservados em `SharedPreferences`, sem depender do PC ou de um backend.
 - Musculacao, corrida guiada, catalogo, historico editavel, estatisticas, metas, coach e backup JSON ativos.
 - Redesign do Figma consolidado no Android nativo e mantido na branch `main`.
@@ -763,6 +763,12 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v12.7.1 - Miniaturas ao trocar exercicio
+
+- Ao trocar ou escolher um exercicio, cada linha mostra a animacao em miniatura, no painel do Treino e nas listas do Plano.
+- Com movimento reduzido ligado, a miniatura fica parada.
+- Android usa versionCode 1271 e versionName 12.7.1.
 
 ## v12.7.0 - Animacoes dentro do app
 

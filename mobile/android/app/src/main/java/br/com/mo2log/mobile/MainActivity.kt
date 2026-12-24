@@ -80,6 +80,7 @@ import br.com.mo2log.mobile.ui.Mo2Colors
 import br.com.mo2log.mobile.ui.Mo2Components
 import br.com.mo2log.mobile.ui.Mo2DragHandleView
 import br.com.mo2log.mobile.ui.Mo2Drawables
+import br.com.mo2log.mobile.ui.Mo2ExerciseThumbnailView
 import br.com.mo2log.mobile.ui.Mo2AvatarView
 import br.com.mo2log.mobile.ui.Mo2FieldBackground
 import br.com.mo2log.mobile.ui.Mo2CalendarDayView
@@ -5144,12 +5145,7 @@ class MainActivity : Activity() {
             dividerHeight = dp(Mo2Spacing.Xs)
         }
         var filtered = available
-        var adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_list_item_1,
-            filtered.map { it.name + "  ·  " + it.muscle },
-        )
-        list.adapter = adapter
+        list.adapter = catalogPickerAdapter(filtered)
         content.addView(search, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)))
         content.addView(list, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(420)))
 
@@ -5167,12 +5163,7 @@ class MainActivity : Activity() {
             override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
                 val query = text?.toString().orEmpty()
                 filtered = available.filter { matchesCatalogQuery(it, query) }
-                adapter = ArrayAdapter(
-                    this@MainActivity,
-                    android.R.layout.simple_list_item_1,
-                    filtered.map { it.name + "  ·  " + it.muscle },
-                )
-                list.adapter = adapter
+                list.adapter = catalogPickerAdapter(filtered)
             }
             override fun afterTextChanged(text: Editable?) = Unit
         })
@@ -5181,6 +5172,42 @@ class MainActivity : Activity() {
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(muted)
         }
         dialog.show()
+    }
+
+    private fun exerciseThumbnail(exercise: CatalogExercise?): Mo2ExerciseThumbnailView {
+        val animate = !prefs.getBoolean("accessibility_reduce_motion", false)
+        return Mo2ExerciseThumbnailView(this, muted, surface3, animate).also { thumbnail ->
+            exercise?.let { thumbnail.bind(it.links) }
+        }
+    }
+
+    private fun exerciseThumbnailParams() =
+        LinearLayout.LayoutParams(dp(Mo2ExerciseThumbnailView.WidthDp), dp(Mo2ExerciseThumbnailView.HeightDp))
+
+    private fun catalogPickerAdapter(exercises: List<CatalogExercise>): ArrayAdapter<CatalogExercise> {
+        return object : ArrayAdapter<CatalogExercise>(this, 0, exercises) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val row = convertView as? LinearLayout ?: LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(Mo2Spacing.Xs), 0, dp(Mo2Spacing.Xs))
+                    addView(exerciseThumbnail(null), exerciseThumbnailParams())
+                    addView(LinearLayout(this@MainActivity).apply {
+                        orientation = LinearLayout.VERTICAL
+                        addView(label("", white, 16f, true))
+                        addView(label("", muted, 14f, false))
+                    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginStart = dp(Mo2Spacing.Md)
+                    })
+                }
+                val exercise = exercises[position]
+                (row.getChildAt(0) as Mo2ExerciseThumbnailView).bind(exercise.links)
+                val text = row.getChildAt(1) as LinearLayout
+                (text.getChildAt(0) as TextView).text = exercise.name
+                (text.getChildAt(1) as TextView).text = exercise.muscle
+                return row
+            }
+        }
     }
 
     private fun planExerciseFromCatalog(exercise: CatalogExercise): ExercisePlan {
@@ -5253,6 +5280,9 @@ class MainActivity : Activity() {
             row.isClickable = true
             row.isFocusable = true
             row.contentDescription = "Trocar por " + alternative.name
+            row.addView(exerciseThumbnail(alternative), exerciseThumbnailParams().apply {
+                marginEnd = dp(Mo2Spacing.Md)
+            })
             val text = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             text.addView(label(alternative.name, white, 16f, true))
             val compatibility = Mo2ExerciseAlternativeEngine.compatibilityLabel(
@@ -11413,9 +11443,7 @@ class MainActivity : Activity() {
         currentSummary.gravity = Gravity.CENTER_VERTICAL
         currentSummary.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm))
         currentSummary.background = rounded(surface2, dp(Mo2Radius.Sm), border)
-        val currentIcon = workoutIconButton(Mo2ActionIcon.Dumbbell, green, surface3, "Exercício atual")
-        currentIcon.isClickable = false
-        currentSummary.addView(currentIcon, LinearLayout.LayoutParams(dp(48), dp(48)))
+        currentSummary.addView(exerciseThumbnail(current), exerciseThumbnailParams())
         val currentText = LinearLayout(this)
         currentText.orientation = LinearLayout.VERTICAL
         currentText.setPadding(dp(Mo2Spacing.Md), 0, 0, 0)
@@ -11480,6 +11508,8 @@ class MainActivity : Activity() {
         optionsContainer.orientation = LinearLayout.VERTICAL
         content.addView(optionsContainer)
 
+        // As linhas sao refeitas a cada toque; reaproveitar a miniatura evita que a animacao pisque.
+        val thumbnails = mutableMapOf<String, Mo2ExerciseThumbnailView>()
         lateinit var renderOptions: () -> Unit
         fun updateReasonStyles() {
             reasonViews.forEach { (key, chip) ->
@@ -11524,9 +11554,25 @@ class MainActivity : Activity() {
                     renderOptions()
                 }
 
-                val optionIcon = workoutIconButton(if (selected) Mo2ActionIcon.Check else Mo2ActionIcon.Dumbbell, if (selected) onGreen else muted, if (selected) green else surface3, option.name)
-                optionIcon.isClickable = false
-                item.addView(optionIcon, LinearLayout.LayoutParams(dp(44), dp(44)))
+                val thumbnailFrame = FrameLayout(this)
+                val thumbnail = thumbnails.getOrPut(option.id) { exerciseThumbnail(option) }
+                (thumbnail.parent as? ViewGroup)?.removeView(thumbnail)
+                thumbnailFrame.addView(thumbnail, FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                ))
+                if (selected) {
+                    val check = FrameLayout(this)
+                    check.background = rounded(green, dp(Mo2Radius.Pill))
+                    check.addView(
+                        Mo2ActionIconView(this, Mo2ActionIcon.Check, onGreen),
+                        FrameLayout.LayoutParams(dp(14), dp(14), Gravity.CENTER),
+                    )
+                    thumbnailFrame.addView(check, FrameLayout.LayoutParams(dp(22), dp(22), Gravity.TOP or Gravity.START).apply {
+                        setMargins(dp(Mo2Spacing.Xs), dp(Mo2Spacing.Xs), 0, 0)
+                    })
+                }
+                item.addView(thumbnailFrame, exerciseThumbnailParams())
                 val text = LinearLayout(this)
                 text.orientation = LinearLayout.VERTICAL
                 text.setPadding(dp(Mo2Spacing.Md), 0, dp(Mo2Spacing.Sm), 0)

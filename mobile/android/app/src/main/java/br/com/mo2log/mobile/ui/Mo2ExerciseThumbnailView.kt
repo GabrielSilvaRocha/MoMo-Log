@@ -1,0 +1,121 @@
+package br.com.mo2log.mobile.ui
+
+import android.annotation.SuppressLint
+import android.annotation.TargetApi
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.os.Build
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import java.util.concurrent.Executors
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/** Miniatura da animacao incluida no app; sem animacao local, mostra o icone de halter. */
+@SuppressLint("ViewConstructor")
+class Mo2ExerciseThumbnailView(
+    context: Context,
+    fallbackColor: Int,
+    private val fallbackSurface: Int,
+    private val animate: Boolean,
+) : FrameLayout(context) {
+    private val density = resources.displayMetrics.density
+    private val image = ImageView(context)
+    private val fallback = Mo2ActionIconView(context, Mo2ActionIcon.Dumbbell, fallbackColor)
+    private var boundLink: String? = null
+
+    init {
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        clipToOutline = true
+        image.scaleType = ImageView.ScaleType.FIT_CENTER
+        addView(image, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(fallback, LayoutParams(px(22), px(22), Gravity.CENTER))
+        showFallback()
+    }
+
+    fun bind(links: List<String>) {
+        val link = links.firstOrNull { it.startsWith(BundledPrefix) }
+        if (link != null && link == boundLink) return
+        boundLink = link
+        showFallback()
+        if (link == null) return
+        val assetPath = link.removePrefix(BundledPrefix)
+        decoder.execute {
+            if (boundLink != link) return@execute
+            val drawable = try {
+                decode(assetPath)
+            } catch (_: Exception) {
+                null
+            }
+            // post() so roda com a view na janela, e aqui ela pode ainda nao estar.
+            mainHandler.post { if (drawable != null && boundLink == link) show(drawable) }
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        setRunning(true)
+    }
+
+    override fun onDetachedFromWindow() {
+        setRunning(false)
+        super.onDetachedFromWindow()
+    }
+
+    private fun show(drawable: Drawable) {
+        background = Mo2Drawables.rounded(context, Color.WHITE, CornerDp)
+        fallback.visibility = GONE
+        image.setImageDrawable(drawable)
+        setRunning(isAttachedToWindow)
+    }
+
+    private fun showFallback() {
+        setRunning(false)
+        image.setImageDrawable(null)
+        fallback.visibility = VISIBLE
+        background = Mo2Drawables.rounded(context, fallbackSurface, CornerDp)
+    }
+
+    private fun setRunning(running: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        val animated = image.drawable as? AnimatedImageDrawable ?: return
+        if (running && animate) animated.start() else animated.stop()
+    }
+
+    private fun decode(assetPath: String): Drawable? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) return decodeAnimated(assetPath)
+        return context.assets.open(assetPath).use { input ->
+            BitmapFactory.decodeStream(input, null, BitmapFactory.Options().apply { inSampleSize = 2 })
+        }?.let { BitmapDrawable(resources, it) }
+    }
+
+    @TargetApi(Build.VERSION_CODES.P)
+    private fun decodeAnimated(assetPath: String): Drawable =
+        ImageDecoder.decodeDrawable(ImageDecoder.createSource(context.assets, assetPath)) { imageDecoder, info, _ ->
+            val scale = px(WidthDp).toFloat() / max(info.size.width, 1)
+            if (scale < 1f) {
+                imageDecoder.setTargetSize(
+                    max((info.size.width * scale).roundToInt(), 1),
+                    max((info.size.height * scale).roundToInt(), 1),
+                )
+            }
+        }
+
+    private fun px(value: Int): Int = (value * density).roundToInt()
+
+    companion object {
+        const val WidthDp = 88
+        const val HeightDp = 66
+        private const val CornerDp = 12
+        private const val BundledPrefix = "asset://"
+        private val decoder = Executors.newFixedThreadPool(2)
+        private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    }
+}

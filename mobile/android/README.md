@@ -399,6 +399,12 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v12.7.1
+
+- Ao trocar ou escolher um exercicio, cada linha mostra a animacao em miniatura, no painel do Treino e nas listas do Plano.
+- Com movimento reduzido ligado, a miniatura fica parada.
+- Android usa versionCode 1271 e versionName 12.7.1.
+
 ## v12.7.0
 
 - Os 324 exercicios do catalogo agora usam animacoes guardadas no app, sem internet, no estilo boneco 3D com o musculo destacado.
