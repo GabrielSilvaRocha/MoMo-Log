@@ -4,7 +4,7 @@ import android.content.Context
 import kotlin.math.roundToInt
 
 object Mo2Colors {
-    var palette: Mo2Palette = Mo2Palettes.LegacyDark
+    var palette: Mo2Palette = Mo2Palettes.Dark
 
     val Background: Int get() = palette.background
     val Surface: Int get() = palette.surface

@@ -1124,6 +1124,7 @@ class MainActivity : Activity() {
 
     private fun screenTitle(text: String): TextView = label(text, white, 36f, true).apply {
         includeFontPadding = false
+        setPadding(0, 0, 0, dp(Mo2Spacing.Xs)) // evita cortar a cedilha
         letterSpacing = -0.02f
         maxLines = 2
         setLineSpacing(0f, 1f)
@@ -1404,6 +1405,7 @@ class MainActivity : Activity() {
 
         val hero = LinearLayout(this)
         hero.gravity = Gravity.BOTTOM
+        hero.isBaselineAligned = false
         val counting = days != null && days > 0L
         hero.addView(label(
             when {
@@ -2289,7 +2291,9 @@ class MainActivity : Activity() {
             muted,
             14f,
             false,
-        ))
+        ), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = dp(Mo2Spacing.Sm)
+        })
         box.addView(row)
         box.addView(Mo2WaveProgressView(this, planPercent, green, Mo2Colors.PrimarySoft), matchWrap(top = Mo2Spacing.Xs))
         return box
@@ -2567,7 +2571,7 @@ class MainActivity : Activity() {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.HORIZONTAL
         box.gravity = Gravity.CENTER_VERTICAL
-        box.setPadding(dp(18), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm))
+        box.setPadding(dp(if (isTightLayout()) 14 else 18), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm))
         box.background = rounded(Mo2Colors.PrimarySoft, dp(Mo2Radius.Lg))
 
         val timerBox = LinearLayout(this)
@@ -2578,6 +2582,7 @@ class MainActivity : Activity() {
         timer.typeface = Mo2Fonts.Medium
         timer.fontFeatureSettings = "tnum"
         timer.maxLines = 1
+        fitText(timer, singleLine = true)
         restTimerText = timer
         timerBox.addView(timer)
         timerBox.contentDescription = restTimerSubtitle()
@@ -2592,7 +2597,7 @@ class MainActivity : Activity() {
             button.isEnabled = enabled
             button.alpha = if (enabled) 1f else 0.5f
             if (enabled) button.setOnClickListener { adjustRestTime(seconds) }
-            box.addView(button, LinearLayout.LayoutParams(dp(52), dp(56)))
+            box.addView(button, LinearLayout.LayoutParams(dp(if (isTightLayout()) 48 else 52), dp(56)))
         }
         step("−30", -30, "Reduzir descanso em 30 segundos", active)
         step("+30", 30, "Adicionar 30 segundos ao descanso", true)
@@ -2605,7 +2610,7 @@ class MainActivity : Activity() {
         toggle.setOnClickListener {
             if (active) clearRestTimer() else startRestTimerForCurrentExercise()
         }
-        box.addView(toggle, LinearLayout.LayoutParams(dp(64), dp(56)).apply { marginStart = dp(Mo2Spacing.Xs) })
+        box.addView(toggle, LinearLayout.LayoutParams(dp(if (isTightLayout()) 56 else 64), dp(56)).apply { marginStart = dp(Mo2Spacing.Xs) })
         if (active) restTimerHandler.post(restTimerRunnable)
         else notifyRestTimerFinishedIfNeeded()
         return box
@@ -4005,8 +4010,8 @@ class MainActivity : Activity() {
         column.gravity = Gravity.CENTER
         column.setPadding(dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Md))
         column.background = rounded(surface2, dp(Mo2Radius.Sm), border)
-        column.addView(label(value, white, 19f, true).apply { gravity = Gravity.CENTER })
-        column.addView(label(title, muted, 13f, false).apply { gravity = Gravity.CENTER })
+        column.addView(fitText(label(value, white, 19f, true), singleLine = true).apply { gravity = Gravity.CENTER })
+        column.addView(fitText(label(title, muted, 13f, false), singleLine = true).apply { gravity = Gravity.CENTER })
         return column
     }
 
@@ -7388,7 +7393,7 @@ class MainActivity : Activity() {
             val percent = ((entry.value / maximum) * 100.0).roundToInt()
             box.addView(dashboardProgressLine(entry.key, formatThousands(entry.value.roundToInt()) + " kg", percent, green))
         }
-        box.addView(label(Mo2ProgressEngine.volumeBalance(volumes), muted, 14f, false))
+        box.addView(label(Mo2ProgressEngine.volumeBalance(volumes), muted, 14f, false).apply { setPadding(0, dp(Mo2Spacing.Md), 0, 0) })
         return box
     }
 
@@ -9054,6 +9059,7 @@ class MainActivity : Activity() {
         box.orientation = LinearLayout.VERTICAL
         box.addView(progressLine("Séries na semana", stats.optInt("week_sets"), weeklyTarget.textValue().toIntOrNull() ?: 60))
         box.addView(progressLine("Volume na semana (kg)", stats.optInt("week_volume"), volumeTarget.textValue().toIntOrNull() ?: 12000))
+        box.addView(View(this), LinearLayout.LayoutParams(1, dp(Mo2Spacing.Md)))
         box.addView(weeklyTarget)
         box.addView(volumeTarget)
         box.addView(weight)
@@ -9863,6 +9869,11 @@ class MainActivity : Activity() {
             row.addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(52), 1f).apply {
                 marginStart = if (index == 0) 0 else dp(3)
             })
+        }
+        // Se nao couber tudo, a opcao selecionada fica visivel.
+        row.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val chosen = row.getChildAt(selected) ?: return@addOnLayoutChangeListener
+            if (chosen.right > scroll.width) scroll.post { scroll.scrollTo(chosen.right - scroll.width, 0) }
         }
         scroll.addView(row, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         scroll.layoutParams = matchWrap(bottom = Mo2Spacing.Sm)
@@ -14257,8 +14268,8 @@ class MainActivity : Activity() {
         box.orientation = LinearLayout.VERTICAL
         box.setPadding(dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm))
         box.background = rounded(surface2, dp(Mo2Radius.Md), border)
-        box.addView(label(title, muted, 13f, false))
-        box.addView(label(value, white, 16f, true))
+        box.addView(fitText(label(title, muted, 13f, false), singleLine = true))
+        box.addView(fitText(label(value, white, 16f, true), singleLine = true))
         return box
     }
 
@@ -14361,7 +14372,32 @@ class MainActivity : Activity() {
     }
 
     private fun label(text: String, color: Int, size: Float, bold: Boolean): TextView {
-        return Mo2Components.label(this, text, color, accessibleTextSize(size), bold)
+        val view = Mo2Components.label(this, text, color, accessibleTextSize(size), bold)
+        return if (isTightLayout()) fitText(view) else view
+    }
+
+    /** Tela estreita ou texto ampliado: o espaco e curto e o texto precisa se ajustar. */
+    private fun isTightLayout(): Boolean =
+        resources.configuration.screenWidthDp < 360 ||
+            resources.configuration.fontScale > 1.1f ||
+            prefs.getBoolean("accessibility_large_text", false)
+
+    /** Reduz a fonte so o necessario para nao partir uma palavra ao meio ou, em uma linha, nao cortar o texto. */
+    private fun <T : TextView> fitText(view: T, singleLine: Boolean = false): T {
+        view.addOnLayoutChangeListener { changed, left, _, right, _, _, _, _, _ ->
+            val field = changed as TextView
+            val available = right - left - field.compoundPaddingLeft - field.compoundPaddingRight
+            val text = field.text.toString()
+            if (available <= 0 || text.isBlank()) return@addOnLayoutChangeListener
+            val pieces = if (singleLine) listOf(text) else text.split(' ', '\n')
+            val widest = pieces.maxOf { piece -> field.paint.measureText(piece) }
+            val minimum = resources.displayMetrics.scaledDensity * 11f
+            if (widest > available && field.textSize > minimum) {
+                val size = (field.textSize * available / widest * 0.98f).coerceAtLeast(minimum)
+                field.post { field.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size) }
+            }
+        }
+        return view
     }
 
     private fun accessibleTextSize(size: Float): Float {
@@ -14381,7 +14417,8 @@ class MainActivity : Activity() {
     }
 
     private fun actionButton(text: String, color: Int, textColor: Int): Button {
-        return Mo2Components.actionButton(this, text, color, textColor)
+        val button = Mo2Components.actionButton(this, text, color, textColor)
+        return if (isTightLayout()) fitText(button, singleLine = true) else button
     }
 
     private fun buttonParams(button: Button): View {

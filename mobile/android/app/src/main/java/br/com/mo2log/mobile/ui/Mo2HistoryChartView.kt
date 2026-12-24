@@ -57,7 +57,7 @@ class Mo2HistoryChartView(
         val radius = context.mo2Dp(8).toFloat()
         val maximum = values.maxOrNull()?.takeIf { it > 0.0 } ?: 1.0
         // Em telas estreitas os rótulos alternam para não se sobrepor.
-        val step = if (labels.any { labelPaint.measureText(it) > barWidth + gap - 2f }) 2 else 1
+        val step = if (labels.any { labelPaint.measureText(it) > barWidth + gap - context.mo2Dp(4) }) 2 else 1
         values.forEachIndexed { index, value ->
             val left = index * (barWidth + gap)
             val empty = value <= 0.0
