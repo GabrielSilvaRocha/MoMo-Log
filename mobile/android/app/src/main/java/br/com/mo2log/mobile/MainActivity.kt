@@ -93,6 +93,7 @@ import br.com.mo2log.mobile.ui.Mo2NavIcon
 import br.com.mo2log.mobile.ui.Mo2NavIconView
 import br.com.mo2log.mobile.ui.Mo2Radius
 import br.com.mo2log.mobile.ui.Mo2Spacing
+import br.com.mo2log.mobile.ui.Mo2SwipeToDeleteLayout
 import br.com.mo2log.mobile.ui.Mo2Theme
 import br.com.mo2log.mobile.ui.Mo2ThemeMode
 import br.com.mo2log.mobile.ui.Mo2WeeklyDashboardData
@@ -10195,7 +10196,6 @@ class MainActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(dp(Mo2Spacing.Xs), dp(10), dp(10), dp(10))
-        row.layoutParams = matchWrap().apply { topMargin = if (index == 0) 0 else dp(3) }
         row.background = plannedSetRowBackground(index, count, done)
 
         val number = label((index + 1).toString(), if (done) Mo2Colors.OnPrimarySoft else muted, 16f, true)
@@ -10253,32 +10253,15 @@ class MainActivity : Activity() {
             reps.addTextChangedListener(watcher)
         }
 
-        var startX = 0f
-        row.setOnTouchListener { view, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    startX = event.rawX
-                    false
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val delta = event.rawX - startX
-                    if (delta < -dp(24)) view.background = Mo2Drawables.segment(this, Mo2Colors.ErrorSoft, index == 0, index == count - 1)
-                    false
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    val delta = event.rawX - startX
-                    if (delta < -dp(96)) {
-                        deletePlannedSet(index)
-                        true
-                    } else {
-                        view.background = plannedSetRowBackground(index, count, done)
-                        false
-                    }
-                }
-                else -> false
-            }
-        }
-        return row
+        return Mo2SwipeToDeleteLayout(
+            this,
+            row,
+            first = index == 0,
+            last = index == count - 1,
+            canDelete = count > 1,
+            onBlocked = { Toast.makeText(this, "Mantenha pelo menos uma série.", Toast.LENGTH_SHORT).show() },
+            onDelete = { deletePlannedSet(index) },
+        ).apply { layoutParams = matchWrap().apply { topMargin = if (index == 0) 0 else dp(3) } }
     }
 
     /** Campo de serie: numero grande e unidade sempre visivel. */

@@ -399,6 +399,12 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v12.6.1
+
+- No Treino, arrastar uma serie para a esquerda agora remove a serie. O fundo fica vermelho e a lixeira aparece a direita; soltar antes da metade do caminho cancela, e o aviso com Desfazer continua.
+- O gesto antigo nao funcionava porque os campos de kg, reps e o botao de concluir retinham o toque. O menu no numero da serie continua disponivel.
+- Android usa versionCode 1262 e versionName 12.6.1.
+
 ## v12.6.0
 
 - Visual novo em todas as telas, inspirado no Material You, com temas claro, escuro e seguir o sistema em Perfil e dados.
