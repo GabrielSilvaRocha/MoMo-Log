@@ -38,3 +38,6 @@ A linguagem deve ser direta, orientada à ação e ao treino híbrido.
 - Contraste mínimo de 4,5:1 em texto normal e 3:1 em texto grande e ícones, nos dois temas.
 - Área de toque mínima de 48dp e texto a partir de 13sp.
 - Uma ação principal por tela; exclusões pedem confirmação ou oferecem desfazer.
+- Formulários e detalhes abrem em `Mo2Sheet` (`ui/Mo2Sheet.kt`): ícone tonal, título curto, uma ação principal no rodapé.
+- Números usam `Mo2StepperField`, datas usam o calendário do painel e esforço usa `Mo2EffortPicker`. Texto livre só quando não há outra forma.
+- Cada tela abre com um cartão tonal de destaque; explicações ficam em uma frase, e o restante atrás de um toque.

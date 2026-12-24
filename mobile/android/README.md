@@ -399,6 +399,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v12.9.0
+
+- 47 telas e paineis reformulados no estilo Material You, com menos texto, a partir da revisao feita letra por letra.
+- Formularios agora abrem em um painel de baixo padrao, com calendario proprio, botoes de mais e menos e ritmo calculado na hora.
+- Corrida, Plano, Metas, Historico, Evolucao, Coach e Exercicios ganharam cartoes de destaque, numeros em blocos e graficos menores.
+- Registros, regras de treino e formato do backup nao mudam.
+- Android usa versionCode 1290 e versionName 12.9.0.
+
 ## v12.8.0
 
 - Icone novo do app: raias de uma pista de corrida formam a letra m, com recorte adaptavel e versao de uma cor para os icones tematicos do Android.

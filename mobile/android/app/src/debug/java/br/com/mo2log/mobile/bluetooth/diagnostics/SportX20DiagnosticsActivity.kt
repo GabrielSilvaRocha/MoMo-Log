@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
@@ -19,19 +20,26 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import br.com.mo2log.mobile.BuildConfig
+import br.com.mo2log.mobile.bluetooth.BluetoothConnectionStatus
 import br.com.mo2log.mobile.bluetooth.BluetoothPermissionController
+import br.com.mo2log.mobile.ui.Mo2ActionIcon
+import br.com.mo2log.mobile.ui.Mo2ActionIconView
 import br.com.mo2log.mobile.ui.Mo2Colors
 import br.com.mo2log.mobile.ui.Mo2Components
+import br.com.mo2log.mobile.ui.Mo2Drawables
+import br.com.mo2log.mobile.ui.Mo2Radius
 import br.com.mo2log.mobile.ui.Mo2Spacing
+import br.com.mo2log.mobile.ui.Mo2Theme
 import br.com.mo2log.mobile.ui.mo2Dp
 
 @SuppressLint("SetTextI18n")
 class SportX20DiagnosticsActivity : Activity() {
     private lateinit var controller: SportX20DiagnosticsController
     private lateinit var statusText: TextView
-    private lateinit var environmentText: TextView
-    private lateinit var deviceText: TextView
-    private lateinit var repositoryText: TextView
+    private lateinit var statusTitle: TextView
+    private lateinit var environmentRows: LinearLayout
+    private lateinit var deviceRows: LinearLayout
+    private lateinit var batteryRows: LinearLayout
     private lateinit var gattText: TextView
     private lateinit var eventsText: TextView
     private lateinit var updateButton: Button
@@ -78,9 +86,9 @@ class SportX20DiagnosticsActivity : Activity() {
         if (requestCode != BluetoothPermissionController.REQUEST_CODE) return
         val granted = controller.hasConnectPermission()
         statusText.text = if (granted) {
-            "Permissao concedida. Preparando leitura..."
+            "Permissão concedida. Preparando a leitura."
         } else {
-            "Permissao recusada. O diagnostico permanece somente informativo."
+            "Permissão recusada. A leitura fica desligada."
         }
         if (granted && pendingPermissionRefresh) {
             pendingPermissionRefresh = false
@@ -90,16 +98,14 @@ class SportX20DiagnosticsActivity : Activity() {
     }
 
     private fun setupContentView() {
-        window.statusBarColor = Mo2Colors.Background
-        window.navigationBarColor = Mo2Colors.Background
-
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(Mo2Colors.Background)
         scroll.isFillViewport = true
+        scroll.isVerticalScrollBarEnabled = false
 
         val content = LinearLayout(this)
         content.orientation = LinearLayout.VERTICAL
-        content.setPadding(dp(Mo2Spacing.Xxl), dp(Mo2Spacing.Xxl), dp(Mo2Spacing.Xxl), dp(Mo2Spacing.Xxl))
+        content.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg))
         scroll.addView(
             content,
             FrameLayout.LayoutParams(
@@ -108,117 +114,100 @@ class SportX20DiagnosticsActivity : Activity() {
             ),
         )
 
-        val backButton = Mo2Components.actionButton(
-            this,
-            "Voltar",
-            Mo2Colors.SurfaceAlt,
-            Mo2Colors.TextPrimary,
+        val header = LinearLayout(this)
+        header.gravity = Gravity.CENTER_VERTICAL
+        header.addView(iconButton(Mo2ActionIcon.Back, "Voltar", Mo2Colors.Surface, Mo2Colors.TextPrimary) { finish() }, square(48))
+        header.addView(
+            Mo2Components.label(this, "Diagnóstico Soundcore", Mo2Colors.TextPrimary, 22f, true),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(Mo2Spacing.Md) },
         )
-        backButton.setOnClickListener { finish() }
-        content.addView(backButton, fullWidthParams())
+        content.addView(header)
 
-        content.addView(Mo2Components.kicker(this, "FERRAMENTA DEBUG"))
-        content.addView(
-            Mo2Components.label(
-                this,
-                "Diagnostico Soundcore",
-                Mo2Colors.TextPrimary,
-                28f,
-                true,
-            ),
+        val hero = LinearLayout(this)
+        hero.orientation = LinearLayout.VERTICAL
+        hero.background = Mo2Drawables.rounded(this, Mo2Colors.PrimarySoft, 32)
+        hero.setPadding(dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl))
+        val status = LinearLayout(this)
+        status.gravity = Gravity.CENTER_VERTICAL
+        val circle = FrameLayout(this)
+        circle.background = Mo2Drawables.rounded(this, Mo2Colors.Surface, Mo2Radius.Pill)
+        circle.addView(
+            Mo2ActionIconView(this, Mo2ActionIcon.Voice, Mo2Colors.OnPrimarySoft),
+            FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER),
         )
-        content.addView(
-            Mo2Components.label(
-                this,
-                "Coleta local e somente leitura. UUID desconhecido nunca vira bateria automaticamente.",
-                Mo2Colors.TextSecondary,
-                14f,
-                false,
-            ),
-        )
-
-        statusText = Mo2Components.label(
-            this,
-            "Pronto para coletar evidencias.",
-            Mo2Colors.TextSecondary,
-            14f,
-            false,
-        )
-        val statusCard = Mo2Components.card(this, Mo2Colors.SurfaceElevated)
-        statusCard.orientation = LinearLayout.VERTICAL
-        statusCard.addView(statusText)
         loadingIndicator = ProgressBar(this)
         loadingIndicator.isIndeterminate = true
+        loadingIndicator.indeterminateTintList = ColorStateList.valueOf(Mo2Colors.Primary)
         loadingIndicator.visibility = View.GONE
-        val loadingParams = LinearLayout.LayoutParams(dp(28), dp(28))
-        loadingParams.gravity = Gravity.CENTER_HORIZONTAL
-        loadingParams.setMargins(0, dp(Mo2Spacing.Md), 0, 0)
-        statusCard.addView(loadingIndicator, loadingParams)
-        content.addView(statusCard)
+        circle.addView(loadingIndicator, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        status.addView(circle, square(56))
+        val texts = LinearLayout(this)
+        texts.orientation = LinearLayout.VERTICAL
+        statusTitle = Mo2Components.label(this, "Sport X20", Mo2Colors.OnPrimarySoft, 22f, true)
+        statusText = Mo2Components.label(this, "Pronto para ler. Só consulta, não altera o fone.", Mo2Colors.OnPrimarySoft, 14f, false)
+        texts.addView(statusTitle)
+        texts.addView(statusText)
+        status.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(Mo2Spacing.Lg) })
+        hero.addView(status)
 
+        val actions = LinearLayout(this)
+        actions.gravity = Gravity.CENTER_VERTICAL
         updateButton = Mo2Components.actionButton(this, "Atualizar leitura")
         updateButton.setOnClickListener { requestDiagnosticRefresh() }
-        content.addView(updateButton, fullWidthParams())
-
-        val secondaryActions = LinearLayout(this)
-        secondaryActions.orientation = LinearLayout.HORIZONTAL
-        val clearButton = Mo2Components.actionButton(
-            this,
-            "Limpar diagnostico",
-            Mo2Colors.SurfaceAlt,
-            Mo2Colors.TextPrimary,
+        actions.addView(updateButton, LinearLayout.LayoutParams(0, dp(56), 1f))
+        actions.addView(
+            iconButton(Mo2ActionIcon.Register, "Copiar diagnóstico", Mo2Colors.Surface, Mo2Colors.OnPrimarySoft) { copyDiagnostic() },
+            square(56).apply { marginStart = dp(Mo2Spacing.Sm) },
         )
-        clearButton.setOnClickListener {
-            controller.clearTemporaryEvents()
-            statusText.text = "Eventos temporarios removidos. Cache e configuracoes preservados."
-        }
-        secondaryActions.addView(clearButton, weightedButtonParams(endMargin = dp(4)))
-        val copyButton = Mo2Components.actionButton(
-            this,
-            "Copiar diagnostico",
-            Mo2Colors.SurfaceAlt,
-            Mo2Colors.TextPrimary,
+        actions.addView(
+            iconButton(Mo2ActionIcon.Trash, "Limpar diagnóstico", Mo2Colors.Surface, Mo2Colors.OnPrimarySoft) {
+                controller.clearTemporaryEvents()
+                statusText.text = "Eventos removidos."
+            },
+            square(56).apply { marginStart = dp(6) },
         )
-        copyButton.setOnClickListener { copyDiagnostic() }
-        secondaryActions.addView(copyButton, weightedButtonParams(startMargin = dp(4)))
-        content.addView(secondaryActions, fullWidthParams())
+        hero.addView(actions, wide(Mo2Spacing.Xl))
+        content.addView(hero, wide(Mo2Spacing.Lg))
 
-        environmentText = addDiagnosticSection(content, "Ambiente")
-        deviceText = addDiagnosticSection(content, "Dispositivo")
-        repositoryText = addDiagnosticSection(content, "Estado do repository")
-        gattText = addDiagnosticSection(content, "Servicos, caracteristicas e leituras GATT")
-        eventsText = addDiagnosticSection(content, "Eventos")
+        batteryRows = addRowSection(content, "Bateria")
+        deviceRows = addRowSection(content, "Fone")
+        environmentRows = addRowSection(content, "Celular")
+        content.addView(Mo2Components.sectionHeader(this, "Dados técnicos"))
+        gattText = addTechnicalSection(content, "Serviços e leituras", first = true, last = false)
+        eventsText = addTechnicalSection(content, "Eventos", first = false, last = true)
 
         applySystemInsets(scroll, content)
         setContentView(scroll)
+        // O tema pinta as barras do sistema e precisa da janela ja montada.
+        Mo2Theme.apply(this)
     }
 
     private fun requestDiagnosticRefresh() {
         when (controller.refreshAndInspect()) {
             DiagnosticRefreshRequest.STARTED -> {
-                statusText.text = "Inspecao GATT em andamento..."
+                statusText.text = "Lendo o fone."
             }
             DiagnosticRefreshRequest.PERMISSION_REQUIRED -> {
                 val permissions = controller.requiredPermissions()
                 if (permissions.isNotEmpty()) {
                     pendingPermissionRefresh = true
-                    statusText.text = "Conceda Dispositivos proximos para continuar."
+                    statusText.text = "Permita Dispositivos próximos para continuar."
                     requestPermissions(permissions, BluetoothPermissionController.REQUEST_CODE)
                 } else {
-                    statusText.text = "Permissao Bluetooth indisponivel."
+                    statusText.text = "Permissão de Bluetooth indisponível."
                 }
             }
             DiagnosticRefreshRequest.BLUETOOTH_UNAVAILABLE -> {
-                statusText.text = "Este aparelho nao possui Bluetooth disponivel."
+                statusText.text = "Este celular não tem Bluetooth disponível."
             }
             DiagnosticRefreshRequest.BLUETOOTH_DISABLED -> {
                 statusText.text = "Ligue o Bluetooth e tente novamente."
             }
             DiagnosticRefreshRequest.DEVICE_NOT_FOUND -> {
-                statusText.text = "Sport X20 pareado nao encontrado."
+                statusText.text = "Nenhum Sport X20 pareado."
             }
             DiagnosticRefreshRequest.MULTIPLE_CANDIDATES -> {
-                statusText.text = "Mais de um Sport X20 encontrado. Nenhum foi escolhido arbitrariamente."
+                statusText.text = "Há mais de um Sport X20 pareado. Deixe só um."
             }
         }
     }
@@ -228,52 +217,58 @@ class SportX20DiagnosticsActivity : Activity() {
         val device = state.device
         val repository = state.repositoryState
         updateButton.isEnabled = !state.isLoading
-        updateButton.text = if (state.isLoading) "Lendo..." else "Atualizar leitura"
+        updateButton.text = if (state.isLoading) "Lendo" else "Atualizar leitura"
         loadingIndicator.visibility = if (state.isLoading) View.VISIBLE else View.GONE
         if (!state.isLoading && state.lastError != null) {
             statusText.text = "Leitura encerrada: ${state.lastError}"
         } else if (!state.isLoading && state.readings.isNotEmpty()) {
-            statusText.text = "Leitura concluida. Revise e copie as evidencias."
+            statusText.text = "Leitura concluída."
         }
 
-        environmentText.text = buildString {
-            appendLine("Mo2 Log: ${diagnosticValue(environment.appVersion)}")
-            appendLine("Android: ${diagnosticValue(environment.androidVersion)} | API ${environment.androidApi}")
-            appendLine("Celular: ${diagnosticValue(environment.manufacturer)} ${diagnosticValue(environment.phoneModel)}")
-            appendLine("Bluetooth disponivel: ${diagnosticValue(environment.bluetoothAvailable)}")
-            appendLine("Bluetooth ligado: ${diagnosticValue(environment.bluetoothEnabled)}")
-            appendLine("BLUETOOTH_CONNECT: ${diagnosticValue(environment.connectPermissionGranted)}")
-            append("Inicio: ${formatDiagnosticTimestamp(environment.startedAt)}")
+        statusTitle.text = when (repository.connectionStatus) {
+            BluetoothConnectionStatus.CONNECTED -> "Fone conectado"
+            BluetoothConnectionStatus.CONNECTING -> "Conectando"
+            BluetoothConnectionStatus.PAIRED_DISCONNECTED -> "Fone desconectado"
+            BluetoothConnectionStatus.BLUETOOTH_DISABLED -> "Bluetooth desligado"
+            BluetoothConnectionStatus.PERMISSION_REQUIRED -> "Falta permissão"
+            BluetoothConnectionStatus.DEVICE_NOT_PAIRED -> "Fone não pareado"
+            else -> "Sport X20"
         }
-        deviceText.text = buildString {
-            appendLine("Nome: ${diagnosticValue(device.name)}")
-            appendLine("Alias: ${diagnosticValue(device.alias)}")
-            appendLine("Endereco: ${diagnosticValue(device.maskedAddress)}")
-            appendLine("Tipo: ${diagnosticValue(device.deviceType)}")
-            appendLine("Classe: ${diagnosticValue(device.bluetoothClass)}")
-            appendLine("Pareamento: ${diagnosticValue(device.bondState)}")
-            appendLine("Transporte: ${diagnosticValue(device.transport)}")
-            appendLine("A2DP: ${diagnosticValue(device.a2dpState)}")
-            appendLine("Headset: ${diagnosticValue(device.headsetState)}")
-            appendLine("ACL: ${diagnosticValue(device.aclState)}")
-            appendLine("Candidatos: ${device.candidateCount}")
-            appendLine("Selecao: ${device.selectionOrigin}")
-            device.candidates.forEach { candidate ->
-                appendLine("- ${diagnosticValue(candidate.name)} | ${candidate.maskedAddress}")
-            }
-        }.trimEnd()
-        repositoryText.text = buildString {
-            appendLine("connectionStatus: ${repository.connectionStatus}")
-            appendLine("leftBatteryPercent: ${diagnosticValue(repository.leftBatteryPercent)}")
-            appendLine("rightBatteryPercent: ${diagnosticValue(repository.rightBatteryPercent)}")
-            appendLine("combinedBatteryPercent: ${diagnosticValue(repository.combinedBatteryPercent)}")
-            appendLine("caseBatteryPercent: ${diagnosticValue(repository.caseBatteryPercent)}")
-            appendLine("caseBatteryRange: ${diagnosticValue(repository.caseBatteryRange)}")
-            appendLine("lastUpdatedAt: ${formatDiagnosticTimestamp(repository.lastUpdatedAt)}")
-            appendLine("dataSource: ${repository.dataSource}")
-            appendLine("isStale: ${repository.isStale}")
-            append("erro: ${diagnosticValue(repository.errorMessage)}")
-        }
+        fun percent(value: Int?): String = value?.let { "$it%" } ?: "–"
+        fillRows(batteryRows, listOfNotNull(
+            "Esquerdo" to percent(repository.leftBatteryPercent),
+            "Direito" to percent(repository.rightBatteryPercent),
+            repository.combinedBatteryPercent?.let { "Fones" to percent(it) },
+            "Estojo" to (repository.caseBatteryPercent?.let { "$it%" } ?: repository.caseBatteryRange?.toString() ?: "–"),
+            "Última leitura" to formatDiagnosticTimestamp(repository.lastUpdatedAt) + if (repository.isStale && repository.lastUpdatedAt != null) " (antiga)" else "",
+            "Origem" to repository.dataSource.toString(),
+            repository.errorMessage?.takeIf { it.isNotBlank() }?.let { "Erro" to it },
+        ))
+        fillRows(deviceRows, listOf(
+            "Nome" to diagnosticValue(device.alias ?: device.name),
+            "Endereço" to diagnosticValue(device.maskedAddress),
+            "Pareamento" to diagnosticValue(device.bondState),
+            "Áudio (A2DP)" to diagnosticValue(device.a2dpState),
+            "Chamadas" to diagnosticValue(device.headsetState),
+            "Conexão (ACL)" to diagnosticValue(device.aclState),
+            "Tipo" to diagnosticValue(device.deviceType),
+            "Classe" to diagnosticValue(device.bluetoothClass),
+            "Transporte" to diagnosticValue(device.transport),
+            "Encontrados" to "${device.candidateCount} (${device.selectionOrigin})",
+        ) + device.candidates.map { "Opção" to "${diagnosticValue(it.name)} ${it.maskedAddress}" })
+        fillRows(environmentRows, listOf(
+            "Aparelho" to "${diagnosticValue(environment.manufacturer)} ${diagnosticValue(environment.phoneModel)}",
+            "Android" to "${diagnosticValue(environment.androidVersion)}, API ${environment.androidApi}",
+            "Mo² Log" to diagnosticValue(environment.appVersion),
+            "Bluetooth" to when {
+                !environment.bluetoothAvailable -> "Não tem"
+                environment.bluetoothEnabled == true -> "Ligado"
+                environment.bluetoothEnabled == false -> "Desligado"
+                else -> DIAGNOSTIC_UNAVAILABLE
+            },
+            "Permissão" to if (environment.connectPermissionGranted) "Concedida" else "Pendente",
+            "Início" to formatDiagnosticTimestamp(environment.startedAt),
+        ))
         gattText.text = buildString {
             if (state.services.isEmpty()) appendLine(DIAGNOSTIC_UNAVAILABLE)
             state.services.forEach { service ->
@@ -304,29 +299,92 @@ class SportX20DiagnosticsActivity : Activity() {
         }
     }
 
-    private fun addDiagnosticSection(parent: LinearLayout, title: String): TextView {
+    private fun addRowSection(parent: LinearLayout, title: String): LinearLayout {
         parent.addView(Mo2Components.sectionHeader(this, title))
-        val card = Mo2Components.card(this, Mo2Colors.SurfaceAlt)
-        card.orientation = LinearLayout.VERTICAL
-        val text = Mo2Components.label(
-            this,
-            DIAGNOSTIC_UNAVAILABLE,
-            Mo2Colors.TextPrimary,
-            12f,
-            false,
+        val group = LinearLayout(this)
+        group.orientation = LinearLayout.VERTICAL
+        parent.addView(group, wide(0))
+        return group
+    }
+
+    /** Sem leitura, a secao vira uma linha so em vez de repetir "Indisponivel". */
+    private fun fillRows(group: LinearLayout, all: List<Pair<String, String>>) {
+        group.removeAllViews()
+        val known = all.filter { (_, value) -> value != DIAGNOSTIC_UNAVAILABLE && value != "–" && !value.startsWith("NONE") && value != "0 (NONE)" }
+        val rows = known.ifEmpty { listOf("Sem leitura ainda" to "") }
+        rows.forEachIndexed { index, (name, value) ->
+            val row = LinearLayout(this)
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.minimumHeight = dp(56)
+            row.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Sm))
+            row.background = Mo2Drawables.segment(this, Mo2Colors.Surface, index == 0, index == rows.lastIndex)
+            row.addView(Mo2Components.label(this, name, Mo2Colors.TextSecondary, 16f, false))
+            row.addView(
+                Mo2Components.label(this, value, Mo2Colors.TextPrimary, 16f, true).apply { gravity = Gravity.END },
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(Mo2Spacing.Md) },
+            )
+            group.addView(row, wide(0).apply { topMargin = if (index == 0) 0 else dp(3) })
+        }
+    }
+
+    /** Dados brutos ficam fechados ate a pessoa abrir. */
+    private fun addTechnicalSection(parent: LinearLayout, title: String, first: Boolean, last: Boolean): TextView {
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.background = Mo2Drawables.segment(this, Mo2Colors.Surface, first, last)
+        val head = LinearLayout(this)
+        head.gravity = Gravity.CENTER_VERTICAL
+        head.minimumHeight = dp(60)
+        head.setPadding(dp(Mo2Spacing.Lg), 0, dp(Mo2Spacing.Lg), 0)
+        head.addView(
+            Mo2Components.label(this, title, Mo2Colors.TextPrimary, 16f, true),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
         )
+        val chevron = Mo2Components.chevron(this)
+        chevron.rotation = 90f
+        head.addView(chevron)
+        val text = Mo2Components.label(this, DIAGNOSTIC_UNAVAILABLE, Mo2Colors.TextSecondary, 13f, false)
         text.typeface = Typeface.MONOSPACE
         text.setTextIsSelectable(true)
-        card.addView(text)
-        parent.addView(card)
+        text.setPadding(dp(Mo2Spacing.Lg), 0, dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg))
+        text.visibility = View.GONE
+        head.isFocusable = true
+        head.contentDescription = "$title, tocar para abrir"
+        head.setOnClickListener {
+            val open = text.visibility != View.VISIBLE
+            text.visibility = if (open) View.VISIBLE else View.GONE
+            chevron.rotation = if (open) 270f else 90f
+            head.contentDescription = title + if (open) ", tocar para fechar" else ", tocar para abrir"
+        }
+        box.addView(head, wide(0))
+        box.addView(text, wide(0))
+        parent.addView(box, wide(0).apply { topMargin = if (first) 0 else dp(3) })
         return text
     }
+
+    private fun iconButton(icon: Mo2ActionIcon, description: String, background: Int, tint: Int, onClick: () -> Unit): View {
+        val button = FrameLayout(this)
+        button.background = Mo2Drawables.rounded(this, background, Mo2Radius.Pill)
+        button.foreground = Mo2Drawables.rippleForeground(this, Mo2Colors.Ripple, Mo2Radius.Pill)
+        button.addView(Mo2ActionIconView(this, icon, tint), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+        button.isFocusable = true
+        button.contentDescription = description
+        button.setOnClickListener { onClick() }
+        return button
+    }
+
+    private fun square(size: Int) = LinearLayout.LayoutParams(dp(size), dp(size))
+
+    private fun wide(top: Int) = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        LinearLayout.LayoutParams.WRAP_CONTENT,
+    ).apply { topMargin = dp(top) }
 
     private fun copyDiagnostic() {
         val report = controller.copyableReport()
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Diagnostico Soundcore Sport X20", report))
-        Toast.makeText(this, "Diagnostico copiado", Toast.LENGTH_SHORT).show()
+        clipboard.setPrimaryClip(ClipData.newPlainText("Diagnóstico Soundcore Sport X20", report))
+        Toast.makeText(this, "Diagnóstico copiado", Toast.LENGTH_SHORT).show()
     }
 
     @Suppress("DEPRECATION")
@@ -342,26 +400,10 @@ class SportX20DiagnosticsActivity : Activity() {
             } else {
                 insets.systemWindowInsetBottom
             }
-            content.setPadding(dp(Mo2Spacing.Xxl), dp(Mo2Spacing.Xxl) + top, dp(Mo2Spacing.Xxl), dp(Mo2Spacing.Xxl) + bottom)
+            content.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg) + top, dp(Mo2Spacing.Lg), dp(Mo2Spacing.Xxl) + bottom)
             insets
         }
         page.requestApplyInsets()
-    }
-
-    private fun fullWidthParams(): LinearLayout.LayoutParams {
-        return LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { setMargins(0, dp(Mo2Spacing.Sm), 0, dp(Mo2Spacing.Sm)) }
-    }
-
-    private fun weightedButtonParams(
-        startMargin: Int = 0,
-        endMargin: Int = 0,
-    ): LinearLayout.LayoutParams {
-        return LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-            setMargins(startMargin, dp(Mo2Spacing.Sm), endMargin, dp(Mo2Spacing.Sm))
-        }
     }
 
     private fun dp(value: Int): Int = mo2Dp(value)
