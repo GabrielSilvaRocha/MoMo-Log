@@ -2517,7 +2517,7 @@ class MainActivity : Activity() {
             showAvailableWeightsDialog(exercise)
         }
         val addParams = LinearLayout.LayoutParams(dp(48), dp(48))
-        addParams.setMargins(dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm), 0, 0)
+        addParams.setMargins(dp(Mo2Spacing.Sm), 0, 0, 0)
         customRow.addView(add, addParams)
         content.addView(customRow)
 
