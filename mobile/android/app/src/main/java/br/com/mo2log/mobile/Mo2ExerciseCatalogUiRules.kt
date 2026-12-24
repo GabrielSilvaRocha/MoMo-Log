@@ -88,6 +88,9 @@ object Mo2ExerciseCatalogUiRules {
     }
 
     fun equipmentLabel(name: String, equipment: String): String {
+        if (equipment.isNotBlank() && equipment.none { it in "/;," }) {
+            return equipment.substringBefore(" (").trim()
+        }
         val normalizedName = normalize(name)
         return when {
             normalizedName.contains("smith") -> "Smith"

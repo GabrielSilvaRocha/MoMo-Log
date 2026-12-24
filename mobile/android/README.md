@@ -8,7 +8,7 @@ Aplicativo pessoal em Kotlin e Android Views. Ele funciona no celular sem PC, se
 - Musculacao com series editaveis, descanso, midia, substituicoes e resumo.
 - Corrida guiada por etapas com countdown, velocidade, pace e avisos de voz.
 - Historico agrupado de treinos e edicao das etapas de corrida.
-- Catalogo com 324 exercicios, busca, favoritos e alternativas.
+- Catalogo com 291 exercicios, busca, favoritos e alternativas.
 - Estatisticas, metas, coach, editor de plano e backup JSON.
 
 ## Dados locais
@@ -398,6 +398,13 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v12.7.3
+
+- Auditoria do catalogo: 33 exercicios repetidos foram unidos (324 para 291), com nomes, musculos, equipamentos, niveis e instrucoes corrigidos.
+- As trocas so sugerem exercicios que trabalham o mesmo musculo, sem limite de quantidade, comecando pelos mais parecidos.
+- Plano, historico, recordes, cargas e favoritos de exercicios unidos ou renomeados seguem no exercicio que ficou.
+- Android usa versionCode 1273 e versionName 12.7.3.
 
 ## v12.7.2
 

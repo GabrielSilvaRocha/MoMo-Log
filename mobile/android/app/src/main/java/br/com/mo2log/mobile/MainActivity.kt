@@ -197,7 +197,7 @@ data class CatalogExercise(
     val primary: String,
     val secondary: String,
     val equipment: String,
-    val alternatives: String,
+    val targets: List<String>,
     val description: String,
     val technicalCare: String,
     val source: String,
@@ -206,6 +206,8 @@ data class CatalogExercise(
     val review: String,
     val links: List<String>,
     val mediaNote: String = "",
+    val aliases: List<String> = emptyList(),
+    val mergedIds: List<String> = emptyList(),
 )
 
 data class StrengthAdjustment(
@@ -489,6 +491,7 @@ class MainActivity : Activity() {
     private var plansCache: Pair<Pair<String?, List<CatalogExercise>>, List<WorkoutPlan>>? = null
     @Volatile
     private var catalogCache: List<CatalogExercise>? = null
+    private var catalogCurrentNamesCache: Map<String, String>? = null
     @Volatile
     private var catalogLoading = false
     private val catalogQueryTokensCache = ConcurrentHashMap<String, List<String>>()
@@ -625,6 +628,7 @@ class MainActivity : Activity() {
             },
         ).also { monitor -> sportX20BatteryState = monitor.currentState() }
         syncTrainingPlanVersion()
+        migrateMergedCatalogIds()
         migrateWorkoutPlanCatalogLinks()
         ensureWorkoutHomeCards()
         restorePersistedState(intent.getStringExtra("tab"))
@@ -7743,7 +7747,7 @@ class MainActivity : Activity() {
                 alternativesHost.removeAllViews()
                 if (alternatives.isEmpty()) {
                     alternativesHost.addView(label(
-                        "Nenhum alternativo configurado para este exercício.",
+                        "Nenhum outro exercício do catálogo trabalha este mesmo músculo. Toque em Editar para escolher um.",
                         muted,
                         14f,
                         false,
@@ -8549,7 +8553,7 @@ class MainActivity : Activity() {
         val validIds = available.map(CatalogExercise::id).toSet()
         val manualIds = manualAlternativeIdsFor(exercise.id)
         val selectedIds = linkedSetOf<String>()
-        val initialIds = manualIds ?: automaticAlternativesFor(exercise).take(8).map(CatalogExercise::id)
+        val initialIds = manualIds ?: automaticAlternativesFor(exercise).map(CatalogExercise::id)
         selectedIds.addAll(
             Mo2ExerciseAlternativeEngine.normalizeManualIds(
                 currentId = exercise.id,
@@ -8564,8 +8568,7 @@ class MainActivity : Activity() {
         content.addView(label("Editar alternativos", green, 13f, true))
         content.addView(label(exercise.name, white, 22f, true))
         content.addView(label(
-            "Selecione até " + Mo2ExerciseAlternativeEngine.maxManualAlternatives() +
-                " substitutos. O ranking automático prioriza região e padrão de movimento.",
+            "Selecione quantos substitutos quiser. A lista automática só traz exercícios para o mesmo músculo.",
             muted,
             13f,
             false,
@@ -8592,7 +8595,6 @@ class MainActivity : Activity() {
                 val selected = selectedIds.mapNotNull(byId::get)
                 (selected + automaticAlternativesFor(exercise))
                     .distinctBy(CatalogExercise::id)
-                    .take(24)
             } else {
                 available.filter { candidate -> matchesCatalogQuery(candidate, query) }.take(30)
             }
@@ -8630,17 +8632,6 @@ class MainActivity : Activity() {
                     false,
                 ))
                 check.setOnCheckedChangeListener { button, checked ->
-                    if (checked && candidate.id !in selectedIds &&
-                        selectedIds.size >= Mo2ExerciseAlternativeEngine.maxManualAlternatives()
-                    ) {
-                        Toast.makeText(
-                            this,
-                            "Limite de " + Mo2ExerciseAlternativeEngine.maxManualAlternatives() + " alternativos.",
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                        button.isChecked = false
-                        return@setOnCheckedChangeListener
-                    }
                     if (checked) selectedIds.add(candidate.id) else selectedIds.remove(candidate.id)
                     item.background = rounded(
                         if (checked) surface3 else surface2,
@@ -8806,7 +8797,7 @@ class MainActivity : Activity() {
                     primary = item.optString("primary"),
                     secondary = item.optString("secondary"),
                     equipment = item.optString("equipment"),
-                    alternatives = item.optString("alternatives"),
+                    targets = jsonStringList(item.optJSONArray("targets")),
                     description = item.optString("description"),
                     technicalCare = item.optString("technicalCare"),
                     source = item.optString("source"),
@@ -8815,6 +8806,8 @@ class MainActivity : Activity() {
                     review = item.optString("review"),
                     links = jsonStringList(item.optJSONArray("links")),
                     mediaNote = item.optString("mediaNote"),
+                    aliases = jsonStringList(item.optJSONArray("aliases")),
+                    mergedIds = jsonStringList(item.optJSONArray("mergedIds")),
                 )
                 applyCatalogExerciseOverride(base, overrides.optJSONObject(base.id))
             }.filter { it.name.isNotBlank() && it.muscle.isNotBlank() }
@@ -8824,6 +8817,7 @@ class MainActivity : Activity() {
     }
 
     private fun resetCatalogDerivedCaches() {
+        catalogCurrentNamesCache = null
         catalogQueryTokensCache.clear()
         catalogSearchIndexCache.clear()
         catalogNameIndexCache.clear()
@@ -8865,7 +8859,6 @@ class MainActivity : Activity() {
         }
         return automaticAlternativesFor(exercise)
             .filter { candidate -> candidate.id !in hiddenIds }
-            .take(8)
     }
 
     private fun automaticAlternativesFor(
@@ -8893,7 +8886,7 @@ class MainActivity : Activity() {
             level = level,
             primary = primary,
             equipment = equipment,
-            alternatives = alternatives,
+            targets = targets,
         )
     }
 
@@ -8912,6 +8905,7 @@ class MainActivity : Activity() {
                 exercise.secondary,
                 exercise.equipment,
                 exercise.movement,
+                exercise.aliases.joinToString(" "),
             ).joinToString(" "))
         }
         return tokens.all { haystack.contains(it) }
@@ -8962,6 +8956,7 @@ class MainActivity : Activity() {
                         candidate.secondary,
                         candidate.equipment,
                         candidate.movement,
+                        candidate.aliases.joinToString(" "),
                     ).joinToString(" "))
                 }
                 var score = 0
@@ -8981,19 +8976,20 @@ class MainActivity : Activity() {
     private fun workoutCatalogAliases(name: String): List<String> {
         val key = normalized(name)
         val manual = mapOf(
-            normalized("Supino reto ou máquina peitoral") to listOf("Supino reto na máquina", "Supino reto com barra", "Supino reto com halteres", "Chest press horizontal"),
-            normalized("Supino reto") to listOf("Supino reto com barra", "Supino reto com halteres", "Supino reto na máquina", "Chest press horizontal"),
-            normalized("Supino máquina") to listOf("Supino reto na máquina", "Chest press horizontal", "Supino reto com barra"),
+            normalized("Supino reto ou máquina peitoral") to listOf("Supino reto na máquina", "Supino reto com barra", "Supino reto com halteres"),
+            normalized("Supino reto") to listOf("Supino reto com barra", "Supino reto com halteres", "Supino reto na máquina"),
+            normalized("Máquina peitoral") to listOf("Supino reto na máquina"),
+            normalized("Supino máquina") to listOf("Supino reto na máquina", "Supino reto com barra"),
             normalized("Supino inclinado com halteres") to listOf("Supino inclinado com halteres", "Supino inclinado com barra", "Supino inclinado na máquina"),
             normalized("Desenvolvimento de ombros") to listOf("Desenvolvimento na máquina", "Desenvolvimento com halteres", "Desenvolvimento militar com barra"),
             normalized("Elevação lateral") to listOf("Elevação lateral com halteres", "Elevação lateral na máquina", "Elevação lateral na polia"),
-            normalized("Tríceps corda") to listOf("Tríceps corda na polia", "Tríceps barra V na polia", "Tríceps barra reta na polia"),
+            normalized("Tríceps corda") to listOf("Tríceps corda na polia", "Tríceps barra reta na polia"),
             normalized("Prancha") to listOf("Prancha frontal", "Prancha com toque no ombro", "Prancha lateral"),
-            normalized("Puxada frente") to listOf("Puxada frente pegada aberta", "Puxada frente pegada neutra", "Puxada articulada na máquina"),
-            normalized("Puxada ou remada") to listOf("Puxada frente pegada aberta", "Remada baixa com triângulo", "Remada sentado na máquina"),
-            normalized("Remada baixa") to listOf("Remada baixa com triângulo", "Remada baixa com barra reta", "Remada sentado na máquina"),
-            normalized("Remada unilateral") to listOf("Remada unilateral com halter", "Remada baixa unilateral", "Remada serrote"),
-            normalized("Face pull") to listOf("Face pull", "Crucifixo inverso na polia", "Remada alta para posterior de ombro"),
+            normalized("Puxada frente") to listOf("Puxada frente pegada aberta", "Puxada alta com triângulo", "Puxada articulada na máquina"),
+            normalized("Puxada ou remada") to listOf("Puxada frente pegada aberta", "Remada baixa com triângulo", "Remada na máquina pegada neutra"),
+            normalized("Remada baixa") to listOf("Remada baixa com triângulo", "Remada baixa com barra reta", "Remada na máquina pegada neutra"),
+            normalized("Remada unilateral") to listOf("Remada unilateral com halter", "Remada baixa unilateral"),
+            normalized("Face pull") to listOf("Face pull", "Crucifixo inverso na polia", "Remada para deltoide posterior na polia"),
             normalized("Rosca direta") to listOf("Rosca direta com barra reta", "Rosca direta com barra W", "Rosca direta com halteres"),
             normalized("Rosca martelo") to listOf("Rosca martelo com halteres", "Rosca martelo na corda", "Rosca martelo cruzada"),
             normalized("Leg press") to listOf("Leg press 45", "Leg press horizontal", "Leg press vertical"),
@@ -9002,7 +8998,7 @@ class MainActivity : Activity() {
             normalized("Agachamento livre") to listOf("Agachamento livre com barra", "Agachamento frontal", "Agachamento goblet"),
             normalized("Agachamento guiado") to listOf("Agachamento no Smith"),
             normalized("Agachamento no Smith") to listOf("Agachamento no Smith"),
-            normalized("Cadeira extensora") to listOf("Cadeira extensora bilateral", "Cadeira extensora com pausa", "Cadeira extensora unilateral"),
+            normalized("Cadeira extensora") to listOf("Cadeira extensora bilateral", "Cadeira extensora unilateral"),
             normalized("Mesa flexora") to listOf("Mesa flexora", "Cadeira flexora", "Flexora unilateral"),
             normalized("Stiff") to listOf("Stiff com barra", "Stiff com halteres", "Levantamento terra romeno"),
             normalized("Panturrilha") to listOf("Panturrilha em pé na máquina", "Panturrilha no leg press", "Panturrilha sentada na máquina"),
@@ -12801,6 +12797,8 @@ class MainActivity : Activity() {
         catalogCache = null
         resetCatalogDerivedCaches()
         syncTrainingPlanVersion()
+        migrateMergedCatalogIds()
+        migrateWorkoutPlanCatalogLinks()
         restorePersistedState(currentTab)
         Toast.makeText(this, if (createSafetySnapshot) "Backup importado com cópia de segurança." else "Importação desfeita.", Toast.LENGTH_LONG).show()
         render()
@@ -12878,7 +12876,17 @@ class MainActivity : Activity() {
         return clipboard.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
     }
 
-    private fun allLogs(): JSONArray = safeArray("set_logs")
+    /** Series de exercicios renomeados ou unidos aparecem com o nome atual, entao historico e recordes seguem juntos. */
+    private fun allLogs(): JSONArray {
+        val logs = safeArray("set_logs")
+        val currentNames = catalogCurrentNamesCache
+            ?: Mo2ExercisePlanLinker.currentNamesByAlias(catalogIdentities()).also { catalogCurrentNamesCache = it }
+        for (index in 0 until logs.length()) {
+            val item = logs.optJSONObject(index) ?: continue
+            currentNames[item.optString("exercise")]?.let { name -> item.put("exercise", name) }
+        }
+        return logs
+    }
     private fun runLogs(): JSONArray = safeArray("run_logs")
     private fun strengthSessionLogs(): JSONArray = safeArray("strength_session_logs")
 
@@ -13862,8 +13870,59 @@ class MainActivity : Activity() {
 
     private fun buildWorkoutPlans(): List<WorkoutPlan> = customWorkoutPlans() ?: defaultWorkoutPlans()
 
+    private fun catalogIdentities(): List<Mo2CatalogExerciseIdentity> =
+        catalog.map { Mo2CatalogExerciseIdentity(it.id, it.name, it.aliases, it.mergedIds) }
+
+    /** Leva favoritos, cargas e personalizacoes de exercicios unidos para o exercicio que ficou no catalogo. */
+    private fun migrateMergedCatalogIds() {
+        val currentIds = Mo2ExercisePlanLinker.currentIdsByMergedId(catalogIdentities())
+        if (currentIds.isEmpty()) return
+        val editor = prefs.edit()
+        var changed = false
+
+        val favorites = favoriteCatalogIds()
+        if (favorites.any(currentIds::containsKey)) {
+            editor.putString("favorite_catalog_ids", JSONArray(favorites.map { currentIds[it] ?: it }.distinct()).toString())
+            changed = true
+        }
+        val hidden = hiddenCatalogIds()
+        if (hidden.any(currentIds::containsKey)) {
+            editor.putString("hidden_catalog_ids", JSONArray(hidden.filterNot(currentIds::containsKey)).toString())
+            changed = true
+        }
+        fun moveKeys(prefKey: String, keyPrefix: String = "", convert: (Any) -> Any = { it }) {
+            val source = safeObject(prefKey)
+            if (currentIds.keys.none { source.toString().contains(it) }) return
+            val target = JSONObject()
+            // Primeiro o que ja esta no exercicio atual: ele tem prioridade sobre o que veio do unido.
+            source.keys().asSequence().toList()
+                .sortedBy { it.removePrefix(keyPrefix) in currentIds }
+                .forEach { key ->
+                    val id = key.removePrefix(keyPrefix)
+                    val newKey = currentIds[id]?.let { keyPrefix + it } ?: key
+                    if (!target.has(newKey)) target.put(newKey, convert(source.get(key)))
+                }
+            editor.putString(prefKey, target.toString())
+            changed = true
+        }
+        moveKeys("exercise_available_weights", "catalog:")
+        moveKeys("catalog_exercise_overrides")
+        moveKeys("catalog_alternative_overrides") { value ->
+            JSONArray(jsonStringList(value as? JSONArray).map { currentIds[it] ?: it }.distinct())
+        }
+        moveKeys("preferred_catalog_alternatives") { value -> currentIds[value.toString()] ?: value }
+        prefs.getString("catalog_selected", null)?.let(currentIds::get)?.let { id ->
+            editor.putString("catalog_selected", id)
+            changed = true
+        }
+        if (!changed) return
+        editor.apply()
+        catalogCache = null
+        resetCatalogDerivedCaches()
+    }
+
     private fun resolveWorkoutPlanCatalogLinks(source: List<WorkoutPlan>): List<WorkoutPlan> {
-        val identities = catalog.map { Mo2CatalogExerciseIdentity(it.id, it.name) }
+        val identities = catalogIdentities()
         return source.map { plan ->
             plan.copy(exercises = plan.exercises.map { exercise ->
                 val linkedIdentity = Mo2ExercisePlanLinker.resolve(

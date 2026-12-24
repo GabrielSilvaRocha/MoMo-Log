@@ -52,7 +52,6 @@ class Mo2WorkoutSwapEngineTest {
         val current = exercise(
             id = "bench-bar",
             name = "Supino reto com barra",
-            alternatives = "supino reto com halteres; supino reto na maquina",
         )
         val dumbbell = exercise(
             id = "bench-dumbbell",
@@ -81,7 +80,6 @@ class Mo2WorkoutSwapEngineTest {
         val barbellFlat = exercise(
             id = "EX0222",
             name = "Supino reto com barra",
-            alternatives = "supino com halteres; chest press",
         )
         val dumbbellFlat = exercise(id = "EX0223", name = "Supino reto com halteres")
         val dumbbellIncline = exercise(id = "EX0233", name = "Supino inclinado com halteres")
@@ -202,7 +200,6 @@ class Mo2WorkoutSwapEngineTest {
         name: String,
         equipment: String = "Barra",
         level: String = "intermediario",
-        alternatives: String = "",
     ): CatalogExercise {
         return CatalogExercise(
             id = id,
@@ -216,7 +213,7 @@ class Mo2WorkoutSwapEngineTest {
             primary = "peitoral maior",
             secondary = "triceps",
             equipment = equipment,
-            alternatives = alternatives,
+            targets = listOf("peitoral_medio"),
             description = "",
             technicalCare = "",
             source = "test",

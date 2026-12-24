@@ -32,7 +32,6 @@ Versões de origem: Open Exercises Dataset `02e4fd1a676455a4a7624d8d2d96cb8e2fd5
 | `barbell-curl-21-edit.webp` | `barbell-curl` |
 | `suspension-plank-edit.webp` | `suspension-pike` |
 | `dumbbell-seated-single-arm-front-raise-edit.webp` | `dumbbell-seated-alternating-front-raise` |
-| `leg-extension-pause-edit.webp` | `leg-extension` |
 | `captains-chair-knee-raise-edit.webp` | `captains-chair-knee-raise` |
 | `barbell-snatch-edit.webp` | `barbell-snatch` |
 
@@ -56,7 +55,6 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0012 | Russian twist | `russian-twist.webp` | Correta |
 | EX0013 | Woodchop no cabo | `cable-high-to-low-woodchop.webp` | Correta |
 | EX0014 | Bird dog | `bird-dog.webp` | Correta |
-| EX0015 | Farmer walk | `dumbbell-farmers-walk.webp` | Correta |
 | EX0016 | L-sit | `l-sit.webp` | Correta |
 | EX0017 | Mountain climber | `mountain-climber.webp` | Correta |
 | EX0018 | Suitcase carry | `dumbbell-suitcase-carry.webp` | Correta |
@@ -84,7 +82,6 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0040 | Extensão de punho com halteres | `dumbbell-reverse-wrist-curl.webp` | Correta |
 | EX0041 | Rosca de punho com barra | `barbell-wrist-curl.webp` | Correta |
 | EX0042 | Rosca de punho com halteres | `dumbbell-wrist-curl.webp` | Correta |
-| EX0043 | Rosca inversa | `barbell-reverse-curl.webp` | Correta |
 | EX0044 | Dead hang | `dead-hang.webp` | Correta |
 | EX0045 | Farmer walk | `dumbbell-farmers-walk.webp` | Correta |
 | EX0046 | Hand gripper | `machine-grip-squeeze.webp` | Aproximada: mostra a pegada na máquina, não o alicate de mão |
@@ -101,7 +98,6 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0057 | Rosca martelo na corda | `cable-hammer-curl.webp` | Correta |
 | EX0058 | Rosca Bayesian na polia | `cable-bayesian-curl.webp` | Correta |
 | EX0059 | Rosca inclinada com halteres | `dumbbell-incline-curl.webp` | Correta |
-| EX0060 | Rosca no banco inclinado unilateral | `dumbbell-incline-curl.webp` | Aproximada: mostra os dois braços juntos |
 | EX0061 | Rosca Scott com barra W | `ez-bar-preacher-curl.webp` | Correta |
 | EX0062 | Rosca Scott com halter | `dumbbell-single-arm-preacher-curl.webp` | Correta |
 | EX0063 | Rosca Scott na máquina | `machine-preacher-curl.webp` | Correta |
@@ -111,9 +107,7 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0067 | Rosca direta com barra W | `ez-bar-curl.webp` | Correta |
 | EX0068 | Rosca direta com barra reta | `barbell-curl.webp` | Correta |
 | EX0069 | Rosca direta com halteres | `dumbbell-curl.webp` | Correta |
-| EX0070 | Rosca no cabo com barra W | `cable-curl.webp` | Correta |
-| EX0071 | Rosca no cabo com barra reta | `cable-curl.webp` | Correta |
-| EX0072 | Rosca simultânea com halteres | `dumbbell-curl.webp` | Correta |
+| EX0071 | Rosca direta na polia | `cable-curl.webp` | Correta |
 | EX0073 | Rosca 21 | `barbell-curl-21-edit.webp` | Correta |
 | EX0074 | Rosca alta no cabo bilateral | `cable-overhead-curl.webp` | Correta |
 | EX0075 | Rosca concentrada no cabo | `cable-concentration-curl.webp` | Correta |
@@ -121,8 +115,6 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0077 | Battle rope | `battle-rope-alternating-wave.webp` | Correta |
 | EX0078 | Box jump | `box-jump.webp` | Correta |
 | EX0079 | Burpee | `burpee.webp` | Correta |
-| EX0080 | Goblet squat | `kettlebell-goblet-squat.webp` | Correta |
-| EX0081 | Kettlebell swing | `kettlebell-swing.webp` | Correta |
 | EX0082 | Medicine ball slam | `medicine-ball-slam.webp` | Correta |
 | EX0083 | Sled pull | `sled-pull.webp` | Correta |
 | EX0084 | Sled push | `sled-push.webp` | Correta |
@@ -131,7 +123,6 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0087 | Clean and press | `barbell-clean-and-press.webp` | Correta |
 | EX0088 | Power clean | `barbell-power-clean.webp` | Correta |
 | EX0089 | Power snatch | `barbell-power-snatch.webp` | Correta |
-| EX0090 | Push press | `barbell-push-press.webp` | Correta |
 | EX0091 | Snatch | `barbell-snatch-edit.webp` | Correta |
 | EX0092 | Thruster | `barbell-thruster.webp` | Correta |
 | EX0093 | Afundo no TRX | `suspension-bulgarian-split-squat.webp` | Correta |
@@ -144,16 +135,12 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0100 | Barra fixa com elástico | `band-assisted-pull-up.webp` | Correta |
 | EX0101 | Barra fixa pegada neutra | `neutral-grip-pull-up.webp` | Correta |
 | EX0102 | Barra fixa pronada | `pull-up.webp` | Correta |
-| EX0103 | Barra fixa supinada | `chin-up.webp` | Correta |
-| EX0104 | Chin-up | `chin-up.webp` | Correta |
-| EX0105 | Pulldown com braços retos | `cable-straight-arm-pulldown.webp` | Correta |
-| EX0106 | Pulldown unilateral | `cable-single-arm-lat-pulldown.webp` | Correta |
+| EX0103 | Barra fixa supinada (chin-up) | `chin-up.webp` | Correta |
+| EX0105 | Pulldown com braços retos (pullover na polia) | `cable-straight-arm-pulldown.webp` | Correta |
 | EX0107 | Pullover na máquina | `machine-pullover.webp` | Correta |
-| EX0108 | Pullover na polia | `cable-straight-arm-pulldown.webp` | Correta |
 | EX0109 | Remada alta para dorsal na polia | `cable-seated-high-row.webp` | Correta |
 | EX0110 | Extensão lombar na máquina | `machine-back-extension.webp` | Correta |
-| EX0111 | Good morning | `barbell-good-morning.webp` | Correta |
-| EX0112 | Hiperextensão lombar | `back-extension.webp` | Correta |
+| EX0112 | Extensão lombar no banco romano | `back-extension.webp` | Correta |
 | EX0113 | Levantamento terra convencional | `barbell-deadlift.webp` | Correta |
 | EX0114 | Rack pull | `barbell-rack-pull.webp` | Correta |
 | EX0115 | Reverse hyper | `reverse-hyperextension.webp` | Correta |
@@ -162,26 +149,21 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0118 | Puxada alta unilateral no cabo | `cable-single-arm-lat-pulldown.webp` | Correta |
 | EX0119 | Puxada articulada na máquina | `machine-lat-pulldown.webp` | Correta |
 | EX0120 | Puxada frente pegada aberta | `lat-pulldown.webp` | Correta |
-| EX0121 | Puxada frente pegada fechada | `neutral-grip-lat-pulldown.webp` | Correta |
-| EX0122 | Puxada frente pegada neutra | `neutral-grip-lat-pulldown.webp` | Correta |
 | EX0123 | Puxada frente pegada supinada | `reverse-grip-lat-pulldown.webp` | Correta |
-| EX0124 | Remada T-bar | `barbell-t-bar-row.webp` | Correta |
+| EX0124 | Remada cavalinho com barra (T-bar) | `barbell-t-bar-row.webp` | Correta |
 | EX0125 | Remada baixa com barra reta | `cable-seated-wide-grip-row.webp` | Correta |
 | EX0126 | Remada baixa com triângulo | `cable-seated-row.webp` | Correta |
-| EX0127 | Remada baixa pegada aberta | `cable-seated-wide-grip-row.webp` | Correta |
 | EX0128 | Remada baixa unilateral | `cable-seated-single-arm-row.webp` | Correta |
-| EX0129 | Remada cavalinho | `machine-t-bar-row.webp` | Correta |
+| EX0129 | Remada cavalinho com apoio no peito | `machine-t-bar-row.webp` | Correta |
 | EX0130 | Remada invertida | `inverted-row.webp` | Correta |
-| EX0131 | Remada máquina aberta | `machine-seated-row.webp` | Correta |
 | EX0132 | Remada máquina articulada | `machine-seated-row.webp` | Correta |
-| EX0133 | Remada sentado na máquina | `machine-seated-close-grip-row.webp` | Correta |
+| EX0133 | Remada na máquina pegada neutra | `machine-seated-close-grip-row.webp` | Correta |
 | EX0134 | Remada Pendlay | `barbell-pendlay-row.webp` | Correta |
 | EX0135 | Remada curvada com barra | `barbell-bent-over-row.webp` | Correta |
 | EX0136 | Remada curvada supinada | `barbell-reverse-grip-bent-over-row.webp` | Correta |
 | EX0137 | Remada landmine unilateral | `barbell-single-arm-landmine-row.webp` | Correta |
 | EX0138 | Remada no Smith | `smith-machine-bent-over-row.webp` | Correta |
 | EX0139 | Remada no banco inclinado com halteres | `dumbbell-incline-row.webp` | Correta |
-| EX0140 | Remada serrote | `dumbbell-single-arm-row.webp` | Correta |
 | EX0141 | Remada unilateral com halter | `dumbbell-single-arm-row.webp` | Correta |
 | EX0142 | Abdução com elástico | `band-seated-hip-abduction.webp` | Correta |
 | EX0143 | Abdução de quadril na polia | `cable-hip-abduction.webp` | Correta |
@@ -191,16 +173,10 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0147 | Clamshell | `clamshell.webp` | Correta |
 | EX0148 | Coice de glúteo na máquina | `machine-glute-kickback.webp` | Correta |
 | EX0149 | Coice de glúteo na polia | `cable-glute-kickback.webp` | Correta |
-| EX0150 | Extensão de quadril em pé na polia | `cable-glute-kickback.webp` | Correta |
-| EX0151 | Glute kickback no cabo | `cable-glute-kickback.webp` | Correta |
 | EX0152 | Glúteo quatro apoios com caneleira | `donkey-kick.webp` | Correta |
-| EX0153 | Afundo reverso | `dumbbell-reverse-lunge.webp` | Correta |
-| EX0154 | Agachamento sumô | `dumbbell-sumo-squat.webp` | Correta |
-| EX0155 | Cossack squat | `cossack-squat.webp` | Correta |
+| EX0154 | Agachamento sumô com halter | `dumbbell-sumo-squat.webp` | Correta |
 | EX0156 | Leg press pés altos | `wide-stance-leg-press.webp` | Correta |
 | EX0157 | Levantamento terra sumô | `barbell-sumo-deadlift.webp` | Correta |
-| EX0158 | Passada lateral | `dumbbell-lateral-lunge.webp` | Correta |
-| EX0159 | Step-up alto | `dumbbell-step-up.webp` | Correta |
 | EX0160 | Elevação pélvica unilateral | `single-leg-hip-thrust.webp` | Correta |
 | EX0161 | Frog pump | `frog-pump.webp` | Correta |
 | EX0162 | Glute bridge com barra | `barbell-glute-bridge.webp` | Correta |
@@ -233,12 +209,12 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0189 | Crucifixo inverso no banco inclinado | `dumbbell-incline-reverse-fly.webp` | Correta |
 | EX0190 | Crucifixo inverso no peck deck | `reverse-pec-deck-fly.webp` | Correta |
 | EX0191 | Face pull | `cable-face-pull.webp` | Correta |
-| EX0192 | Remada alta para posterior de ombro | `cable-rear-delt-row.webp` | Correta |
+| EX0192 | Remada para deltoide posterior na polia | `cable-rear-delt-row.webp` | Correta |
 | EX0193 | Cuban press | `dumbbell-cuban-press.webp` | Correta |
 | EX0194 | Rotação externa com halter | `dumbbell-side-lying-external-rotation.webp` | Correta |
 | EX0195 | Rotação externa no cabo | `cable-standing-shoulder-external-rotation.webp` | Correta |
 | EX0196 | Rotação interna no cabo | `cable-seated-shoulder-internal-rotation.webp` | Correta |
-| EX0197 | Scaption raise | `dumbbell-scaption-raise.webp` | Correta |
+| EX0197 | Elevação no plano escapular (scaption) | `dumbbell-scaption-raise.webp` | Correta |
 | EX0198 | Y-raise | `dumbbell-incline-y-raise.webp` | Correta |
 | EX0199 | Panturrilha em pé na máquina | `machine-standing-calf-raise.webp` | Correta |
 | EX0200 | Panturrilha em pé no Smith | `smith-machine-standing-calf-raise.webp` | Correta |
@@ -249,7 +225,6 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0205 | Panturrilha sentada com halteres | `dumbbell-seated-calf-raise.webp` | Correta |
 | EX0206 | Panturrilha sentada na máquina | `seated-calf-raise.webp` | Correta |
 | EX0207 | Pullover com halter | `dumbbell-pullover.webp` | Correta |
-| EX0208 | Pullover na máquina | `machine-pullover.webp` | Correta |
 | EX0209 | Pullover no cabo | `cable-lying-pullover.webp` | Correta |
 | EX0210 | Crossover alto para baixo | `cable-high-to-low-fly.webp` | Correta |
 | EX0211 | Crossover baixo para cima | `cable-low-to-high-fly.webp` | Correta |
@@ -259,20 +234,17 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0215 | Crucifixo inclinado no cabo | `cable-incline-fly.webp` | Correta |
 | EX0216 | Crucifixo no cabo | `cable-lying-fly.webp` | Correta |
 | EX0217 | Crucifixo reto com halteres | `dumbbell-fly.webp` | Correta |
-| EX0218 | Peck deck | `pec-deck-fly.webp` | Correta |
+| EX0218 | Peck deck (voador) | `pec-deck-fly.webp` | Correta |
 | EX0219 | Squeeze press com halteres | `dumbbell-close-grip-bench-press.webp` | Correta |
-| EX0220 | Voador peitoral | `pec-deck-fly.webp` | Correta |
-| EX0221 | Chest press horizontal | `machine-chest-press.webp` | Correta |
 | EX0222 | Supino reto com barra | `barbell-bench-press.webp` | Correta |
 | EX0223 | Supino reto com halteres | `dumbbell-bench-press.webp` | Correta |
 | EX0224 | Supino reto na máquina | `machine-chest-press.webp` | Correta |
 | EX0225 | Supino reto no Smith | `smith-machine-bench-press.webp` | Correta |
-| EX0226 | Chest press declinado | `machine-decline-chest-press.webp` | Correta |
-| EX0227 | Flexão declinada | `decline-push-up.webp` | Correta |
+| EX0226 | Supino declinado na máquina | `machine-decline-chest-press.webp` | Correta |
+| EX0227 | Flexão declinada (pés elevados) | `decline-push-up.webp` | Correta |
 | EX0228 | Mergulho nas paralelas com ênfase em peito | `chest-dip.webp` | Correta |
 | EX0229 | Supino declinado com barra | `barbell-decline-bench-press.webp` | Correta |
 | EX0230 | Supino declinado com halteres | `dumbbell-decline-bench-press.webp` | Correta |
-| EX0231 | Chest press inclinado | `machine-incline-chest-press.webp` | Correta |
 | EX0232 | Supino inclinado com barra | `barbell-incline-bench-press.webp` | Correta |
 | EX0233 | Supino inclinado com halteres | `dumbbell-incline-bench-press.webp` | Correta |
 | EX0234 | Supino inclinado na máquina | `machine-incline-chest-press.webp` | Correta |
@@ -280,9 +252,8 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0236 | Flexão com apoio nos joelhos | `kneeling-push-up.webp` | Correta |
 | EX0237 | Flexão com elástico | `band-push-up.webp` | Correta |
 | EX0238 | Flexão de braços tradicional | `push-up.webp` | Correta |
-| EX0239 | Flexão diamante | `diamond-push-up.webp` | Correta |
 | EX0240 | Flexão fechada | `close-grip-push-up.webp` | Correta |
-| EX0241 | Flexão inclinada | `incline-push-up.webp` | Correta |
+| EX0241 | Flexão inclinada (mãos elevadas) | `incline-push-up.webp` | Correta |
 | EX0242 | Extensão cervical com anilha | `plate-neck-extension.webp` | Correta |
 | EX0243 | Flexão cervical com anilha | `plate-neck-curl.webp` | Correta |
 | EX0244 | Inclinação lateral cervical com resistência | `open-figure-2283.webp` | Correta |
@@ -293,7 +264,7 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0249 | Leg curl com slider | `sliding-leg-curl.webp` | Correta |
 | EX0250 | Mesa flexora | `lying-leg-curl.webp` | Correta |
 | EX0251 | Nordic curl | `nordic-hamstring-curl.webp` | Correta |
-| EX0252 | Extensão lombar com foco em posterior | `back-extension.webp` | Correta |
+| EX0252 | Extensão de quadril no banco romano | `back-extension.webp` | Correta |
 | EX0253 | Good morning | `barbell-good-morning.webp` | Correta |
 | EX0254 | Kettlebell swing | `kettlebell-swing.webp` | Correta |
 | EX0255 | Levantamento terra romeno | `barbell-romanian-deadlift.webp` | Correta |
@@ -308,26 +279,24 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0264 | Agachamento landmine | `barbell-landmine-squat.webp` | Correta |
 | EX0265 | Agachamento livre com barra | `barbell-back-squat.webp` | Correta |
 | EX0266 | Agachamento no Smith | `smith-machine-squat.webp` | Correta |
-| EX0267 | Agachamento sumô | `barbell-sumo-squat.webp` | Correta |
+| EX0267 | Agachamento sumô com barra | `barbell-sumo-squat.webp` | Correta |
 | EX0268 | Cadeira extensora bilateral | `leg-extension.webp` | Correta |
-| EX0269 | Cadeira extensora com pausa | `leg-extension-pause-edit.webp` | Correta |
 | EX0270 | Cadeira extensora unilateral | `single-leg-extension.webp` | Correta |
 | EX0271 | Sissy squat | `sissy-squat.webp` | Correta |
 | EX0272 | Spanish squat | `band-spanish-squat.webp` | Correta |
 | EX0273 | Agachamento hack | `hack-squat.webp` | Correta |
 | EX0274 | Belt squat | `belt-squat.webp` | Correta |
-| EX0275 | Hack squat | `hack-squat.webp` | Correta |
 | EX0276 | Leg press 45° | `leg-press.webp` | Correta |
 | EX0277 | Leg press horizontal | `alternating-leg-press.webp` | Aproximada: mostra uma perna de cada vez |
 | EX0278 | Leg press vertical | `smith-machine-vertical-leg-press.webp` | Correta |
 | EX0279 | Pendulum squat | `pendulum-squat.webp` | Correta |
 | EX0280 | Afundo no Smith | `smith-machine-reverse-lunge.webp` | Correta |
-| EX0281 | Afundo parado | `dumbbell-split-squat.webp` | Correta |
+| EX0281 | Afundo parado com halteres | `dumbbell-split-squat.webp` | Correta |
 | EX0282 | Afundo reverso | `dumbbell-reverse-lunge.webp` | Correta |
 | EX0283 | Agachamento búlgaro | `dumbbell-bulgarian-split-squat.webp` | Correta |
-| EX0284 | Avanço caminhando | `dumbbell-walking-lunge.webp` | Correta |
-| EX0285 | Passada | `dumbbell-forward-lunge.webp` | Correta |
-| EX0286 | Split squat | `barbell-split-squat.webp` | Correta |
+| EX0284 | Passada caminhando | `dumbbell-walking-lunge.webp` | Correta |
+| EX0285 | Afundo à frente | `dumbbell-forward-lunge.webp` | Correta |
+| EX0286 | Afundo parado com barra | `barbell-split-squat.webp` | Correta |
 | EX0287 | Step-up | `dumbbell-step-up.webp` | Correta |
 | EX0288 | Dorsiflexão com elástico | `band-single-leg-reverse-calf-raise.webp` | Correta |
 | EX0289 | Elevação tibial na parede | `tibialis-raise.webp` | Correta |
@@ -336,9 +305,7 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0292 | Encolhimento com halteres | `dumbbell-shrug.webp` | Correta |
 | EX0293 | Encolhimento na máquina | `machine-shrug.webp` | Correta |
 | EX0294 | Encolhimento no Smith | `smith-machine-shrug.webp` | Correta |
-| EX0295 | Snatch grip shrug | `barbell-shrug.webp` | Aproximada: mostra a pegada normal, não a aberta |
-| EX0296 | Face pull | `cable-face-pull.webp` | Correta |
-| EX0297 | Farmer walk | `dumbbell-farmers-walk.webp` | Correta |
+| EX0295 | Encolhimento com pegada aberta (snatch grip) | `barbell-shrug.webp` | Aproximada: mostra a pegada normal, não a aberta |
 | EX0298 | High pull | `barbell-hang-high-pull.webp` | Correta |
 | EX0299 | Remada alta com barra | `barbell-upright-row.webp` | Correta |
 | EX0300 | Remada alta na polia | `cable-upright-row.webp` | Correta |
@@ -349,13 +316,12 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0305 | Tríceps francês unilateral com halter | `dumbbell-single-arm-overhead-triceps-extension.webp` | Correta |
 | EX0306 | Coice de tríceps com halter | `dumbbell-single-arm-triceps-kickback.webp` | Correta |
 | EX0307 | Coice de tríceps no cabo | `cable-triceps-kickback.webp` | Correta |
-| EX0308 | Coice unilateral na polia | `cable-single-arm-triceps-kickback.webp` | Correta |
+| EX0308 | Coice de tríceps unilateral na polia | `cable-single-arm-triceps-kickback.webp` | Correta |
 | EX0309 | Flexão diamante | `diamond-push-up.webp` | Correta |
 | EX0310 | Mergulho nas paralelas com ênfase em tríceps | `triceps-dip.webp` | Correta |
 | EX0311 | Mergulho no banco | `bench-dip.webp` | Correta |
-| EX0312 | Tríceps banco máquina | `machine-triceps-dip.webp` | Correta |
+| EX0312 | Mergulho na máquina | `machine-triceps-dip.webp` | Correta |
 | EX0313 | Tríceps máquina | `machine-triceps-extension.webp` | Correta |
-| EX0314 | Tríceps barra V na polia | `cable-triceps-pushdown.webp` | Correta |
 | EX0315 | Tríceps barra reta na polia | `cable-triceps-pushdown.webp` | Correta |
 | EX0316 | Tríceps corda na polia | `cable-rope-triceps-pushdown.webp` | Correta |
 | EX0317 | Tríceps pegada supinada na polia | `cable-reverse-grip-triceps-pushdown.webp` | Correta |

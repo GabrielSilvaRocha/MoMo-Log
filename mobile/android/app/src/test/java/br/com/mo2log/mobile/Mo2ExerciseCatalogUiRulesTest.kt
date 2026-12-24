@@ -78,4 +78,10 @@ class Mo2ExerciseCatalogUiRulesTest {
             ),
         )
     }
+
+    @Test
+    fun equipmentLabelTrustsTheExerciseOwnEquipment() {
+        assertEquals("Polia", Mo2ExerciseCatalogUiRules.equipmentLabel("Remada baixa com barra reta", "Polia"))
+        assertEquals("Máquina", Mo2ExerciseCatalogUiRules.equipmentLabel("Mesa flexora", "Máquina (mesa flexora)"))
+    }
 }

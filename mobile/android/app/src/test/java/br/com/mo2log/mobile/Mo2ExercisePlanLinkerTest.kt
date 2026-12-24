@@ -33,6 +33,18 @@ class Mo2ExercisePlanLinkerTest {
     }
 
     @Test
+    fun mergedAndRenamedExercisesKeepPlanAndHistoryConnected() {
+        val merged = listOf(
+            Mo2CatalogExerciseIdentity("EX0059", "Rosca inclinada", listOf("Rosca unilateral"), listOf("EX0060")),
+        )
+
+        assertEquals("EX0059", Mo2ExercisePlanLinker.resolve("EX0060", "Rosca unilateral", merged)?.id)
+        assertEquals("EX0059", Mo2ExercisePlanLinker.resolve(null, "rosca unilateral", merged)?.id)
+        assertEquals(mapOf("Rosca unilateral" to "Rosca inclinada"), Mo2ExercisePlanLinker.currentNamesByAlias(merged))
+        assertEquals(mapOf("EX0060" to "EX0059"), Mo2ExercisePlanLinker.currentIdsByMergedId(merged))
+    }
+
+    @Test
     fun unknownLegacyExerciseIsPreservedAsUnlinked() {
         assertNull(Mo2ExercisePlanLinker.resolve(null, "Exercicio pessoal", catalog))
     }

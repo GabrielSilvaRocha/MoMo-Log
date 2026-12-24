@@ -15,7 +15,7 @@ data class Mo2ExerciseProfile(
     val level: String,
     val primary: String,
     val equipment: String,
-    val alternatives: String,
+    val targets: List<String>,
 )
 
 data class Mo2RankedExerciseAlternative(
@@ -25,7 +25,6 @@ data class Mo2RankedExerciseAlternative(
 )
 
 object Mo2ExerciseAlternativeEngine {
-    private const val MaxManualAlternatives = 12
     private val combiningMarksRegex = "\\p{Mn}+".toRegex()
     private val nonAlphaNumericRegex = "[^a-z0-9]+".toRegex()
     private val normalizedTextCache = ConcurrentHashMap<String, String>()
@@ -49,8 +48,7 @@ object Mo2ExerciseAlternativeEngine {
         val level: String,
         val primaryMuscles: Set<String>,
         val familyTokens: Set<String>,
-        val searchableTokens: Set<String>,
-        val alternativeTokenSets: List<Set<String>>,
+        val targets: List<String>,
     )
 
     fun rank(
@@ -63,13 +61,11 @@ object Mo2ExerciseAlternativeEngine {
         candidates.forEach { candidate ->
             if (candidate.id == current.id || candidate.id in excludedIds) return@forEach
             val normalizedCandidate = normalizedProfile(candidate)
-            if (normalizedCandidate.muscle != normalizedCurrent.muscle) return@forEach
-            val explicitMatch = explicitAlternativeMatch(normalizedCurrent, normalizedCandidate)
-            if (!isAutomaticAlternative(normalizedCurrent, normalizedCandidate, explicitMatch)) return@forEach
+            if (!sharesTarget(normalizedCurrent, normalizedCandidate)) return@forEach
             ranked += Pair(
                 Mo2RankedExerciseAlternative(
                     id = candidate.id,
-                    score = score(normalizedCurrent, normalizedCandidate, explicitMatch),
+                    score = score(normalizedCurrent, normalizedCandidate),
                     rationale = compatibilityLabel(normalizedCurrent, normalizedCandidate),
                 ),
                 normalizedCandidate.name,
@@ -90,16 +86,17 @@ object Mo2ExerciseAlternativeEngine {
         current: NormalizedProfile,
         candidate: NormalizedProfile,
     ): String {
-        if (current.muscle != candidate.muscle) {
-            return "Outro grupo muscular (seleção manual)"
+        if (!sharesTarget(current, candidate)) {
+            return if (current.muscle == candidate.muscle) {
+                "Outra região do músculo (seleção manual)"
+            } else {
+                "Outro grupo muscular (seleção manual)"
+            }
         }
-        val sameMovement = sameValue(current.movement, candidate.movement)
-        val sameSubgroup = sameValue(current.subgroup, candidate.subgroup)
         return when {
-            sameMovement && sameSubgroup -> "Mesmo padrão e região"
-            sameMovement -> "Mesmo padrão de movimento"
-            sameSubgroup -> "Mesma região muscular"
-            else -> "Mesmo grupo muscular"
+            sameValue(current.movement, candidate.movement) -> "Mesmo músculo e movimento"
+            sameMainTarget(current, candidate) -> "Mesmo músculo, outro movimento"
+            else -> "Músculo em comum"
         }
     }
 
@@ -113,19 +110,15 @@ object Mo2ExerciseAlternativeEngine {
             .filter(String::isNotBlank)
             .filter { id -> id != currentId && id in validIds }
             .distinct()
-            .take(MaxManualAlternatives)
             .toList()
     }
-
-    fun maxManualAlternatives(): Int = MaxManualAlternatives
 
     private fun score(
         current: NormalizedProfile,
         candidate: NormalizedProfile,
-        explicitMatch: Boolean,
     ): Int {
         var score = 10
-        if (explicitMatch) score += 110
+        if (sameMainTarget(current, candidate)) score += 200
         if (sameValue(current.movement, candidate.movement)) score += 95
         if (sameValue(current.subgroup, candidate.subgroup)) score += 80
         if (samePrimaryMuscle(current.primaryMuscles, candidate.primaryMuscles)) score += 50
@@ -138,24 +131,12 @@ object Mo2ExerciseAlternativeEngine {
         return score
     }
 
-    private fun isAutomaticAlternative(
-        current: NormalizedProfile,
-        candidate: NormalizedProfile,
-        explicitMatch: Boolean,
-    ): Boolean {
-        return explicitMatch ||
-            sameValue(current.movement, candidate.movement) ||
-            sameValue(current.subgroup, candidate.subgroup)
-    }
+    /** So troca automaticamente por quem trabalha o mesmo alvo; o primeiro alvo da lista e o principal. */
+    private fun sharesTarget(current: NormalizedProfile, candidate: NormalizedProfile): Boolean =
+        current.targets.any(candidate.targets::contains)
 
-    private fun explicitAlternativeMatch(
-        current: NormalizedProfile,
-        candidate: NormalizedProfile,
-    ): Boolean {
-        return current.alternativeTokenSets.any { wanted ->
-            candidate.searchableTokens.containsAll(wanted)
-        }
-    }
+    private fun sameMainTarget(current: NormalizedProfile, candidate: NormalizedProfile): Boolean =
+        current.targets.isNotEmpty() && current.targets.first() == candidate.targets.firstOrNull()
 
     private fun samePrimaryMuscle(first: Set<String>, second: Set<String>): Boolean {
         return first.isNotEmpty() && first.intersect(second).isNotEmpty()
@@ -179,10 +160,7 @@ object Mo2ExerciseAlternativeEngine {
                     .filter(String::isNotBlank)
                     .toSet(),
                 familyTokens = tokenSet(profile.name).filterNot(equipmentTokens::contains).toSet(),
-                searchableTokens = tokenSet(profile.name + " " + profile.slug),
-                alternativeTokenSets = profile.alternatives.split(';')
-                    .map(::tokenSet)
-                    .filter(Set<String>::isNotEmpty),
+                targets = profile.targets,
             )
         }
     }

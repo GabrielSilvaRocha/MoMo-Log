@@ -16,7 +16,6 @@ class Mo2ExerciseAlternativeEngineTest {
                 movement = "Empurrar horizontal",
                 type = "composto",
                 equipment = "Barra",
-                alternatives = "supino com halteres; chest press; crossover; peck deck",
             ),
             candidates = listOf(
                 profile(
@@ -51,18 +50,16 @@ class Mo2ExerciseAlternativeEngineTest {
     }
 
     @Test
-    fun wordsInsertedInExerciseNameStillMatchExplicitAlternative() {
+    fun sameTargetIsEnoughToBeRecommended() {
         val current = profile(
             id = "barbell-flat",
             name = "Supino reto com barra",
-            alternatives = "supino com halteres",
         )
         val dumbbell = profile(id = "dumbbell-flat", name = "Supino reto com halteres")
 
         val ranked = Mo2ExerciseAlternativeEngine.rank(current, listOf(dumbbell))
 
         assertEquals(listOf("dumbbell-flat"), ranked.map { it.id })
-        assertTrue(ranked.single().score >= 100)
     }
 
     @Test
@@ -71,20 +68,20 @@ class Mo2ExerciseAlternativeEngineTest {
             id = "bench",
             name = "Supino reto com barra",
             muscle = "Peito",
-            alternatives = "peck deck",
         )
         val reverseFly = profile(
             id = "reverse-fly",
             name = "Crucifixo inverso no peck deck",
             muscle = "Ombros",
             primary = "deltoide posterior",
+            targets = listOf("deltoide_posterior"),
         )
 
         assertTrue(Mo2ExerciseAlternativeEngine.rank(chest, listOf(reverseFly)).isEmpty())
     }
 
     @Test
-    fun sameMuscleWithoutEquivalentPatternOrRegionIsNotRecommendedAutomatically() {
+    fun sameGroupWithAnotherTargetIsNotRecommendedAutomatically() {
         val wristExtension = profile(
             id = "wrist-extension",
             name = "Extensao de punho com barra",
@@ -92,6 +89,7 @@ class Mo2ExerciseAlternativeEngineTest {
             subgroup = "Extensores do punho",
             movement = "Extensao de punho",
             primary = "antebracos",
+            targets = listOf("extensores_punho"),
         )
         val platePinch = profile(
             id = "plate-pinch",
@@ -100,6 +98,7 @@ class Mo2ExerciseAlternativeEngineTest {
             subgroup = "Pegada isometrica",
             movement = "Preensao isometrica",
             primary = "antebracos",
+            targets = listOf("pegada"),
         )
 
         assertTrue(Mo2ExerciseAlternativeEngine.rank(wristExtension, listOf(platePinch)).isEmpty())
@@ -122,7 +121,7 @@ class Mo2ExerciseAlternativeEngineTest {
     }
 
     @Test
-    fun manualAlternativesAreValidatedDeduplicatedAndLimited() {
+    fun manualAlternativesAreValidatedAndDeduplicatedWithoutLimit() {
         val ids = (1..20).map { "exercise-$it" }
         val normalized = Mo2ExerciseAlternativeEngine.normalizeManualIds(
             currentId = "exercise-1",
@@ -133,7 +132,7 @@ class Mo2ExerciseAlternativeEngineTest {
         assertFalse(normalized.contains("exercise-1"))
         assertFalse(normalized.contains("invalid"))
         assertEquals(normalized.distinct(), normalized)
-        assertEquals(Mo2ExerciseAlternativeEngine.maxManualAlternatives(), normalized.size)
+        assertEquals(ids.size - 1, normalized.size)
     }
 
     private fun profile(
@@ -145,7 +144,7 @@ class Mo2ExerciseAlternativeEngineTest {
         type: String = "composto",
         primary: String = "peitoral maior",
         equipment: String = "",
-        alternatives: String = "",
+        targets: List<String> = listOf("peitoral_medio"),
     ): Mo2ExerciseProfile {
         return Mo2ExerciseProfile(
             id = id,
@@ -158,7 +157,7 @@ class Mo2ExerciseAlternativeEngineTest {
             level = "iniciante a intermediario",
             primary = primary,
             equipment = equipment,
-            alternatives = alternatives,
+            targets = targets,
         )
     }
 }

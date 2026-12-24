@@ -14,7 +14,7 @@ data class Mo2WorkoutSwapRequest(
     val unavailableEquipmentKeys: Set<String> = emptySet(),
     val manualAlternativesByExerciseId: Map<String, List<String>> = emptyMap(),
     val preferredAlternativeByExerciseId: Map<String, String> = emptyMap(),
-    val limit: Int = 8,
+    val limit: Int = Int.MAX_VALUE,
 )
 
 data class Mo2WorkoutSwapResult(
@@ -102,7 +102,7 @@ object Mo2WorkoutSwapEngine {
     fun optionsForReason(
         result: Mo2WorkoutSwapResult,
         reason: String,
-        limit: Int = 8,
+        limit: Int = Int.MAX_VALUE,
     ): List<CatalogExercise> {
         val current = result.current
         val filtered = when (reason) {
@@ -112,7 +112,7 @@ object Mo2WorkoutSwapEngine {
                     normalize(candidate.level) == normalize(current.level)
             }
             "same_muscle" -> result.baseOptions.filter { candidate ->
-                normalize(candidate.muscle) == normalize(current.muscle)
+                candidate.targets.firstOrNull() == current.targets.firstOrNull()
             }
             else -> result.baseOptions
         }.ifEmpty { result.baseOptions }
@@ -178,6 +178,7 @@ object Mo2WorkoutSwapEngine {
                     exercise.secondary,
                     exercise.equipment,
                     exercise.movement,
+                    exercise.aliases.joinToString(" "),
                 ).joinToString(" "),
             ),
         )
@@ -195,7 +196,7 @@ object Mo2WorkoutSwapEngine {
             level = level,
             primary = primary,
             equipment = equipment,
-            alternatives = alternatives,
+            targets = targets,
         )
     }
 
