@@ -6,3 +6,8 @@ Quase todas as animações vêm deste conjunto. Os arquivos terminados em "-edit
 Open Exercise Figures, de Abanoub Amir
 https://github.com/AbanoubAmir/open-exercise-figures
 Domínio público (CC0 1.0). Usado em: puxada alta com corda, inclinação lateral cervical e flexora unilateral.
+
+Solar Icons, de 480 Design
+https://www.figma.com/community/file/1166831539721848736
+Licença CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Usado nos ícones das telas, convertidos para o formato do Android. O ícone de corrida e o ícone do app são desenhos próprios do Mo²Log.

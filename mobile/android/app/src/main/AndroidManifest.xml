@@ -13,8 +13,8 @@
         android:allowBackup="true"
         android:usesCleartextTraffic="false"
         android:label="Mo2 LOG"
-        android:icon="@drawable/ic_mo2_logo"
-        android:roundIcon="@drawable/ic_mo2_logo"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme">
         <activity
             android:name=".MainActivity"

@@ -2385,7 +2385,7 @@ class MainActivity : Activity() {
         weights.layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
         val heading = Mo2Components.listItem(
             this,
-            Mo2ActionIconView(this, Mo2ActionIcon.Star, Mo2Colors.OnWarningSoft),
+            Mo2ActionIconView(this, Mo2ActionIcon.StarFilled, Mo2Colors.OnWarningSoft),
             Mo2Colors.WarningSoft,
             if (hasLoad) formatLoad(adjustment.nextLoad) + " em " + setText else setText + " sem carga definida",
             "Ajuste inteligente",
@@ -9548,7 +9548,7 @@ class MainActivity : Activity() {
             dialog.dismiss()
             clearMediaCache()
         })
-        sheet.addView(sheetActionRow("Créditos das animações", "Fontes e licenças dos exercícios", Mo2ActionIcon.Image) {
+        sheet.addView(sheetActionRow("Créditos", "Fontes e licenças das animações e dos ícones", Mo2ActionIcon.Image) {
             dialog.dismiss()
             showMediaCreditsDialog()
         })
@@ -14367,7 +14367,7 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this)
         scroll.addView(text)
         AlertDialog.Builder(this)
-            .setTitle("Créditos das animações")
+            .setTitle("Créditos")
             .setView(scroll)
             .setPositiveButton("Fechar", null)
             .show()

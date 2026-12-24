@@ -399,6 +399,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v12.8.0
+
+- Icone novo do app: raias de uma pista de corrida formam a letra m, com recorte adaptavel e versao de uma cor para os icones tematicos do Android.
+- Icones das telas trocados por um conjunto cheio em dois tons (Solar Icons, CC BY 4.0), que segue as cores dos temas claro e escuro. A corrida usa um tenis com linhas de velocidade, desenho proprio.
+- Setas, mais, x e confirmacao seguem em traco simples.
+- Perfil e dados > Midias e historico > Creditos inclui a fonte dos icones.
+- Android usa versionCode 1280 e versionName 12.8.0.
+
 ## v12.7.3
 
 - Auditoria do catalogo: 33 exercicios repetidos foram unidos (324 para 291), com nomes, musculos, equipamentos, niveis e instrucoes corrigidos.
