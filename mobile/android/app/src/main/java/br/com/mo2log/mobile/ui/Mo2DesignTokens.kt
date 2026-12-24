@@ -46,10 +46,10 @@ object Mo2Spacing {
 }
 
 object Mo2Radius {
-    const val Sm = 8
-    const val Md = 12
-    const val Lg = 16
-    const val Modal = 24
+    const val Sm = 12
+    const val Md = 20
+    const val Lg = 28
+    const val Modal = 28
     const val Pill = 999
 }
 

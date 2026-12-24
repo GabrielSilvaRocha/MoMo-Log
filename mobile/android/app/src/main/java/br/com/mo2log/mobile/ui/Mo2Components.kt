@@ -3,13 +3,12 @@ package br.com.mo2log.mobile.ui
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import java.util.Locale
 
 object Mo2Components {
     fun label(
@@ -22,17 +21,20 @@ object Mo2Components {
         val view = TextView(context)
         view.text = text
         view.setTextColor(color)
-        view.textSize = size
+        view.textSize = size.coerceAtLeast(Mo2Type.Label)
         view.setLineSpacing(0f, 1.08f)
-        if (bold) view.typeface = Typeface.DEFAULT_BOLD
+        if (bold) {
+            // Titulos usam a fonte da marca; cronometros e textos menores continuam em Roboto.
+            view.typeface = if (size >= Mo2Type.SectionTitle && size < 48f) Mo2Fonts.display(context) else Mo2Fonts.Medium
+        }
         return view
     }
 
     fun kicker(context: Context, text: String): TextView {
         return label(
             context,
-            text.uppercase(Locale("pt", "BR")),
-            Mo2Colors.Primary,
+            text,
+            Mo2Colors.TextSecondary,
             Mo2Type.Label,
             true,
         )
@@ -59,20 +61,19 @@ object Mo2Components {
     fun badge(context: Context, text: String, active: Boolean = true): TextView {
         val view = label(
             context,
-            text.uppercase(Locale("pt", "BR")),
-            if (active) Mo2Colors.OnPrimary else Mo2Colors.TextPrimary,
+            text,
+            if (active) Mo2Colors.OnPrimarySoft else Mo2Colors.TextSecondary,
             Mo2Type.Label,
             true,
         )
         view.gravity = Gravity.CENTER
         view.setPadding(context.mo2Dp(Mo2Spacing.Md), 0, context.mo2Dp(Mo2Spacing.Md), 0)
         view.includeFontPadding = false
-        view.minHeight = context.mo2Dp(28)
+        view.minHeight = context.mo2Dp(32)
         view.background = Mo2Drawables.rounded(
             context,
-            if (active) Mo2Colors.Primary else Mo2Colors.SurfaceAlt,
-            Mo2Radius.Pill,
-            if (active) Mo2Colors.Primary else Mo2Colors.Border,
+            if (active) Mo2Colors.PrimarySoft else Mo2Colors.SurfaceAlt,
+            Mo2Radius.Sm,
         )
         return view
     }
@@ -86,25 +87,14 @@ object Mo2Components {
         val button = Button(context)
         button.text = text
         button.textSize = Mo2Type.Button
-        button.typeface = Typeface.DEFAULT_BOLD
-        button.setTextColor(
-            ColorStateList(
-                arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
-                intArrayOf(Mo2Colors.TextMuted, textColor),
-            ),
-        )
-        button.background = Mo2Drawables.pressed(
-            context = context,
-            color = color,
-            pressedColor = if (color == Mo2Colors.Primary) Mo2Colors.PrimaryDark else Mo2Colors.SurfaceElevated,
-            disabledColor = Mo2Colors.Disabled,
-            radiusDp = Mo2Radius.Md,
-            strokeColor = if (color == Mo2Colors.Primary) Mo2Colors.Primary else Mo2Colors.Border,
-        )
+        button.typeface = Mo2Fonts.Medium
+        button.stateListAnimator = null
+        button.maxLines = 2
+        styleButton(button, color, textColor)
         button.foreground = Mo2Drawables.rippleForeground(
             context,
             Mo2Colors.Ripple,
-            Mo2Radius.Md,
+            Mo2Radius.Pill,
         )
         button.isAllCaps = false
         button.gravity = Gravity.CENTER
@@ -119,6 +109,31 @@ object Mo2Components {
         return button
     }
 
+    /** O par de cores pedido pela tela define o papel do botao: principal, tonal, destrutivo ou neutro. */
+    fun styleButton(button: Button, color: Int, textColor: Int) {
+        val (fill, content) = when {
+            color == Mo2Colors.Primary -> Mo2Colors.Primary to Mo2Colors.OnPrimary
+            textColor == Mo2Colors.Error -> Mo2Colors.ErrorSoft to Mo2Colors.OnErrorSoft
+            textColor == Mo2Colors.Primary -> Mo2Colors.PrimarySoft to Mo2Colors.OnPrimarySoft
+            textColor == Mo2Colors.Running -> Mo2Colors.RunningSoft to Mo2Colors.OnRunningSoft
+            textColor == Mo2Colors.Warning -> Mo2Colors.WarningSoft to Mo2Colors.OnWarningSoft
+            else -> Mo2Colors.SurfaceAlt to textColor
+        }
+        button.setTextColor(
+            ColorStateList(
+                arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+                intArrayOf(Mo2Colors.TextSecondary, content),
+            ),
+        )
+        button.background = Mo2Drawables.pressed(
+            context = button.context,
+            color = fill,
+            pressedColor = if (color == Mo2Colors.Primary) Mo2Colors.PrimaryDark else fill,
+            disabledColor = Mo2Colors.Disabled,
+            radiusDp = Mo2Radius.Pill,
+        )
+    }
+
     fun bottomNavigationItem(
         context: Context,
         title: String,
@@ -126,7 +141,8 @@ object Mo2Components {
         active: Boolean,
         onClick: () -> Unit,
     ): LinearLayout {
-        val color = if (active) Mo2Colors.Primary else Mo2Colors.TextSecondary
+        val color = if (active) Mo2Colors.OnPrimarySoft else Mo2Colors.TextSecondary
+        val labelColor = if (active) Mo2Colors.TextPrimary else Mo2Colors.TextSecondary
         val item = LinearLayout(context)
         item.orientation = LinearLayout.VERTICAL
         item.gravity = Gravity.CENTER
@@ -149,20 +165,19 @@ object Mo2Components {
         item.contentDescription = if (active) "$title, selecionado" else title
         item.setOnClickListener { onClick() }
 
-        val indicator = View(context)
+        val indicator = FrameLayout(context)
         indicator.background = Mo2Drawables.rounded(
             context,
-            if (active) Mo2Colors.Primary else Color.TRANSPARENT,
+            if (active) Mo2Colors.PrimarySoft else Color.TRANSPARENT,
             Mo2Radius.Pill,
         )
-        val indicatorParams = LinearLayout.LayoutParams(context.mo2Dp(40), context.mo2Dp(3))
-        indicatorParams.setMargins(0, 0, 0, context.mo2Dp(Mo2Spacing.Xs))
-        item.addView(indicator, indicatorParams)
+        indicator.addView(
+            Mo2NavIconView(context, icon, color),
+            FrameLayout.LayoutParams(context.mo2Dp(24), context.mo2Dp(24), Gravity.CENTER),
+        )
+        item.addView(indicator, LinearLayout.LayoutParams(context.mo2Dp(64), context.mo2Dp(32)))
 
-        val iconView = Mo2NavIconView(context, icon, color)
-        item.addView(iconView, LinearLayout.LayoutParams(context.mo2Dp(24), context.mo2Dp(24)))
-
-        val label = label(context, title, color, Mo2Type.Label, active)
+        val label = label(context, title, labelColor, Mo2Type.Label, true)
         label.gravity = Gravity.CENTER
         label.includeFontPadding = false
         val labelParams = LinearLayout.LayoutParams(
@@ -188,7 +203,7 @@ object Mo2Components {
         val clamped = percent.coerceIn(0, 100)
         val bar = LinearLayout(context)
         bar.orientation = LinearLayout.HORIZONTAL
-        bar.background = Mo2Drawables.rounded(context, Mo2Colors.SurfaceAlt, Mo2Radius.Pill, Mo2Colors.Border)
+        bar.background = Mo2Drawables.rounded(context, Mo2Colors.SurfaceAlt, Mo2Radius.Pill)
 
         val fill = View(context)
         fill.background = Mo2Drawables.rounded(context, fillColor, Mo2Radius.Pill)

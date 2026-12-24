@@ -17,7 +17,7 @@ object Mo2Drawables {
         val drawable = GradientDrawable()
         drawable.setColor(color)
         drawable.cornerRadius = context.mo2Dp(radiusDp).toFloat()
-        if (strokeColor != null) drawable.setStroke(context.mo2Dp(strokeDp), strokeColor)
+        if (strokeColor != null && strokeColor != Mo2Colors.Border) drawable.setStroke(context.mo2Dp(strokeDp), strokeColor)
         return drawable
     }
 
@@ -32,7 +32,7 @@ object Mo2Drawables {
         val states = StateListDrawable()
         states.addState(
             intArrayOf(-android.R.attr.state_enabled),
-            rounded(context, disabledColor, radiusDp, Mo2Colors.Border),
+            rounded(context, disabledColor, radiusDp),
         )
         states.addState(
             intArrayOf(android.R.attr.state_pressed),
@@ -64,7 +64,31 @@ object Mo2Drawables {
         val drawable = GradientDrawable()
         drawable.setColor(color)
         drawable.cornerRadius = radiusPx.toFloat()
-        if (strokeColor != null) drawable.setStroke(context.mo2Dp(strokeDp), strokeColor)
+        if (strokeColor != null && strokeColor != Mo2Colors.Border) drawable.setStroke(context.mo2Dp(strokeDp), strokeColor)
         return drawable
+    }
+
+    /** Item de lista agrupada: cantos grandes nas pontas do grupo e pequenos entre os itens. */
+    fun segment(context: Context, color: Int, first: Boolean, last: Boolean): GradientDrawable {
+        val large = context.mo2Dp(24).toFloat()
+        val small = context.mo2Dp(6).toFloat()
+        val top = if (first) large else small
+        val bottom = if (last) large else small
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
+        }
+    }
+
+    /** Opcao de um grupo conectado; a selecionada vira pilula. */
+    fun connected(context: Context, color: Int, first: Boolean, last: Boolean, active: Boolean): GradientDrawable {
+        val large = context.mo2Dp(26).toFloat()
+        val small = context.mo2Dp(8).toFloat()
+        val left = if (first || active) large else small
+        val right = if (last || active) large else small
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadii = floatArrayOf(left, left, right, right, right, right, left, left)
+        }
     }
 }
