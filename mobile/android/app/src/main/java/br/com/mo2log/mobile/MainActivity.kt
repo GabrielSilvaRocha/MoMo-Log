@@ -103,7 +103,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.net.URL
 import kotlin.math.max
-import kotlin.math.pow
 import kotlin.math.roundToInt
 
 private const val SPORT_X20_LOG_TAG = "Mo2SportX20"
@@ -1301,12 +1300,12 @@ class MainActivity : Activity() {
 
     private fun renderHome(root: LinearLayout) {
         root.addView(weeklyWorkoutCarouselPanel())
-        if (hasFiveKmCycle()) root.addView(fiveKmRaceStatusPanel())
+        if (hasRaceCycle()) root.addView(raceStatusPanel())
         root.addView(weeklyDashboardPanel())
         root.addView(weeklyAgendaDashboardPanel())
     }
 
-    private fun fiveKmRaceStatusPanel(): View {
+    private fun raceStatusPanel(): View {
         val days = goalDaysUntilRace()
         val completed = days != null && days < 0L
         val next = todayRunningWorkout()
@@ -1639,7 +1638,7 @@ class MainActivity : Activity() {
             val hasRunning = runningEntries.isNotEmpty()
             val runningCompleted = hasRunning && runningEntries.all(::isRunWorkoutCompleted)
             val calendarDay = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(currentWeekDay(dayIndex).time)
-            val isRaceEve = calendarDay == "2026-08-15"
+            val isRaceEve = hasRaceCycle() && calendarDay == addDays(goalRaceDay(), -1)
             val title = when {
                 strengthPlan != null && running != null -> strengthPlan.title + " + " + running.title
                 strengthPlan != null -> strengthCarouselTitle(strengthPlan)
@@ -2068,14 +2067,14 @@ class MainActivity : Activity() {
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
         box.addView(label("PLANO HIBRIDO DA SEMANA", green, 13f, true))
-        box.addView(label("Musculacao 3x/semana + corrida para 5 km", white, 22f, true))
+        box.addView(label("Musculacao 3x/semana + corrida para " + goalDistanceLabel(), white, 22f, true))
         hybridWeekLines().forEach { line -> box.addView(label(line, white, 14f, false)) }
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         val workout = actionButton("Treino", green, bg)
         workout.setOnClickListener { switchTab("workout") }
         row.addView(workout, LinearLayout.LayoutParams(0, dp(50), 1f))
-        val running = actionButton("Corrida 5 km", surface2, white)
+        val running = actionButton("Corrida " + goalDistanceLabel(), surface2, white)
         running.setOnClickListener { switchTab("running") }
         row.addView(running, LinearLayout.LayoutParams(0, dp(50), 1f))
         box.addView(spacedRow(row))
@@ -2663,7 +2662,7 @@ class MainActivity : Activity() {
         }
 
         root.addView(runningCycleHeaderPanel())
-        if (isFiveKmCycleCompleted()) {
+        if (isRaceCycleCompleted()) {
             root.addView(runningCycleCompletedPanel())
             root.addView(runningFullPlanButton())
             return
@@ -2700,7 +2699,7 @@ class MainActivity : Activity() {
         box.addView(label("CICLO CONCLUIDO", green, 13f, true))
         box.addView(label(if (raceCompleted) "Prova registrada" else "Planejamento encerrado", white, 24f, true))
         box.addView(label(
-            "$completed/${runningPlan.size} sessoes registradas. O app nao reiniciara a semana 3.",
+            "$completed/${runningPlan.size} sessoes registradas. O app nao reiniciara a semana ${runningPlanWeekCount()}.",
             muted,
             14f,
             false,
@@ -2730,20 +2729,21 @@ class MainActivity : Activity() {
         return box
     }
 
-    private fun runningFiveKmForecastPanel(): View {
-        val forecast = runningFiveKmForecast()
-        val paceSeconds = (forecast.predictedSeconds.toDouble() / 5.0).roundToInt().toLong()
+    private fun runningRaceForecastPanel(): View {
+        val forecast = runningRaceForecast()
+        val paceSeconds = Mo2RaceForecastRules.paceSeconds(forecast.predictedSeconds, goalTargetDistanceKm())
         val predictedSpeed = 3600.0 / paceSeconds.coerceAtLeast(1L).toDouble()
         val goalDelta = forecast.predictedSeconds - forecast.goalSeconds
+        val tolerance = Mo2RaceForecastRules.scaledTolerance(10L, goalTargetDistanceKm())
         val comparison = when {
-            kotlin.math.abs(goalDelta) <= 10L -> Pair("Projecao alinhada com a meta", green)
+            kotlin.math.abs(goalDelta) <= tolerance -> Pair("Projecao alinhada com a meta", green)
             goalDelta > 0L -> Pair("Faltam " + formatDuration(goalDelta) + " para a meta", amber)
             else -> Pair("Projecao " + formatDuration(-goalDelta) + " mais rapida que a meta", green)
         }
         val trend = forecast.trendSeconds?.let { seconds ->
             when {
-                seconds <= -10L -> "Tendencia: melhora de " + formatDuration(-seconds)
-                seconds >= 10L -> "Tendencia: piora de " + formatDuration(seconds)
+                seconds <= -tolerance -> "Tendencia: melhora de " + formatDuration(-seconds)
+                seconds >= tolerance -> "Tendencia: piora de " + formatDuration(seconds)
                 else -> "Tendencia: estavel"
             }
         } ?: "Tendencia: aguardando mais corridas validas"
@@ -3031,13 +3031,13 @@ class MainActivity : Activity() {
     }
 
     private fun runningCompactForecastPanel(): View {
-        val forecast = runningFiveKmForecast()
+        val forecast = runningRaceForecast()
         val box = card(surface3)
         box.orientation = LinearLayout.HORIZONTAL
         box.gravity = Gravity.CENTER_VERTICAL
         val prediction = LinearLayout(this)
         prediction.orientation = LinearLayout.VERTICAL
-        prediction.addView(label("PROJECAO 5 KM", muted, 11f, true))
+        prediction.addView(label("PROJECAO " + goalDistanceLabel().uppercase(Locale("pt", "BR")), muted, 11f, true))
         prediction.addView(label(formatDuration(forecast.predictedSeconds), white, 20f, true))
         box.addView(prediction, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         val target = LinearLayout(this)
@@ -3045,7 +3045,7 @@ class MainActivity : Activity() {
         target.addView(label("META", muted, 11f, true))
         target.addView(label(formatDuration(forecast.goalSeconds), white, 20f, true))
         box.addView(target, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val open = workoutIconButton(Mo2ActionIcon.ChevronRight, Mo2Colors.Running, surface2, "Abrir previsao de 5 km")
+        val open = workoutIconButton(Mo2ActionIcon.ChevronRight, Mo2Colors.Running, surface2, "Abrir previsao de " + goalDistanceLabel())
         open.setOnClickListener {
             prefs.edit().putBoolean("running_settings_open", true).apply()
             requestedSection = "forecast"
@@ -3259,7 +3259,7 @@ class MainActivity : Activity() {
             requestedSection = ""
             render()
         })
-        val forecast = runningFiveKmForecastPanel()
+        val forecast = runningRaceForecastPanel()
         screen.addView(forecast)
         if (requestedSection == "forecast") pageScrollTarget = forecast
         val coach = runningSmartCoachPanel()
@@ -3527,7 +3527,7 @@ class MainActivity : Activity() {
         screen.orientation = LinearLayout.VERTICAL
         screen.addView(runningSubpageHeader(
             "Planejamento",
-            runningPlanWeekCount().toString() + " semanas + prova de 5 km",
+            runningPlanWeekCount().toString() + " semanas + prova de " + goalDistanceLabel(),
         ) {
             prefs.edit().putBoolean("running_full_plan_open", false).apply()
             render()
@@ -7875,7 +7875,7 @@ class MainActivity : Activity() {
             "Series: " + current.optInt("sets") + " (anterior " + previous.optInt("sets") + ")",
             "Volume: " + current.optInt("volume") + " kg (anterior " + previous.optInt("volume") + " kg)",
             "Corrida: " + formatKm(current.optDouble("run_distance")) + " (anterior " + formatKm(previous.optDouble("run_distance")) + ")",
-            "Previsao 5 km: " + formatDuration(runningFiveKmForecast().predictedSeconds),
+            "Previsao " + goalDistanceLabel() + ": " + formatDuration(runningRaceForecast().predictedSeconds),
         ).joinToString("\n")
         copyTextToClipboard("Mo2 LOG relatorio V12", report, "Relatorio V12 copiado.")
     }
@@ -9722,7 +9722,7 @@ class MainActivity : Activity() {
         localInsights().forEach { insight -> box.addView(label("- " + insight, white, 15f, false)) }
         root.addView(box)
         root.addView(v12CoachDecisionPanel())
-        root.addView(runningFiveKmForecastPanel())
+        root.addView(runningRaceForecastPanel())
 
         val report = card()
         report.orientation = LinearLayout.VERTICAL
@@ -13441,7 +13441,7 @@ class MainActivity : Activity() {
         if (stats.optInt("week_sets") < 30) insights.add("Semana ainda com volume baixo. Priorize consistencia antes de aumentar carga.")
         else insights.add("Boa consistencia semanal. Mantenha progressao gradual.")
         if (stats.optString("avg_rpe") != "-") insights.add("Use RPE medio para decidir progressao: acima de 9 pede cautela; abaixo de 7 permite subir carga.")
-        if (runLogs().length() == 0) insights.add("Nenhuma corrida salva. Use Corrida para registrar esteira e controlar 5 km.")
+        if (runLogs().length() == 0) insights.add("Nenhuma corrida salva. Use Corrida para registrar esteira e acompanhar a meta de " + goalDistanceLabel() + ".")
         if (stats.optInt("total_sets") == 0) insights.add("Primeiro passo: salve uma serie real no Treino.")
         return insights
     }
@@ -13795,12 +13795,12 @@ class MainActivity : Activity() {
         return array
     }
 
-    private fun runningFiveKmForecast(): RunningForecast {
+    private fun runningRaceForecast(): RunningForecast {
         val goal = goalTargetSeconds()
         val samples = recentRunLogItems(20)
             .filterNot { it.optBoolean("manual", false) }
             .mapNotNull { item ->
-                projectedFiveKmSeconds(item)?.let { seconds -> Pair(seconds, item.optDouble("distance")) }
+                projectedRaceSeconds(item)?.let { seconds -> Pair(seconds, item.optDouble("distance")) }
             }
             .take(8)
 
@@ -13811,7 +13811,7 @@ class MainActivity : Activity() {
                 ?.speedKmh
                 ?.takeIf { it > 0.0 }
                 ?: 8.0
-            val predicted = ((5.0 / referenceSpeed) * 3600.0).roundToInt().toLong().coerceIn(900L, 7200L)
+            val predicted = Mo2RaceForecastRules.secondsAtSpeed(goalTargetDistanceKm(), referenceSpeed)
             return RunningForecast(
                 predictedSeconds = predicted,
                 goalSeconds = goal,
@@ -13826,11 +13826,7 @@ class MainActivity : Activity() {
         val recent = samples.take(5)
         val predicted = medianSeconds(recent.map { it.first })
         val distance = recent.sumOf { it.second }
-        val confidence = when {
-            recent.size >= 5 && distance >= 20.0 -> "Alta"
-            recent.size >= 2 && distance >= 6.0 -> "Media"
-            else -> "Baixa"
-        }
+        val confidence = Mo2RaceForecastRules.confidence(recent.size, distance, goalTargetDistanceKm())
         val trend = if (samples.size >= 4) {
             medianSeconds(samples.take(2).map { it.first }) - medianSeconds(samples.drop(2).take(2).map { it.first })
         } else {
@@ -13847,15 +13843,11 @@ class MainActivity : Activity() {
         )
     }
 
-    private fun projectedFiveKmSeconds(item: JSONObject): Long? {
-        val distance = item.optDouble("distance")
-        if (distance !in 1.0..20.0) return null
-        val pace = historyRunPaceSeconds(item)
-        if (pace <= 0L) return null
-        val measuredSeconds = pace.toDouble() * distance
-        val projected = (measuredSeconds * (5.0 / distance).pow(1.06)).roundToInt().toLong()
-        return projected.takeIf { it in 900L..7200L }
-    }
+    private fun projectedRaceSeconds(item: JSONObject): Long? = Mo2RaceForecastRules.projectedSeconds(
+        distanceKm = item.optDouble("distance"),
+        paceSecondsPerKm = historyRunPaceSeconds(item),
+        targetDistanceKm = goalTargetDistanceKm(),
+    )
 
     private fun medianSeconds(values: List<Long>): Long {
         if (values.isEmpty()) return 0L
@@ -13867,7 +13859,7 @@ class MainActivity : Activity() {
     private fun validRecentRunItems(limit: Int): List<JSONObject> {
         return recentRunLogItems(max(limit * 3, limit))
             .filterNot { it.optBoolean("manual", false) }
-            .filter { projectedFiveKmSeconds(it) != null }
+            .filter { projectedRaceSeconds(it) != null }
             .take(limit)
     }
 
@@ -13878,7 +13870,9 @@ class MainActivity : Activity() {
         val weekWorkouts = currentRunningWeekWorkouts()
         val completedThisWeek = validCompletedRunCount(weekWorkouts)
         val plannedAvgSpeed = plannedAverageSpeed(weekWorkouts)
-        val forecast = runningFiveKmForecast()
+        val forecast = runningRaceForecast()
+        val worseningTrend = Mo2RaceForecastRules.scaledTolerance(45L, goalTargetDistanceKm())
+        val stableTrend = Mo2RaceForecastRules.scaledTolerance(10L, goalTargetDistanceKm())
         val recentSpeeds = recent.mapNotNull { item ->
             historyRunPaceSeconds(item).takeIf { it > 0L }?.let { 3600.0 / it.toDouble() }
         }
@@ -13898,18 +13892,18 @@ class MainActivity : Activity() {
                 headline = "Reduzir e recuperar"
                 reason = "Prontidao ou RPE recente pede cautela. Reduza velocidade e distancia antes de voltar a progredir."
             }
-            readiness == "yellow" || (avgRpe != null && avgRpe >= 8.0) || (forecast.trendSeconds ?: 0L) >= 45L -> {
+            readiness == "yellow" || (avgRpe != null && avgRpe >= 8.0) || (forecast.trendSeconds ?: 0L) >= worseningTrend -> {
                 suggestedOffset = (currentOffset - 0.1).coerceIn(-2.0, 2.0)
                 suggestedScale = (currentScale - 0.02).coerceIn(0.60, 1.40)
                 headline = "Consolidar esta semana"
-                reason = "O esforco ou a tendencia de 5 km subiu. Um ajuste pequeno ajuda a recuperar consistencia sem abandonar o ciclo."
+                reason = "O esforco ou a tendencia de " + goalDistanceLabel() + " subiu. Um ajuste pequeno ajuda a recuperar consistencia sem abandonar o ciclo."
             }
             completedThisWeek >= 4 && avgRecentSpeed != null && avgRecentSpeed >= plannedAvgSpeed - 0.2 &&
-                (avgRpe == null || avgRpe <= 7.5) && (forecast.trendSeconds == null || forecast.trendSeconds <= 10L) -> {
+                (avgRpe == null || avgRpe <= 7.5) && (forecast.trendSeconds == null || forecast.trendSeconds <= stableTrend) -> {
                 suggestedOffset = (currentOffset + 0.1).coerceIn(-2.0, 2.0)
                 suggestedScale = (currentScale + 0.02).coerceIn(0.60, 1.40)
                 headline = "Subir levemente"
-                reason = "Consistencia, RPE e previsao de 5 km estao controlados. Proximo passo: +0,1 km/h e um pequeno aumento de distancia."
+                reason = "Consistencia, RPE e previsao de " + goalDistanceLabel() + " estao controlados. Proximo passo: +0,1 km/h e um pequeno aumento de distancia."
             }
             completedThisWeek >= 2 && avgRecentSpeed != null && avgRecentSpeed >= plannedAvgSpeed &&
                 (avgRpe == null || avgRpe <= 7.5) -> {
@@ -13975,7 +13969,7 @@ class MainActivity : Activity() {
         for (index in 0 until logs.length()) {
             val item = logs.getJSONObject(index)
             val workoutId = item.optString("run_workout_id")
-            if (workoutId in workoutIds && !item.optBoolean("manual", false) && projectedFiveKmSeconds(item) != null) {
+            if (workoutId in workoutIds && !item.optBoolean("manual", false) && projectedRaceSeconds(item) != null) {
                 completedIds.add(workoutId)
             }
         }
@@ -14013,7 +14007,7 @@ class MainActivity : Activity() {
     }
 
     private fun currentRunningWeekWorkouts(): List<RunningWorkout> {
-        if (isFiveKmCycleCompleted()) return emptyList()
+        if (isRaceCycleCompleted()) return emptyList()
         val week = currentRunningPlanWeek()
         return runningPlan.filter { it.week == week }.ifEmpty { runningPlan.take(5) }
     }
@@ -14034,7 +14028,7 @@ class MainActivity : Activity() {
     private fun runningPlanWeekCount(): Int = runningPlan.maxOfOrNull { it.week }?.coerceAtLeast(1) ?: 1
 
     private fun todayRunningWorkout(): RunningWorkout? {
-        if (isFiveKmCycleCompleted()) return null
+        if (isRaceCycleCompleted()) return null
         runningPlan.firstOrNull { workout ->
             !isRunWorkoutCompleted(workout) && scheduledDayFor(workout) == dayKey()
         }?.let { return it }
@@ -14096,8 +14090,10 @@ class MainActivity : Activity() {
         return runningPlan.any { workout -> workout.cycleId == Mo2FiveKmPlan.CycleId }
     }
 
-    private fun isFiveKmCycleCompleted(): Boolean {
-        return hasFiveKmCycle() && (goalDaysUntilRace()?.let { it < 0L } ?: false)
+    private fun hasRaceCycle(): Boolean = hasFiveKmCycle() || runningPlan.any { it.isRace }
+
+    private fun isRaceCycleCompleted(): Boolean {
+        return hasRaceCycle() && (goalDaysUntilRace()?.let { it < 0L } ?: false)
     }
 
     private fun completedRunWorkoutIds(): Set<String> {
@@ -14307,7 +14303,7 @@ class MainActivity : Activity() {
             ?: "Prova principal"
     }
 
-    private fun goalDistanceLabel(): String = formatKm(goalTargetDistanceKm())
+    private fun goalDistanceLabel(): String = Mo2RaceForecastRules.distanceLabel(goalTargetDistanceKm())
 
     private fun goalRaceLongLabel(): String {
         val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -14413,7 +14409,7 @@ class MainActivity : Activity() {
         return when (currentTab) {
             "home" -> ""
             "workout" -> "Registro guiado com timer, midia de execucao, edicao e desfazer serie."
-            "running" -> "Seu proximo treino, progresso e meta para os 5 km."
+            "running" -> "Seu proximo treino, progresso e meta para os " + goalDistanceLabel() + "."
             "more" -> ""
             "plan_editor" -> "Edite seu plano pessoal de musculacao e corrida direto no celular."
             "exercises" -> "Catalogo completo com busca, midia por link, favoritos e alternativas."

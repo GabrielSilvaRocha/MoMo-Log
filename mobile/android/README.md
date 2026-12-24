@@ -385,3 +385,10 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano de corrida aceita ciclos de ate 52 semanas (antes, 12).
 - Sessoes das semanas 13 em diante gravadas como semana 12 recuperam a semana correta pela data, sem reimportar o plano.
 - Android usa versionCode 1258 e versionName 12.5.8.
+
+## v12.5.9
+
+- Textos, projecao, pace, tendencia e confianca da corrida seguem a distancia da prova configurada, e nao mais 5 km fixos.
+- O cartao da proxima prova na Home, o descanso da vespera e o encerramento do ciclo valem para qualquer plano com prova.
+- As metas e os registros salvos nao mudam.
+- Android usa versionCode 1259 e versionName 12.5.9.
