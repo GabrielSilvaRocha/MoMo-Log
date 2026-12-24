@@ -298,9 +298,16 @@ class RemoteExerciseMediaView(
     @TargetApi(Build.VERSION_CODES.P)
     private fun loadSingleMedia(link: String) {
         Thread {
-            val cachedFile = mediaFileWithCache(link)
+            val bundled = link.startsWith(BundledMediaPrefix)
+            val cachedFile = if (bundled) null else mediaFileWithCache(link)
             val drawable = try {
-                cachedFile?.let { (file, _) -> ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) }
+                if (bundled) {
+                    ImageDecoder.decodeDrawable(
+                        ImageDecoder.createSource(context.assets, link.removePrefix(BundledMediaPrefix)),
+                    )
+                } else {
+                    cachedFile?.let { (file, _) -> ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) }
+                }
             } catch (_: Exception) {
                 null
             }
@@ -343,8 +350,8 @@ class RemoteExerciseMediaView(
                     if (isAttachedToWindow && !framePlaybackPaused) handler.post(frameLoop)
                     status.text = when {
                         cachedCount == frames.size -> "Fonte: cache local"
-                        cachedCount > 0 -> "Fonte: Free Exercise DB + cache"
-                        else -> "Fonte: Free Exercise DB"
+                        cachedCount > 0 -> "Fonte: link personalizado + cache"
+                        else -> "Fonte: link personalizado"
                     }
                     if (!showSourceLabel) status.visibility = GONE
                 } else {
@@ -8782,7 +8789,14 @@ class MainActivity : Activity() {
         return base.copy(
             name = override.optString("name", base.name).ifBlank { base.name },
             description = if (override.has("description")) override.optString("description") else base.description,
-            links = if (override.has("links")) jsonStringList(override.optJSONArray("links")) else base.links,
+            links = if (override.has("links")) {
+                Mo2PersonalPlanRules.replaceRetiredMediaLinks(
+                    jsonStringList(override.optJSONArray("links")),
+                    base.links,
+                )
+            } else {
+                base.links
+            },
         )
     }
 
@@ -8944,6 +8958,7 @@ class MainActivity : Activity() {
             normalized("Mesa flexora") to listOf("Mesa flexora", "Cadeira flexora", "Flexora unilateral"),
             normalized("Stiff") to listOf("Stiff com barra", "Stiff com halteres", "Levantamento terra romeno"),
             normalized("Panturrilha") to listOf("Panturrilha em pé na máquina", "Panturrilha no leg press", "Panturrilha sentada na máquina"),
+            normalized("Panturrilha sentado") to listOf("Panturrilha sentada na máquina", "Panturrilha sentada com halteres"),
             normalized("Abdominal na polia") to listOf("Abdominal crunch na polia", "Abdominal crunch na máquina", "Abdominal crunch no solo"),
             normalized("Abdominal ou prancha") to listOf("Abdominal crunch no solo", "Prancha frontal", "Abdominal remador"),
             normalized("Mobilidade final") to listOf("Bird dog", "Dead bug", "Pallof press"),
@@ -9488,6 +9503,10 @@ class MainActivity : Activity() {
         sheet.addView(sheetActionRow("Limpar cache de mídia", mediaCacheFileCount().toString() + " arquivos · " + mediaCacheSizeLabel(), Mo2ActionIcon.Image) {
             dialog.dismiss()
             clearMediaCache()
+        })
+        sheet.addView(sheetActionRow("Créditos das animações", "Fontes e licenças dos exercícios", Mo2ActionIcon.Image) {
+            dialog.dismiss()
+            showMediaCreditsDialog()
         })
         if (prefs.contains(preImportBackupKey)) {
             sheet.addView(sheetActionRow("Desfazer última importação", "Restaurar a cópia anterior", Mo2ActionIcon.History, amber) {
@@ -14176,6 +14195,10 @@ class MainActivity : Activity() {
             exercises.forEach { exercise ->
                 val match = catalogMatchForWorkoutExercise(exercise) ?: return@forEach
                 match.links.forEach { link ->
+                    if (link.startsWith("asset://")) {
+                        available += 1
+                        return@forEach
+                    }
                     val file = File(mediaCacheDir(), Integer.toHexString(link.hashCode()) + ".img")
                     if (file.exists() && file.length() > 0L) {
                         available += 1
@@ -14209,6 +14232,21 @@ class MainActivity : Activity() {
         } catch (_: Exception) {
             false
         }
+    }
+
+    private fun showMediaCreditsDialog() {
+        val credits = assets.open("exercise_media_credits.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val text = label(credits, white, 14f, false)
+        text.autoLinkMask = android.text.util.Linkify.WEB_URLS
+        text.text = credits
+        text.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Md), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Md))
+        val scroll = ScrollView(this)
+        scroll.addView(text)
+        AlertDialog.Builder(this)
+            .setTitle("Créditos das animações")
+            .setView(scroll)
+            .setPositiveButton("Fechar", null)
+            .show()
     }
 
     private fun clearMediaCache() {

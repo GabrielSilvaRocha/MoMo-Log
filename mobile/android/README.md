@@ -399,6 +399,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v12.7.0
+
+- Os 324 exercicios do catalogo agora usam animacoes guardadas no app, sem internet, no estilo boneco 3D com o musculo destacado.
+- Cada associacao entre exercicio e animacao foi conferida; fontes, licencas e as aproximacoes estao em `docs/mobile/exercise-animations.md`.
+- `Panturrilha sentado` agora encontra a animacao da panturrilha sentada na maquina.
+- Perfil e dados > Midias e historico ganhou os creditos das animacoes.
+- Android usa versionCode 1270 e versionName 12.7.0.
+
 ## v12.6.1
 
 - No Treino, arrastar uma serie para a esquerda agora remove a serie. O fundo fica vermelho e a lixeira aparece a direita; soltar antes da metade do caminho cancela, e o aviso com Desfazer continua.

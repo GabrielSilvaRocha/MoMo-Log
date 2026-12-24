@@ -4,7 +4,7 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 ## Estado atual
 
-- Android nativo pessoal: v12.6.1.
+- Android nativo pessoal: v12.7.0.
 - Dados locais preservados em `SharedPreferences`, sem depender do PC ou de um backend.
 - Musculacao, corrida guiada, catalogo, historico editavel, estatisticas, metas, coach e backup JSON ativos.
 - Redesign do Figma consolidado no Android nativo e mantido na branch `main`.
@@ -233,7 +233,7 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 
 - A aba Exercicios passa a usar o catalogo importado do pacote `catalogo_exercicios_musculacao_links_repo.zip`.
 - O APK inclui 324 exercicios com grupo muscular, equipamento, nivel, musculos primarios/secundarios, cuidados tecnicos e alternativas.
-- As imagens de execucao sao carregadas por link do Free Exercise DB e alternadas no app como frames de demonstracao.
+- As animacoes de execucao ficam dentro do app e funcionam sem internet.
 - Adiciona busca por nome, musculo ou equipamento e filtros por grupo muscular.
 - O app Android passa para versionCode 850 / versionName 8.5.0.
 
@@ -763,6 +763,14 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v12.7.0 - Animacoes dentro do app
+
+- Os 324 exercicios do catalogo agora usam animacoes guardadas no app, sem internet, no estilo boneco 3D com o musculo destacado.
+- Cada associacao entre exercicio e animacao foi conferida; fontes, licencas e as aproximacoes estao em `docs/mobile/exercise-animations.md`.
+- `Panturrilha sentado` agora encontra a animacao da panturrilha sentada na maquina.
+- Perfil e dados > Midias e historico ganhou os creditos das animacoes.
+- Android usa versionCode 1270 e versionName 12.7.0.
 
 ## v12.6.1 - Arrastar para excluir serie
 

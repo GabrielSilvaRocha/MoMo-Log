@@ -61,6 +61,12 @@ object Mo2PersonalPlanRules {
         )
     }
 
+    /** Links antigos do Free Exercise DB, salvos numa personalizacao, voltam a midia incluida no app. */
+    fun replaceRetiredMediaLinks(saved: List<String>, bundled: List<String>): List<String> {
+        val kept = saved.filterNot { link -> link.contains("/free-exercise-db/", ignoreCase = true) }
+        return if (kept.isEmpty() && saved.isNotEmpty()) bundled else kept
+    }
+
     fun canonicalWorkoutExerciseName(name: String): String {
         return when (normalize(name)) {
             "agachamento guiado" -> "Agachamento no Smith"
