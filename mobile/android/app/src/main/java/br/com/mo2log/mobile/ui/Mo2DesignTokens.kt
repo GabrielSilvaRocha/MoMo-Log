@@ -1,25 +1,39 @@
 package br.com.mo2log.mobile.ui
 
 import android.content.Context
-import android.graphics.Color
 import kotlin.math.roundToInt
 
 object Mo2Colors {
-    val Background: Int = Color.rgb(15, 23, 42)
-    val Surface: Int = Color.rgb(17, 24, 39)
-    val SurfaceAlt: Int = Color.rgb(30, 41, 59)
-    val SurfaceElevated: Int = Color.rgb(36, 54, 74)
-    val Border: Int = Color.rgb(51, 65, 85)
-    val Primary: Int = Color.rgb(34, 197, 94)
-    val PrimaryDark: Int = Color.rgb(22, 163, 74)
-    val PrimarySoft: Int = Color.rgb(20, 83, 45)
-    val TextPrimary: Int = Color.rgb(248, 250, 252)
-    val TextSecondary: Int = Color.rgb(148, 163, 184)
-    val TextMuted: Int = Color.rgb(100, 116, 139)
-    val Disabled: Int = Color.rgb(71, 85, 105)
-    val Warning: Int = Color.rgb(250, 204, 21)
-    val Error: Int = Color.rgb(239, 68, 68)
-    val Running: Int = Color.rgb(56, 189, 248)
+    var palette: Mo2Palette = Mo2Palettes.LegacyDark
+
+    val Background: Int get() = palette.background
+    val Surface: Int get() = palette.surface
+    val SurfaceAlt: Int get() = palette.surfaceAlt
+    val SurfaceElevated: Int get() = palette.surfaceElevated
+    val Border: Int get() = palette.border
+    val Outline: Int get() = palette.outline
+    val Primary: Int get() = palette.primary
+    val PrimaryDark: Int get() = palette.primaryPressed
+    val OnPrimary: Int get() = palette.onPrimary
+    val PrimarySoft: Int get() = palette.primaryContainer
+    val OnPrimarySoft: Int get() = palette.onPrimaryContainer
+    val PrimaryBar: Int get() = palette.primaryBar
+    val TextPrimary: Int get() = palette.textPrimary
+    val TextSecondary: Int get() = palette.textSecondary
+    val TextMuted: Int get() = palette.textMuted
+    val Disabled: Int get() = palette.disabled
+    val Warning: Int get() = palette.warning
+    val WarningSoft: Int get() = palette.warningContainer
+    val OnWarningSoft: Int get() = palette.onWarningContainer
+    val Error: Int get() = palette.error
+    val ErrorSoft: Int get() = palette.errorContainer
+    val OnErrorSoft: Int get() = palette.onErrorContainer
+    val Running: Int get() = palette.running
+    val RunningSoft: Int get() = palette.runningContainer
+    val RunningFaint: Int get() = palette.runningContainerSoft
+    val OnRunningSoft: Int get() = palette.onRunningContainer
+    val RunningBar: Int get() = palette.runningBar
+    val Ripple: Int get() = palette.ripple
 }
 
 object Mo2Spacing {

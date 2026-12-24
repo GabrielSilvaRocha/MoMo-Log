@@ -124,7 +124,7 @@ class Mo2WeeklyAgendaView(
         val progress = Mo2Components.label(
             context,
             "$completedActivities / $totalActivities",
-            Mo2Colors.Background,
+            Mo2Colors.OnPrimary,
             Mo2Type.BodySmall,
             true,
         )
@@ -265,7 +265,7 @@ class Mo2WeeklyAgendaView(
         detail.addView(Mo2Components.label(context, day.meta, Mo2Colors.TextPrimary, Mo2Type.BodySmall, true).apply {
             setPadding(0, context.mo2Dp(Mo2Spacing.Sm), 0, 0)
         })
-        val fullPlan = Mo2Components.actionButton(context, "Planejamento completo", Mo2Colors.Primary, Mo2Colors.Background)
+        val fullPlan = Mo2Components.actionButton(context, "Planejamento completo", Mo2Colors.Primary, Mo2Colors.OnPrimary)
         fullPlan.maxLines = 1
         fullPlan.setAutoSizeTextTypeUniformWithConfiguration(12, 16, 1, TypedValue.COMPLEX_UNIT_SP)
         fullPlan.setOnClickListener { onOpenFullPlan() }
@@ -324,8 +324,8 @@ class Mo2WeeklyAgendaView(
 
     private fun statusBadge(status: Mo2WeeklyAgendaStatus): TextView {
         val (text, foreground, background) = when (status) {
-            Mo2WeeklyAgendaStatus.Completed -> Triple("Feito", Mo2Colors.Background, Mo2Colors.Primary)
-            Mo2WeeklyAgendaStatus.Partial -> Triple("Parcial", Mo2Colors.Background, Mo2Colors.Warning)
+            Mo2WeeklyAgendaStatus.Completed -> Triple("Feito", Mo2Colors.OnPrimary, Mo2Colors.Primary)
+            Mo2WeeklyAgendaStatus.Partial -> Triple("Parcial", Mo2Colors.OnPrimary, Mo2Colors.Warning)
             Mo2WeeklyAgendaStatus.Pending -> Triple("Pendente", Mo2Colors.TextSecondary, Mo2Colors.SurfaceAlt)
             Mo2WeeklyAgendaStatus.Recovery -> Triple("Recuperar", Mo2Colors.Running, Mo2Colors.SurfaceAlt)
         }
@@ -341,7 +341,7 @@ class Mo2WeeklyAgendaView(
     private fun accentFor(day: Mo2WeeklyAgendaDay): Int = when {
         day.hasStrength -> Mo2Colors.Primary
         day.hasRunning -> Mo2Colors.Running
-        else -> Color.rgb(45, 212, 191)
+        else -> Mo2Colors.TextSecondary
     }
 
     private fun statusLabel(status: Mo2WeeklyAgendaStatus): String = when (status) {
@@ -367,7 +367,7 @@ private class Mo2AgendaStatusDotsView(
         val activities = mutableListOf<Pair<Int, Boolean>>()
         if (hasStrength) activities.add(Mo2Colors.Primary to strengthCompleted)
         if (hasRunning) activities.add(Mo2Colors.Running to runningCompleted)
-        if (activities.isEmpty()) activities.add(Color.rgb(45, 212, 191) to false)
+        if (activities.isEmpty()) activities.add(Mo2Colors.TextSecondary to false)
         val gap = context.mo2Dp(5).toFloat()
         val radius = context.mo2Dp(3).toFloat()
         val totalWidth = activities.size * radius * 2f + (activities.size - 1) * gap
@@ -443,7 +443,7 @@ private class Mo2AgendaActivityIconView(
         val scale = size / 52f
         canvas.save()
         canvas.scale(scale, scale)
-        paint.color = Color.rgb(45, 212, 191)
+        paint.color = Mo2Colors.TextSecondary
         paint.strokeWidth = 2.4f
         val leaf = Path().apply {
             moveTo(13f, 31f)

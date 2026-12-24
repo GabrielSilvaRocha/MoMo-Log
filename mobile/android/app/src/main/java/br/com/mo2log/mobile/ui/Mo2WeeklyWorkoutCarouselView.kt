@@ -165,7 +165,7 @@ class Mo2WeeklyWorkoutCarouselView(
         }
 
         val bandTop = card.bottom - card.height() * 0.31f
-        fillPaint.color = Color.rgb(12, 24, 40)
+        fillPaint.color = Mo2Colors.SurfaceAlt
         canvas.drawRect(card.left, bandTop, card.right, card.bottom, fillPaint)
 
         val horizontalPadding = context.mo2Dp(Mo2Spacing.Lg).toFloat()

@@ -60,7 +60,7 @@ object Mo2Components {
         val view = label(
             context,
             text.uppercase(Locale("pt", "BR")),
-            if (active) Mo2Colors.Background else Mo2Colors.TextPrimary,
+            if (active) Mo2Colors.OnPrimary else Mo2Colors.TextPrimary,
             Mo2Type.Label,
             true,
         )
@@ -81,7 +81,7 @@ object Mo2Components {
         context: Context,
         text: String,
         color: Int = Mo2Colors.Primary,
-        textColor: Int = Mo2Colors.Background,
+        textColor: Int = Mo2Colors.OnPrimary,
     ): Button {
         val button = Button(context)
         button.text = text
@@ -103,7 +103,7 @@ object Mo2Components {
         )
         button.foreground = Mo2Drawables.rippleForeground(
             context,
-            Color.argb(52, 248, 250, 252),
+            Mo2Colors.Ripple,
             Mo2Radius.Md,
         )
         button.isAllCaps = false
@@ -139,7 +139,7 @@ object Mo2Components {
         item.setBackgroundColor(Color.TRANSPARENT)
         item.foreground = Mo2Drawables.rippleForeground(
             context,
-            Color.argb(44, 34, 197, 94),
+            Mo2Colors.Ripple,
             Mo2Radius.Md,
         )
         item.minimumHeight = context.mo2Dp(64)

@@ -141,10 +141,10 @@ class Mo2WeeklyDashboardView(
         val bottomIconY = contentTop + contentHeight * 0.66f
         val bottomValueY = contentTop + contentHeight * 0.875f
 
-        drawMetric(canvas, firstX, topIconY, topValueY, data.completedSets.toString() + " / " + data.setTarget, MetricIcon.Sets, Mo2Colors.Primary, Color.rgb(20, 83, 45), columnWidth)
-        drawMetric(canvas, secondX, topIconY, topValueY, data.volumeKg.toString() + " kg", MetricIcon.Volume, Mo2Colors.Warning, Color.rgb(112, 80, 0), columnWidth)
-        drawMetric(canvas, firstX, bottomIconY, bottomValueY, Mo2WeeklyDashboardFormatter.distance(data.distanceKm), MetricIcon.Distance, Mo2Colors.Running, Color.rgb(7, 89, 133), columnWidth)
-        drawMetric(canvas, secondX, bottomIconY, bottomValueY, Mo2WeeklyDashboardFormatter.activityTime(data.activitySeconds), MetricIcon.Time, Color.rgb(45, 212, 191), Color.rgb(17, 94, 89), columnWidth)
+        drawMetric(canvas, firstX, topIconY, topValueY, data.completedSets.toString() + " / " + data.setTarget, MetricIcon.Sets, Mo2Colors.Primary, Mo2Colors.PrimarySoft, columnWidth)
+        drawMetric(canvas, secondX, topIconY, topValueY, data.volumeKg.toString() + " kg", MetricIcon.Volume, Mo2Colors.Warning, Mo2Colors.WarningSoft, columnWidth)
+        drawMetric(canvas, firstX, bottomIconY, bottomValueY, Mo2WeeklyDashboardFormatter.distance(data.distanceKm), MetricIcon.Distance, Mo2Colors.Running, Mo2Colors.RunningSoft, columnWidth)
+        drawMetric(canvas, secondX, bottomIconY, bottomValueY, Mo2WeeklyDashboardFormatter.activityTime(data.activitySeconds), MetricIcon.Time, Mo2Colors.Running, Mo2Colors.RunningSoft, columnWidth)
     }
 
     private fun drawDashboardTitle(canvas: Canvas) {
@@ -175,7 +175,7 @@ class Mo2WeeklyDashboardView(
         val radius = diameter / 2f - stroke / 2f
         val ring = RectF(centerX - radius, centerY - radius, centerX + radius, centerY + radius)
         strokePaint.strokeWidth = stroke
-        strokePaint.color = Color.rgb(74, 96, 120)
+        strokePaint.color = Mo2Colors.Outline
         canvas.drawOval(ring, strokePaint)
         if (percent > 0) {
             strokePaint.color = accent
