@@ -467,7 +467,15 @@ class MainActivity : Activity() {
 
     private val prefs by lazy { getSharedPreferences("mo2log_native", Context.MODE_PRIVATE) }
     private val plans: List<WorkoutPlan>
-        get() = resolveWorkoutPlanCatalogLinks(buildWorkoutPlans())
+        get() {
+            // Lido dezenas de vezes por tela: so remonta quando o plano salvo ou o catalogo mudam.
+            val key = Pair(prefs.getString("custom_workout_plans", null), catalog)
+            plansCache?.let { (cachedKey, cached) ->
+                if (cachedKey.second === key.second && cachedKey.first == key.first) return cached
+            }
+            return resolveWorkoutPlanCatalogLinks(buildWorkoutPlans()).also { plansCache = Pair(key, it) }
+        }
+    private var plansCache: Pair<Pair<String?, List<CatalogExercise>>, List<WorkoutPlan>>? = null
     @Volatile
     private var catalogCache: List<CatalogExercise>? = null
     @Volatile
@@ -483,7 +491,13 @@ class MainActivity : Activity() {
             resetCatalogDerivedCaches()
         }
     private val runningPlan: List<RunningWorkout>
-        get() = buildRunningPlan()
+        get() {
+            val key = listOf("custom_running_plan", "running_speed_offset", "running_distance_scale")
+                .map { name -> prefs.getString(name, null) }
+            runningPlanCache?.let { (cachedKey, cached) -> if (cachedKey == key) return cached }
+            return buildRunningPlan().also { runningPlanCache = Pair(key, it) }
+        }
+    private var runningPlanCache: Pair<List<String?>, List<RunningWorkout>>? = null
     private val primaryNavItems = listOf(
         NavItem("home", "Início"),
         NavItem("workout", "Treino"),
@@ -619,9 +633,30 @@ class MainActivity : Activity() {
         Mo2Theme.apply(this)
         if (before == Mo2Colors.palette && !force) return
         val scrollY = pageScrollView?.scrollY ?: 0
+        val typed = pageTextFields().map { field -> field.text.toString() }
         render()
+        val fields = pageTextFields()
+        if (fields.size == typed.size) {
+            fields.forEachIndexed { index, field ->
+                if (field.text.toString() != typed[index]) field.setText(typed[index])
+            }
+        }
         pageScrollView?.let { scroll -> scroll.post { scroll.scrollTo(0, scrollY) } }
     }
+
+    /** Campos da pagina em ordem, para manter o que foi digitado e ainda nao foi salvo. */
+    private fun pageTextFields(): List<EditText> {
+        val fields = mutableListOf<EditText>()
+        fun collect(view: View?) {
+            if (view is EditText) fields.add(view)
+            if (view is ViewGroup) for (i in 0 until view.childCount) collect(view.getChildAt(i))
+        }
+        collect(pageScrollView)
+        return fields
+    }
+
+    /** As fotos dos exercicios sao 3:2; reservar a altura evita que os botoes pulem ao carregar. */
+    private fun exerciseMediaMinHeight(): Int = (resources.displayMetrics.widthPixels - dp(Mo2Spacing.Lg * 2)) * 2 / 3
 
     override fun onStart() {
         super.onStart()
@@ -7529,7 +7564,7 @@ class MainActivity : Activity() {
         val media = RemoteExerciseMediaView(this, selected.links, showSourceLabel = false)
         media.background = null
         media.setPadding(0, 0, 0, 0)
-        mediaFrame.minimumHeight = dp(160)
+        mediaFrame.minimumHeight = exerciseMediaMinHeight()
         mediaFrame.addView(media, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -10007,7 +10042,7 @@ class MainActivity : Activity() {
             val media = RemoteExerciseMediaView(this, matched!!.links, showSourceLabel = false)
             media.background = null
             media.setPadding(0, 0, 0, 0)
-            frame.minimumHeight = dp(120)
+            frame.minimumHeight = exerciseMediaMinHeight()
             frame.addView(media, FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER,
             ))
