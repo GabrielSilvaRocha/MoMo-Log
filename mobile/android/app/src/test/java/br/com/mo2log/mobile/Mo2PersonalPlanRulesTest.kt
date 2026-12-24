@@ -99,4 +99,13 @@ class Mo2PersonalPlanRulesTest {
         assertEquals(listOf(1, 12), Mo2PersonalPlanRules.restoreCollapsedRunningWeeks(undated))
         assertEquals(listOf(12, 12), Mo2PersonalPlanRules.restoreCollapsedRunningWeeks(withoutReference))
     }
+
+    @Test
+    fun raceEveIsOnlyTheDayBeforeTheRace() {
+        assertTrue(Mo2PersonalPlanRules.isRaceEve("2027-03-26", "2027-03-27"))
+        assertFalse(Mo2PersonalPlanRules.isRaceEve("2027-03-19", "2027-03-27"))
+        assertFalse(Mo2PersonalPlanRules.isRaceEve("2027-03-27", "2027-03-27"))
+        assertTrue(Mo2PersonalPlanRules.isRaceEve("2027-02-28", "2027-03-01"))
+        assertFalse(Mo2PersonalPlanRules.isRaceEve("", "2027-03-27"))
+    }
 }

@@ -1468,7 +1468,7 @@ class MainActivity : Activity() {
 
     private fun weeklyWorkoutCarouselPanel(): View {
         val dayNames = weekdayNames()
-        val strengthByDay = plans.mapIndexed { index, plan -> Pair(index, plan) }
+        val strengthByDay = currentWeekStrengthPlans()
             .groupBy { (index, plan) -> workoutPlanDayIndex(plan, index) }
         val runningByDay = currentRunningWeekWorkouts().groupBy { workout ->
             dayIndexFor(scheduledDayFor(workout)) ?: workout.dayIndex.coerceIn(1, 7)
@@ -1597,7 +1597,7 @@ class MainActivity : Activity() {
             this,
             Mo2WeeklyDashboardData(
                 strengthWorkouts = currentWeekStrengthWorkoutCount(),
-                strengthWorkoutTarget = plans.size.coerceAtLeast(1),
+                strengthWorkoutTarget = currentWeekStrengthPlans().size.coerceAtLeast(1),
                 runningWorkouts = runningDone,
                 runningWorkoutTarget = weekRuns.size,
                 completedSets = stats.optInt("week_sets"),
@@ -1620,7 +1620,7 @@ class MainActivity : Activity() {
         val runningByDay = currentRunningWeekWorkouts().groupBy { workout ->
             dayIndexFor(scheduledDayFor(workout)) ?: workout.dayIndex.coerceIn(1, 7)
         }
-        val strengthByDay = plans.mapIndexed { index, plan -> Pair(index, plan) }
+        val strengthByDay = currentWeekStrengthPlans()
             .groupBy { (index, plan) -> workoutPlanDayIndex(plan, index) }
         val todayIndex = SimpleDateFormat("u", Locale.US).format(Date()).toIntOrNull()?.coerceIn(1, 7) ?: 1
         val dayNames = weekdayNames()
@@ -1638,7 +1638,7 @@ class MainActivity : Activity() {
             val hasRunning = runningEntries.isNotEmpty()
             val runningCompleted = hasRunning && runningEntries.all(::isRunWorkoutCompleted)
             val calendarDay = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(currentWeekDay(dayIndex).time)
-            val isRaceEve = hasRaceCycle() && calendarDay == addDays(goalRaceDay(), -1)
+            val isRaceEve = isRaceEve(calendarDay)
             val title = when {
                 strengthPlan != null && running != null -> strengthPlan.title + " + " + running.title
                 strengthPlan != null -> strengthCarouselTitle(strengthPlan)
@@ -1863,6 +1863,25 @@ class MainActivity : Activity() {
 
     private fun weekdayShortNames(): List<String> = listOf("SEG", "TER", "QUA", "QUI", "SEX", "SAB", "DOM")
 
+    /** Treinos de musculacao da semana atual. A vespera da prova e sempre descanso. */
+    private fun currentWeekStrengthPlans(): List<Pair<Int, WorkoutPlan>> {
+        val dayFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        return plans.mapIndexed { index, plan -> Pair(index, plan) }
+            .filterNot { (index, plan) -> isRaceEve(dayFormat.format(currentWeekDay(workoutPlanDayIndex(plan, index)).time)) }
+    }
+
+    private fun isRaceEve(day: String): Boolean =
+        hasRaceCycle() && Mo2PersonalPlanRules.isRaceEve(day, goalRaceDay())
+
+    private fun raceEveRestPanel(): View {
+        val box = card(surface3)
+        box.orientation = LinearLayout.VERTICAL
+        box.addView(label("VESPERA DA PROVA", green, 13f, true))
+        box.addView(label("Descanso total", white, 22f, true))
+        box.addView(label("A musculacao de hoje foi trocada por descanso. Hidrate-se, separe o material e durma cedo.", muted, 14f, false))
+        return box
+    }
+
     private fun workoutPlanDayIndex(plan: WorkoutPlan, planIndex: Int): Int {
         return Mo2PersonalPlanRules.resolveWorkoutDay(plan.dayIndex, plan.focus, planIndex)
     }
@@ -1961,7 +1980,7 @@ class MainActivity : Activity() {
 
     private fun todayMission(): Pair<String, String> {
         val day = SimpleDateFormat("u", Locale.US).format(Date()).toIntOrNull() ?: 1
-        val strength = plans.mapIndexed { index, plan -> Pair(index, plan) }
+        val strength = currentWeekStrengthPlans()
             .firstOrNull { (index, plan) -> workoutPlanDayIndex(plan, index) == day }
             ?.second
         val running = currentRunningWeekWorkouts().firstOrNull { workout -> scheduledDayFor(workout) == dayKey() }
@@ -1972,6 +1991,7 @@ class MainActivity : Activity() {
             )
             strength != null -> Pair(strength.title, strength.focus)
             running != null -> Pair(running.title, running.description)
+            isRaceEve(dayKey()) -> Pair("Descanso total", "Vespera da prova. Hidrate-se, separe o material e durma cedo.")
             else -> Pair("Recuperacao", "Nenhuma atividade planejada hoje. Priorize sono, mobilidade ou descanso.")
         }
     }
@@ -1986,7 +2006,7 @@ class MainActivity : Activity() {
 
     private fun missionButtonTab(): String {
         val day = SimpleDateFormat("u", Locale.US).format(Date()).toIntOrNull() ?: 1
-        val strength = plans.mapIndexed { index, plan -> Pair(index, plan) }
+        val strength = currentWeekStrengthPlans()
             .firstOrNull { (index, plan) -> workoutPlanDayIndex(plan, index) == day }
             ?.second
         val running = currentRunningWeekWorkouts().firstOrNull { workout -> scheduledDayFor(workout) == dayKey() }
@@ -2082,7 +2102,7 @@ class MainActivity : Activity() {
     }
 
     private fun hybridWeekLines(): List<String> {
-        val strengthByDay = plans.mapIndexed { index, plan -> Pair(index, plan) }
+        val strengthByDay = currentWeekStrengthPlans()
             .groupBy { (index, plan) -> workoutPlanDayIndex(plan, index) }
         val runsByDay = currentRunningWeekWorkouts().groupBy { workout ->
             dayIndexFor(scheduledDayFor(workout)) ?: workout.dayIndex
@@ -2105,6 +2125,7 @@ class MainActivity : Activity() {
 
     private fun renderWorkout(root: LinearLayout) {
         val plan = currentPlan()
+        if (isRaceEve(dayKey())) root.addView(raceEveRestPanel())
         root.addView(workoutHeader(plan))
         root.addView(planSelector())
         val completion = currentStrengthSessionCompletion()

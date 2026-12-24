@@ -99,6 +99,12 @@ object Mo2PersonalPlanRules {
         }
     }
 
+    fun isRaceEve(day: String, raceDay: String): Boolean = try {
+        LocalDate.parse(day).plusDays(1L) == LocalDate.parse(raceDay)
+    } catch (_: Exception) {
+        false
+    }
+
     private fun mondayOf(day: String): LocalDate? = try {
         LocalDate.parse(day).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     } catch (_: Exception) {

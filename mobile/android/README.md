@@ -392,3 +392,9 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O cartao da proxima prova na Home, o descanso da vespera e o encerramento do ciclo valem para qualquer plano com prova.
 - As metas e os registros salvos nao mudam.
 - Android usa versionCode 1259 e versionName 12.5.9.
+
+## v12.5.10
+
+- A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
+- O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
+- Android usa versionCode 1260 e versionName 12.5.10.
