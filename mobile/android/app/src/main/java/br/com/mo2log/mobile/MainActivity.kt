@@ -9939,7 +9939,7 @@ class MainActivity : Activity() {
         sheet.add(backupCountsTiles(cloudPayload()), Mo2Spacing.Sm)
         sheet.add(label("No Drive, salvo em " + cloudSavedLabel(payload), white, 16f, true), Mo2Spacing.Lg)
         sheet.add(backupCountsTiles(payload), Mo2Spacing.Sm)
-        sheet.add(label("A outra versão fica guardada no celular e pode voltar em Desfazer última importação.", muted, 14f, false), Mo2Spacing.Lg)
+        sheet.add(label("A outra versão fica guardada. Para voltar: Perfil e dados, Mídias e histórico, Desfazer última importação.", muted, 14f, false), Mo2Spacing.Lg)
         var chosen = false
         cloudConflictSheet = sheet
         sheet.actions(primaryAction("Manter a do celular") {
