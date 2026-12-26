@@ -13376,8 +13376,11 @@ class MainActivity : Activity() {
     private fun applyBackupPayload(payload: JSONObject, createSafetySnapshot: Boolean) {
         val safetySnapshot = if (createSafetySnapshot) backupPayload().toString() else null
         val editor = prefs.edit()
-        if (!createSafetySnapshot) editor.clear()
         val preferences = payload.optJSONObject("preferences")
+        // A copia guardada num conflito com o Drive nao traz o que e so deste aparelho, como o fone escolhido.
+        if (!createSafetySnapshot) {
+            prefs.all.keys.filter { key -> Mo2CloudRules.isSynced(key) || preferences?.has(key) == true }.forEach { editor.remove(it) }
+        }
         val preferenceTypes = payload.optJSONObject("preference_types")
         if (preferences != null) restorePreferences(editor, preferences, preferenceTypes)
 
