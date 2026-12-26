@@ -70,9 +70,9 @@ app/src/main/java/br/com/mo2log/mobile/
 
 ## Soundcore Sport X20
 
-A infraestrutura Bluetooth identifica o Sport X20 entre dispositivos ja pareados, acompanha conexao e tenta uma unica leitura do Battery Service GATT padrao. Quando esse servico existe, o valor e tratado somente como bateria combinada; ele nunca e copiado para os lados ou para a caixa.
+A infraestrutura Bluetooth identifica o Sport X20 entre dispositivos ja pareados, acompanha a conexao e le a bateria pelo canal da Soundcore ao conectar e a cada 5 minutos com o app aberto. O Battery Service GATT padrao so e consultado se o fone nao anunciar esse canal; nesse caso o valor e combinado e nunca e copiado para os lados ou para o estojo.
 
-No Android 12 ou superior, a consulta depende da permissao `BLUETOOTH_CONNECT`. O app nao abre o dialogo automaticamente e continua funcionando quando a permissao e recusada, o Bluetooth nao existe ou o fone nao esta pareado. Ainda nao ha card visual na Home nem protocolo proprietario.
+No Android 12 ou superior, a consulta depende da permissao `BLUETOOTH_CONNECT`. O app nao abre o dialogo automaticamente e continua funcionando quando a permissao e recusada, o Bluetooth nao existe ou o fone nao esta pareado. O resultado aparece no pop-up de bateria na parte inferior do app.
 
 Detalhes tecnicos, privacidade, limitacoes e roteiro de teste fisico: [`docs/mobile/soundcore-sport-x20-battery.md`](../../docs/mobile/soundcore-sport-x20-battery.md).
 
@@ -399,11 +399,20 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
-## v12.9.3
+## v12.9.4
 
 - As 8 animacoes aproximadas foram trocadas por versoes proprias, com o exercicio e o aparelho corretos, no mesmo visual das demais.
 - Afeta: aducao com elastico, hand gripper, agachamento no TRX, panturrilha no leg press com joelhos flexionados, agachamento com calcanhar elevado, leg press horizontal, tibial na maquina e encolhimento com pegada aberta.
-- A exclamacao some desses exercicios. Android usa versionCode 1293 e versionName 12.9.3.
+- A exclamacao some desses exercicios. Android usa versionCode 1294 e versionName 12.9.4.
+
+## v12.9.3
+
+- Com o Sport X20 conectado, um pop-up na parte inferior mostra a bateria do lado esquerdo, do direito e do estojo, em degraus de 20%. Sem o fone, ele nao aparece.
+- Nas abas fica acima do menu, com o conteudo esmaecendo atras e espaco extra no fim da pagina. Na corrida ativa fica acima dos botoes; com letra grande ou tela estreita, abaixo deles.
+- Le ao conectar e a cada 5 minutos com o app aberto; tocar no pop-up atualiza na hora. Se a leitura falhar, tenta de novo em 30 segundos e, apos tres falhas, o pop-up some.
+- Fica amarelo quando algum lado chega a 20% ou menos e sai da tela enquanto o teclado esta aberto.
+- O unico comando enviado ao fone continua sendo o pedido de leitura do estado. As leituras ficam so na memoria.
+- Android usa versionCode 1293 e versionName 12.9.3.
 
 ## v12.9.2
 

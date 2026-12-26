@@ -4,7 +4,7 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 ## Estado atual
 
-- Android nativo pessoal: v12.9.3.
+- Android nativo pessoal: v12.9.4.
 - Dados locais preservados em `SharedPreferences`, sem depender do PC ou de um backend.
 - Musculacao, corrida guiada, catalogo, historico editavel, estatisticas, metas, coach e backup JSON ativos.
 - Redesign do Figma consolidado no Android nativo e mantido na branch `main`.
@@ -765,11 +765,20 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
-## v12.9.3 - Animacoes exatas nos exercicios aproximados
+## v12.9.4 - Animacoes exatas nos exercicios aproximados
 
 - As 8 animacoes aproximadas foram trocadas por versoes proprias, com o exercicio e o aparelho corretos, no mesmo visual das demais.
 - Afeta: aducao com elastico, hand gripper, agachamento no TRX, panturrilha no leg press com joelhos flexionados, agachamento com calcanhar elevado, leg press horizontal, tibial na maquina e encolhimento com pegada aberta.
-- A exclamacao some desses exercicios. Android usa versionCode 1293 e versionName 12.9.3.
+- A exclamacao some desses exercicios. Android usa versionCode 1294 e versionName 12.9.4.
+
+## v12.9.3 - Pop-up da bateria do fone
+
+- Com o Sport X20 conectado, um pop-up na parte inferior mostra a bateria do lado esquerdo, do direito e do estojo, em degraus de 20%. Sem o fone, ele nao aparece.
+- Nas abas fica acima do menu, com o conteudo esmaecendo atras e espaco extra no fim da pagina. Na corrida ativa fica acima dos botoes; com letra grande ou tela estreita, abaixo deles.
+- Le ao conectar e a cada 5 minutos com o app aberto; tocar no pop-up atualiza na hora. Se a leitura falhar, tenta de novo em 30 segundos e, apos tres falhas, o pop-up some.
+- Fica amarelo quando algum lado chega a 20% ou menos e sai da tela enquanto o teclado esta aberto.
+- O unico comando enviado ao fone continua sendo o pedido de leitura do estado. As leituras ficam so na memoria.
+- Android usa versionCode 1293 e versionName 12.9.3.
 
 ## v12.9.2 - Icone M² na pista
 

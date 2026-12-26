@@ -6,6 +6,8 @@ data class BluetoothBatteryValues(
     val combinedBatteryPercent: Int? = null,
     val caseBatteryPercent: Int? = null,
     val caseBatteryRange: String? = null,
+    val leftCharging: Boolean = false,
+    val rightCharging: Boolean = false,
 ) {
     init {
         require(leftBatteryPercent == safeBatteryPercent(leftBatteryPercent))

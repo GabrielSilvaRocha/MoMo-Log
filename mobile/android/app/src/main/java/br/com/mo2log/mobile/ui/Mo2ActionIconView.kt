@@ -47,6 +47,9 @@ enum class Mo2ActionIcon(internal val resource: Int? = null) {
     Info(R.drawable.ic_mo2_info),
     ChevronLeft,
     Palette(R.drawable.ic_mo2_palette),
+    Earbuds(R.drawable.ic_mo2_earbuds),
+    EarbudCase(R.drawable.ic_mo2_earbud_case),
+    Charging(R.drawable.ic_mo2_charging),
 }
 
 @SuppressLint("ViewConstructor")

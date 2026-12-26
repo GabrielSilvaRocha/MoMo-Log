@@ -4,7 +4,7 @@
 
 Esta fase prepara o aplicativo Android nativo para identificar um Anker Soundcore Sport X20 ja pareado, acompanhar o estado da conexao e tentar uma leitura segura de bateria por APIs publicas do Android.
 
-A implementacao e local, nao usa backend, internet, scan Bluetooth ou protocolo proprietario. A Home ainda nao exibe essas informacoes.
+A implementacao e local e nao usa backend, internet ou scan Bluetooth. Desde a v12.9.3, um pop-up na parte inferior do app mostra a bateria lida pelo canal da Soundcore, ao conectar e a cada 5 minutos. O unico comando enviado e o pedido de leitura do estado, autorizado em 26/12/2026.
 
 ## Permissoes
 
@@ -43,7 +43,7 @@ O monitor pode representar:
 
 ## Leitura padrao de bateria
 
-A unica leitura implementada usa os identificadores padronizados:
+Se o fone nao anunciar o canal da Soundcore, a leitura usa os identificadores padronizados:
 
 ```text
 Battery Service: 0000180f-0000-1000-8000-00805f9b34fb
@@ -64,7 +64,7 @@ Servico ou caracteristica ausente significam capacidade indisponivel, nao erro f
 
 Uma leitura combinada nunca e duplicada nos campos esquerdo e direito. Faixas da caixa nunca sao convertidas em porcentagem exata.
 
-`SPORT_X20_PROPRIETARY_PROTOCOL` existe apenas como extensao futura. Nenhum dado desta fase recebe essa origem e nenhum comando proprietario e enviado.
+`SPORT_X20_PROPRIETARY_PROTOCOL` identifica a leitura pelo canal da Soundcore. Ela fica so na memoria e nao e gravada no cache.
 
 ## Modo diagnostico debug
 
