@@ -399,11 +399,17 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
-## v12.9.2
+## v12.9.3
 
 - As 8 animacoes aproximadas foram trocadas por versoes proprias, com o exercicio e o aparelho corretos, no mesmo visual das demais.
 - Afeta: aducao com elastico, hand gripper, agachamento no TRX, panturrilha no leg press com joelhos flexionados, agachamento com calcanhar elevado, leg press horizontal, tibial na maquina e encolhimento com pegada aberta.
-- A exclamacao some desses exercicios. Android usa versionCode 1292 e versionName 12.9.2.
+- A exclamacao some desses exercicios. Android usa versionCode 1293 e versionName 12.9.3.
+
+## v12.9.2
+
+- Icone do app trocado: M² dentro de uma pista de corrida que abre na curva para o 2, em verde e azul sobre fundo escuro. O anterior lembrava o logo de outra marca.
+- Vale para o icone colorido e para a versao de uma cor dos icones tematicos do Android.
+- Android usa versionCode 1292 e versionName 12.9.2.
 
 ## v12.9.1
 
