@@ -4,7 +4,7 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 ## Estado atual
 
-- Android nativo pessoal: v12.9.0.
+- Android nativo pessoal: v12.9.1.
 - Dados locais preservados em `SharedPreferences`, sem depender do PC ou de um backend.
 - Musculacao, corrida guiada, catalogo, historico editavel, estatisticas, metas, coach e backup JSON ativos.
 - Redesign do Figma consolidado no Android nativo e mantido na branch `main`.
@@ -634,6 +634,7 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 
 - Uma proxima fase debug podera solicitar `BLUETOOTH_SCAN` para procurar um endpoint BLE separado.
 - A busca depende de autorizacao explicita e continuara sem escrita GATT, APIs ocultas ou comandos proprietarios.
+- Excecao autorizada em 26/12/2026: o pedido de leitura do estado pelo canal RFCOMM da Soundcore, sem alterar configuracoes do fone.
 - A interface final exibira somente baterias confirmadas; valores nao expostos permanecerao como `Indisponivel`.
 
 ## v12.4.5 - Biblioteca de exercicios redesenhada
@@ -763,6 +764,13 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v12.9.1 - Bateria do Sport X20 no diagnostico
+
+- O diagnostico Soundcore le a bateria do Sport X20 pelo canal proprio do fone: lado esquerdo, direito e estojo, em degraus de 20%.
+- O unico comando enviado ao fone e o pedido de leitura do estado; nenhuma configuracao e alterada.
+- O relatorio copiado oculta o numero de serie do fone. A leitura ainda nao foi confirmada no aparelho real.
+- Android usa versionCode 1291 e versionName 12.9.1.
 
 ## v12.9.0 - Ajuste fino das telas em Material You
 

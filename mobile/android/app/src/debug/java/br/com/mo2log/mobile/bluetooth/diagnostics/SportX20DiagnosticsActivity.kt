@@ -20,6 +20,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import br.com.mo2log.mobile.BuildConfig
+import br.com.mo2log.mobile.bluetooth.BluetoothBatteryDataSourceType
 import br.com.mo2log.mobile.bluetooth.BluetoothConnectionStatus
 import br.com.mo2log.mobile.bluetooth.BluetoothPermissionController
 import br.com.mo2log.mobile.ui.Mo2ActionIcon
@@ -206,6 +207,9 @@ class SportX20DiagnosticsActivity : Activity() {
             DiagnosticRefreshRequest.DEVICE_NOT_FOUND -> {
                 statusText.text = "Nenhum Sport X20 pareado."
             }
+            DiagnosticRefreshRequest.DEVICE_DISCONNECTED -> {
+                statusText.text = "Conecte o fone ao celular e tente de novo."
+            }
             DiagnosticRefreshRequest.MULTIPLE_CANDIDATES -> {
                 statusText.text = "Há mais de um Sport X20 pareado. Deixe só um."
             }
@@ -235,13 +239,20 @@ class SportX20DiagnosticsActivity : Activity() {
             else -> "Sport X20"
         }
         fun percent(value: Int?): String = value?.let { "$it%" } ?: "–"
+        val soundcore = state.soundcoreBattery?.takeIf { !repository.isStale }
+        fun side(value: Int?, charging: Boolean?): String =
+            percent(value) + if (value != null && charging == true) ", carregando" else ""
         fillRows(batteryRows, listOfNotNull(
-            "Esquerdo" to percent(repository.leftBatteryPercent),
-            "Direito" to percent(repository.rightBatteryPercent),
+            "Esquerdo" to side(repository.leftBatteryPercent, soundcore?.leftCharging),
+            "Direito" to side(repository.rightBatteryPercent, soundcore?.rightCharging),
             repository.combinedBatteryPercent?.let { "Fones" to percent(it) },
             "Estojo" to (repository.caseBatteryPercent?.let { "$it%" } ?: repository.caseBatteryRange?.toString() ?: "–"),
             "Última leitura" to formatDiagnosticTimestamp(repository.lastUpdatedAt) + if (repository.isStale && repository.lastUpdatedAt != null) " (antiga)" else "",
-            "Origem" to repository.dataSource.toString(),
+            "Origem" to if (repository.dataSource == BluetoothBatteryDataSourceType.SPORT_X20_PROPRIETARY_PROTOCOL) {
+                "Canal Soundcore"
+            } else {
+                repository.dataSource.toString()
+            },
             repository.errorMessage?.takeIf { it.isNotBlank() }?.let { "Erro" to it },
         ))
         fillRows(deviceRows, listOf(

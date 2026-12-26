@@ -399,6 +399,13 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v12.9.1
+
+- O diagnostico Soundcore le a bateria do Sport X20 pelo canal proprio do fone: lado esquerdo, direito e estojo, em degraus de 20%.
+- O unico comando enviado ao fone e o pedido de leitura do estado; nenhuma configuracao e alterada.
+- O relatorio copiado oculta o numero de serie do fone. A leitura ainda nao foi confirmada no aparelho real.
+- Android usa versionCode 1291 e versionName 12.9.1.
+
 ## v12.9.0
 
 - 47 telas e paineis reformulados no estilo Material You, com menos texto, a partir da revisao feita letra por letra.

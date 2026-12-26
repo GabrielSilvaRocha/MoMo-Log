@@ -18,12 +18,14 @@ import br.com.mo2log.mobile.bluetooth.BluetoothBatteryDataSourceType
 import br.com.mo2log.mobile.bluetooth.BluetoothConnectionStatus
 import br.com.mo2log.mobile.bluetooth.BluetoothDeviceCandidate
 import br.com.mo2log.mobile.bluetooth.BluetoothPermissionController
+import br.com.mo2log.mobile.bluetooth.SoundcoreProtocol
 import br.com.mo2log.mobile.bluetooth.SportX20BatteryState
 import br.com.mo2log.mobile.bluetooth.SportX20DeviceLocator
 import br.com.mo2log.mobile.bluetooth.SportX20DeviceSelection
 import br.com.mo2log.mobile.bluetooth.SportX20StateStore
 import br.com.mo2log.mobile.bluetooth.safeBluetoothErrorMessage
 import java.util.Locale
+import java.util.UUID
 
 enum class DiagnosticRefreshRequest {
     STARTED,
@@ -31,6 +33,7 @@ enum class DiagnosticRefreshRequest {
     BLUETOOTH_UNAVAILABLE,
     BLUETOOTH_DISABLED,
     DEVICE_NOT_FOUND,
+    DEVICE_DISCONNECTED,
     MULTIPLE_CANDIDATES,
 }
 
@@ -49,6 +52,7 @@ class SportX20DiagnosticsController(
     private val eventBuffer = DiagnosticEventBuffer(clock)
     private val readGuard = DiagnosticReadGuard()
     private val gattInspector = DebugGattInspector(applicationContext, clock)
+    private val soundcoreReader = SoundcoreBatteryReader { message -> addEvent("SOUNDCORE", message) }
     private val startedAt = clock()
     private val requestedProfiles = mutableSetOf<Int>()
 
@@ -219,6 +223,13 @@ class SportX20DiagnosticsController(
             return DiagnosticRefreshRequest.DEVICE_NOT_FOUND
         }
 
+        val soundcoreService = device.soundcoreService()
+        if (soundcoreService != null && !isDeviceConnected()) {
+            addEvent("VALIDACAO", "Sport X20 desconectado; leitura nao iniciada")
+            return DiagnosticRefreshRequest.DEVICE_DISCONNECTED
+        }
+        if (soundcoreReader.isRunning()) return DiagnosticRefreshRequest.STARTED
+
         if (gattInspector.isRunning()) {
             addEvent("GATT", "Tentativa anterior sera cancelada antes da nova leitura")
             gattInspector.cancel()
@@ -233,6 +244,12 @@ class SportX20DiagnosticsController(
         addEvent("SESSAO", "Atualizacao manual solicitada")
         state = state.copy(isLoading = true, lastError = null, events = eventBuffer.snapshot())
         publish()
+        if (soundcoreService != null) {
+            soundcoreReader.read(device, soundcoreService) { result ->
+                if (readGuard.finish(token)) handleSoundcoreResult(soundcoreService, result)
+            }
+            return DiagnosticRefreshRequest.STARTED
+        }
         gattInspector.inspect(
             device = device,
             eventSink = { category, message -> addEvent(category, message) },
@@ -252,6 +269,52 @@ class SportX20DiagnosticsController(
     fun copyableReport(): String = formatSportX20DiagnosticReport(
         state.copy(events = eventBuffer.snapshot()),
     )
+
+    private fun handleSoundcoreResult(service: UUID, result: SoundcoreReadResult) {
+        val candidate = selectedCandidate
+        val battery = result.battery
+        latestRepositoryState = if (candidate != null && battery != null) {
+            addEvent("BATTERY", "Canal Soundcore: ${formatSoundcoreBattery(battery)}")
+            // Fica so na memoria: a leitura ainda esta em validacao e o app principal nao a usa.
+            SportX20BatteryState.create(
+                deviceName = candidate.name,
+                deviceAddress = candidate.address,
+                connectionStatus = BluetoothConnectionStatus.CONNECTED,
+                leftBatteryPercent = battery.leftPercent,
+                rightBatteryPercent = battery.rightPercent,
+                caseBatteryPercent = battery.casePercent,
+                lastUpdatedAt = clock(),
+                dataSource = BluetoothBatteryDataSourceType.SPORT_X20_PROPRIETARY_PROTOCOL,
+                isStale = false,
+            )
+        } else {
+            latestRepositoryState = latestRepositoryState?.copy(isStale = true)
+            buildRepositoryState(errorMessage = result.errorMessage)
+        }
+        val readings = listOfNotNull(
+            result.packet?.let { packet ->
+                DiagnosticGattRead(
+                    serviceUuid = service.toString(),
+                    characteristicUuid = "RFCOMM estado",
+                    status = if (battery != null) "OK" else "FORMATO_DESCONHECIDO",
+                    rawHex = SoundcoreProtocol.redactedHex(packet),
+                    decimalValues = null,
+                    interpretation = battery?.let(::formatSoundcoreBattery) ?: "DESCONHECIDA",
+                    timestamp = clock(),
+                )
+            },
+        )
+        state = state.copy(
+            repositoryState = latestRepositoryState ?: state.repositoryState,
+            soundcoreBattery = battery,
+            services = emptyList(),
+            readings = readings,
+            events = eventBuffer.snapshot(),
+            isLoading = false,
+            lastError = safeBluetoothErrorMessage(result.errorMessage),
+        )
+        publish()
+    }
 
     private fun handleInspectionResult(result: GattInspectionResult) {
         val candidate = selectedCandidate
@@ -527,6 +590,7 @@ class SportX20DiagnosticsController(
     private fun cancelInspection() {
         readGuard.cancel()
         gattInspector.cancel()
+        soundcoreReader.cancel()
     }
 
     private fun addEvent(category: String, message: String) {
@@ -566,6 +630,18 @@ class SportX20DiagnosticsController(
         } catch (_: SecurityException) {
             null
         }
+    }
+
+    private fun isDeviceConnected(): Boolean {
+        return aclState == "CONNECTED" ||
+            profileState(a2dpProxy, selectedDevice) == BluetoothProfile.STATE_CONNECTED ||
+            profileState(headsetProxy, selectedDevice) == BluetoothProfile.STATE_CONNECTED
+    }
+
+    private fun BluetoothDevice.soundcoreService(): UUID? = try {
+        SoundcoreProtocol.findService(uuids.orEmpty().map { it.uuid })
+    } catch (_: SecurityException) {
+        null
     }
 
     private fun isSelectedDevice(device: BluetoothDevice): Boolean {

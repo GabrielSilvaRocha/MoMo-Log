@@ -1,5 +1,7 @@
 package br.com.mo2log.mobile.bluetooth.diagnostics
 
+import br.com.mo2log.mobile.bluetooth.SoundcoreBatteryReading
+import br.com.mo2log.mobile.bluetooth.SoundcoreProtocol
 import br.com.mo2log.mobile.bluetooth.StandardGattBatteryProtocol
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -76,6 +78,18 @@ fun interpretGattValue(characteristicUuid: String, payload: ByteArray?): Diagnos
     }
 }
 
+fun formatSoundcoreBattery(reading: SoundcoreBatteryReading): String {
+    fun side(name: String, level: Int?, charging: Boolean): String {
+        val value = level?.let { "$it/${SoundcoreProtocol.MAX_LEVEL}" } ?: DIAGNOSTIC_UNAVAILABLE
+        return "$name $value" + if (charging && level != null) " carregando" else ""
+    }
+    return listOf(
+        side("esquerdo", reading.leftLevel, reading.leftCharging),
+        side("direito", reading.rightLevel, reading.rightCharging),
+        side("estojo", reading.caseLevel, false),
+    ).joinToString(", ")
+}
+
 fun formatDiagnosticTimestamp(timestamp: Long?): String {
     if (timestamp == null) return DIAGNOSTIC_UNAVAILABLE
     return SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale("pt", "BR")).format(Date(timestamp))
@@ -127,6 +141,9 @@ fun formatSportX20DiagnosticReport(state: SportX20DiagnosticScreenState): String
     output.appendLine("dataSource: ${repository.dataSource}")
     output.appendLine("isStale: ${repository.isStale}")
     output.appendLine("erro: ${diagnosticValue(repository.errorMessage)}")
+    output.appendLine()
+    output.appendLine("[CANAL SOUNDCORE]")
+    output.appendLine(state.soundcoreBattery?.let(::formatSoundcoreBattery) ?: DIAGNOSTIC_UNAVAILABLE)
     output.appendLine()
     output.appendLine("[SERVICOS GATT]")
     if (state.services.isEmpty()) output.appendLine(DIAGNOSTIC_UNAVAILABLE)

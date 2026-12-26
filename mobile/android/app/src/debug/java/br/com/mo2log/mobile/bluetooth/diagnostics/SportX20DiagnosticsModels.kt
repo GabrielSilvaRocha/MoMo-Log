@@ -1,5 +1,6 @@
 package br.com.mo2log.mobile.bluetooth.diagnostics
 
+import br.com.mo2log.mobile.bluetooth.SoundcoreBatteryReading
 import br.com.mo2log.mobile.bluetooth.SportX20BatteryState
 
 const val DIAGNOSTIC_GATT_TIMEOUT_MILLIS = 8_000L
@@ -87,6 +88,7 @@ data class SportX20DiagnosticScreenState(
     val environment: DiagnosticEnvironment,
     val device: DiagnosticDevice,
     val repositoryState: SportX20BatteryState,
+    val soundcoreBattery: SoundcoreBatteryReading? = null,
     val services: List<DiagnosticGattService> = emptyList(),
     val readings: List<DiagnosticGattRead> = emptyList(),
     val events: List<DiagnosticEvent> = emptyList(),
