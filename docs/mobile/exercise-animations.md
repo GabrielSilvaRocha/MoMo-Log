@@ -10,7 +10,7 @@ https://github.com/laurentwu/open-exercises-dataset
 
 Licença CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
-Quase todas as animações vêm deste conjunto. Os arquivos terminados em "-edit" foram alterados pelo Mo²Log: quadros repetidos, retirados ou retocados.
+Quase todas as animações vêm deste conjunto. Os arquivos terminados em "-edit" foram alterados pelo Mo²Log: quadros repetidos, retirados, retocados ou montados com partes de outras animações do conjunto.
 
 
 
@@ -34,10 +34,18 @@ Versões de origem: Open Exercises Dataset `02e4fd1a676455a4a7624d8d2d96cb8e2fd5
 | `dumbbell-seated-single-arm-front-raise-edit.webp` | `dumbbell-seated-alternating-front-raise` |
 | `captains-chair-knee-raise-edit.webp` | `captains-chair-knee-raise` |
 | `barbell-snatch-edit.webp` | `barbell-snatch` |
+| `band-hip-adduction-edit.webp` | `cable-hip-adduction` |
+| `hand-gripper-squeeze-edit.webp` | `dumbbell-single-arm-neutral-grip-wrist-curl` |
+| `suspension-squat-edit.webp` | `band-squat-to-row` |
+| `bent-knee-leg-press-calf-raise-edit.webp` | `single-leg-press` |
+| `barbell-heel-elevated-squat-edit.webp` | `barbell-pause-squat` |
+| `horizontal-leg-press-edit.webp` | `single-leg-press` |
+| `machine-seated-tibialis-raise-edit.webp` | `leg-extension` e `single-leg-press` |
+| `barbell-snatch-grip-shrug-edit.webp` | `barbell-snatch-pull` |
 
 ## Auditoria
 
-Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da animação. "Aproximada" quer dizer que não havia animação exata nas fontes; o app marca essas com uma exclamação no canto, a partir do campo `mediaNote` do catálogo.
+Conferida em 2026-12-24 e atualizada em 2026-12-26, quando as 8 aproximadas ganharam montagens próprias. Compara nome, equipamento e movimento com quadros da animação. Hoje nenhuma é aproximada; se houver uma no futuro, o app a marca com uma exclamação no canto, a partir do campo `mediaNote` do catálogo.
 
 | ID | Exercício | Arquivo | Resultado |
 | --- | --- | --- | --- |
@@ -72,7 +80,7 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0030 | Elevação de pernas no banco | `bench-lying-leg-raise.webp` | Correta |
 | EX0031 | Elevação de pernas suspenso na barra | `hanging-leg-raise.webp` | Correta |
 | EX0032 | Reverse crunch | `reverse-crunch.webp` | Correta |
-| EX0033 | Adução com elástico | `cable-hip-adduction.webp` | Aproximada: mostra a adução na polia; no elástico o movimento é o mesmo |
+| EX0033 | Adução com elástico | `band-hip-adduction-edit.webp` | Correta |
 | EX0034 | Adução de quadril na polia | `cable-hip-adduction.webp` | Correta |
 | EX0035 | Afundo lateral | `lateral-lunge.webp` | Correta |
 | EX0036 | Cadeira adutora | `machine-hip-adduction.webp` | Correta |
@@ -84,7 +92,7 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0042 | Rosca de punho com halteres | `dumbbell-wrist-curl.webp` | Correta |
 | EX0044 | Dead hang | `dead-hang.webp` | Correta |
 | EX0045 | Farmer walk | `dumbbell-farmers-walk.webp` | Correta |
-| EX0046 | Hand gripper | `machine-grip-squeeze.webp` | Aproximada: mostra a pegada na máquina, não o alicate de mão |
+| EX0046 | Hand gripper | `hand-gripper-squeeze-edit.webp` | Correta |
 | EX0047 | Pinça com anilhas | `plate-pinch.webp` | Correta |
 | EX0048 | Pronação de antebraço com halter | `dumbbell-forearm-pronation.webp` | Correta |
 | EX0049 | Segurada isométrica na barra | `barbell-static-hold-edit.webp` | Correta |
@@ -126,7 +134,7 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0091 | Snatch | `barbell-snatch-edit.webp` | Correta |
 | EX0092 | Thruster | `barbell-thruster.webp` | Correta |
 | EX0093 | Afundo no TRX | `suspension-bulgarian-split-squat.webp` | Correta |
-| EX0094 | Agachamento no TRX | `suspension-pistol-squat.webp` | Aproximada: mostra a versão com uma perna só |
+| EX0094 | Agachamento no TRX | `suspension-squat-edit.webp` | Correta |
 | EX0095 | Flexão no TRX | `suspension-push-up.webp` | Correta |
 | EX0096 | Pike no TRX | `suspension-pike.webp` | Correta |
 | EX0097 | Prancha no TRX | `suspension-plank-edit.webp` | Correta |
@@ -221,7 +229,7 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0201 | Panturrilha no hack | `hack-squat-calf-raise.webp` | Correta |
 | EX0202 | Panturrilha no leg press | `leg-press-calf-raise.webp` | Correta |
 | EX0203 | Panturrilha unilateral com halter | `dumbbell-single-leg-calf-raise.webp` | Correta |
-| EX0204 | Panturrilha no leg press com joelhos flexionados | `leg-press-calf-raise.webp` | Aproximada: mostra os joelhos quase estendidos |
+| EX0204 | Panturrilha no leg press com joelhos flexionados | `bent-knee-leg-press-calf-raise-edit.webp` | Correta |
 | EX0205 | Panturrilha sentada com halteres | `dumbbell-seated-calf-raise.webp` | Correta |
 | EX0206 | Panturrilha sentada na máquina | `seated-calf-raise.webp` | Correta |
 | EX0207 | Pullover com halter | `dumbbell-pullover.webp` | Correta |
@@ -273,7 +281,7 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0258 | Stiff com barra | `barbell-stiff-leg-deadlift.webp` | Correta |
 | EX0259 | Stiff com halteres | `dumbbell-stiff-leg-deadlift.webp` | Correta |
 | EX0260 | Agachamento Zercher | `barbell-zercher-squat.webp` | Correta |
-| EX0261 | Agachamento com calcanhar elevado | `barbell-narrow-stance-squat.webp` | Aproximada: mostra os pés no chão, sem o calço no calcanhar |
+| EX0261 | Agachamento com calcanhar elevado | `barbell-heel-elevated-squat-edit.webp` | Correta |
 | EX0262 | Agachamento frontal | `barbell-front-squat.webp` | Correta |
 | EX0263 | Agachamento goblet | `dumbbell-goblet-squat.webp` | Correta |
 | EX0264 | Agachamento landmine | `barbell-landmine-squat.webp` | Correta |
@@ -287,7 +295,7 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0273 | Agachamento hack | `hack-squat.webp` | Correta |
 | EX0274 | Belt squat | `belt-squat.webp` | Correta |
 | EX0276 | Leg press 45° | `leg-press.webp` | Correta |
-| EX0277 | Leg press horizontal | `alternating-leg-press.webp` | Aproximada: mostra uma perna de cada vez |
+| EX0277 | Leg press horizontal | `horizontal-leg-press-edit.webp` | Correta |
 | EX0278 | Leg press vertical | `smith-machine-vertical-leg-press.webp` | Correta |
 | EX0279 | Pendulum squat | `pendulum-squat.webp` | Correta |
 | EX0280 | Afundo no Smith | `smith-machine-reverse-lunge.webp` | Correta |
@@ -300,12 +308,12 @@ Conferida em 2026-12-24, comparando nome, equipamento e movimento com quadros da
 | EX0287 | Step-up | `dumbbell-step-up.webp` | Correta |
 | EX0288 | Dorsiflexão com elástico | `band-single-leg-reverse-calf-raise.webp` | Correta |
 | EX0289 | Elevação tibial na parede | `tibialis-raise.webp` | Correta |
-| EX0290 | Tibial raise na máquina | `smith-machine-reverse-calf-raise.webp` | Aproximada: mostra o movimento no Smith |
+| EX0290 | Tibial raise na máquina | `machine-seated-tibialis-raise-edit.webp` | Correta |
 | EX0291 | Encolhimento com barra | `barbell-shrug.webp` | Correta |
 | EX0292 | Encolhimento com halteres | `dumbbell-shrug.webp` | Correta |
 | EX0293 | Encolhimento na máquina | `machine-shrug.webp` | Correta |
 | EX0294 | Encolhimento no Smith | `smith-machine-shrug.webp` | Correta |
-| EX0295 | Encolhimento com pegada aberta (snatch grip) | `barbell-shrug.webp` | Aproximada: mostra a pegada normal, não a aberta |
+| EX0295 | Encolhimento com pegada aberta (snatch grip) | `barbell-snatch-grip-shrug-edit.webp` | Correta |
 | EX0298 | High pull | `barbell-hang-high-pull.webp` | Correta |
 | EX0299 | Remada alta com barra | `barbell-upright-row.webp` | Correta |
 | EX0300 | Remada alta na polia | `cable-upright-row.webp` | Correta |

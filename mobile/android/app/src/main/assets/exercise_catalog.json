@@ -856,12 +856,11 @@
     "description": "Aproxime a coxa da linha média contra a resistência e volte devagar até alongar a parte interna.",
     "technicalCare": "Use amplitude confortável e controle a volta para não forçar a virilha.",
     "source": "Open Exercises Dataset",
-    "sourceId": "cable-hip-adduction",
+    "sourceId": "band-hip-adduction-edit",
     "status": "midia_local",
-    "review": "sim",
-    "mediaNote": "Animação aproximada: mostra a adução na polia; no elástico o movimento é o mesmo.",
+    "review": "não",
     "links": [
-      "asset://exercise_media/cable-hip-adduction.webp"
+      "asset://exercise_media/band-hip-adduction-edit.webp"
     ],
     "targets": [
       "adutores"
@@ -1190,12 +1189,11 @@
     "description": "Segure com firmeza e mantenha a tensão pelo tempo previsto, sem deixar a mão abrir.",
     "technicalCare": "Controle punhos e progrida volume para evitar irritação de tendões.",
     "source": "Open Exercises Dataset",
-    "sourceId": "machine-grip-squeeze",
+    "sourceId": "hand-gripper-squeeze-edit",
     "status": "midia_local",
-    "review": "sim",
-    "mediaNote": "Animação aproximada: mostra a pegada na máquina, não o alicate de mão.",
+    "review": "não",
     "links": [
-      "asset://exercise_media/machine-grip-squeeze.webp"
+      "asset://exercise_media/hand-gripper-squeeze-edit.webp"
     ],
     "targets": [
       "pegada"
@@ -2347,12 +2345,11 @@
     "description": "Desça com controle, joelhos na direção dos pés e tronco firme, até a amplitude que mantém a coluna neutra.",
     "technicalCare": "Controle joelhos e tronco; distribua o peso nos pés e não sacrifique amplitude por carga.",
     "source": "Open Exercises Dataset",
-    "sourceId": "suspension-pistol-squat",
+    "sourceId": "suspension-squat-edit",
     "status": "midia_local",
-    "review": "sim",
-    "mediaNote": "Animação aproximada: mostra a versão com uma perna só.",
+    "review": "não",
     "links": [
-      "asset://exercise_media/suspension-pistol-squat.webp"
+      "asset://exercise_media/suspension-squat-edit.webp"
     ],
     "targets": [
       "quadriceps"
@@ -4984,12 +4981,11 @@
     "description": "Com os joelhos dobrados, suba na ponta dos pés, pause e desça até alongar.",
     "technicalCare": "Use amplitude completa, pausa no alongamento e evite movimentos rápidos sem controle.",
     "source": "Open Exercises Dataset",
-    "sourceId": "leg-press-calf-raise",
+    "sourceId": "bent-knee-leg-press-calf-raise-edit",
     "status": "midia_local",
-    "review": "sim",
-    "mediaNote": "Animação aproximada: mostra os joelhos quase estendidos.",
+    "review": "não",
     "links": [
-      "asset://exercise_media/leg-press-calf-raise.webp"
+      "asset://exercise_media/bent-knee-leg-press-calf-raise-edit.webp"
     ],
     "targets": [
       "soleo"
@@ -6420,12 +6416,11 @@
     "description": "Desça com controle, joelhos na direção dos pés e tronco firme, até a amplitude que mantém a coluna neutra.",
     "technicalCare": "Controle joelhos e tronco; distribua o peso nos pés e não sacrifique amplitude por carga.",
     "source": "Open Exercises Dataset",
-    "sourceId": "barbell-narrow-stance-squat",
+    "sourceId": "barbell-heel-elevated-squat-edit",
     "status": "midia_local",
-    "review": "sim",
-    "mediaNote": "Animação aproximada: mostra os pés no chão, sem o calço no calcanhar.",
+    "review": "não",
     "links": [
-      "asset://exercise_media/barbell-narrow-stance-squat.webp"
+      "asset://exercise_media/barbell-heel-elevated-squat-edit.webp"
     ],
     "targets": [
       "quadriceps"
@@ -6812,12 +6807,11 @@
     "description": "Desça até onde a lombar continua apoiada ou neutra e empurre com o pé inteiro, sem travar os joelhos.",
     "technicalCare": "Controle joelhos e tronco; distribua o peso nos pés e não sacrifique amplitude por carga.",
     "source": "Open Exercises Dataset",
-    "sourceId": "alternating-leg-press",
+    "sourceId": "horizontal-leg-press-edit",
     "status": "midia_local",
-    "review": "sim",
-    "mediaNote": "Animação aproximada: mostra uma perna de cada vez.",
+    "review": "não",
     "links": [
-      "asset://exercise_media/alternating-leg-press.webp"
+      "asset://exercise_media/horizontal-leg-press-edit.webp"
     ],
     "targets": [
       "quadriceps"
@@ -7178,12 +7172,11 @@
     "description": "Puxe a ponta dos pés em direção à canela, pause e desça devagar.",
     "technicalCare": "Controle a dorsiflexão e aumente volume gradualmente para evitar desconforto na canela.",
     "source": "Open Exercises Dataset",
-    "sourceId": "smith-machine-reverse-calf-raise",
+    "sourceId": "machine-seated-tibialis-raise-edit",
     "status": "midia_local",
-    "review": "sim",
-    "mediaNote": "Animação aproximada: mostra o movimento no Smith.",
+    "review": "não",
     "links": [
-      "asset://exercise_media/smith-machine-reverse-calf-raise.webp"
+      "asset://exercise_media/machine-seated-tibialis-raise-edit.webp"
     ],
     "targets": [
       "tibial_anterior"
@@ -7314,12 +7307,11 @@
     "description": "Eleve os ombros em direção às orelhas, pause e desça devagar, sem girar os ombros.",
     "technicalCare": "Evite rotação cervical durante carga e controle a subida/descida dos ombros.",
     "source": "Open Exercises Dataset",
-    "sourceId": "barbell-shrug",
+    "sourceId": "barbell-snatch-grip-shrug-edit",
     "status": "midia_local",
-    "review": "sim",
-    "mediaNote": "Animação aproximada: mostra a pegada normal, não a aberta.",
+    "review": "não",
     "links": [
-      "asset://exercise_media/barbell-shrug.webp"
+      "asset://exercise_media/barbell-snatch-grip-shrug-edit.webp"
     ],
     "targets": [
       "trapezio_superior"
