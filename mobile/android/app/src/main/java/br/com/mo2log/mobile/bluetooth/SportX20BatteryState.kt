@@ -24,6 +24,8 @@ data class SportX20BatteryState(
     val dataSource: BluetoothBatteryDataSourceType,
     val isStale: Boolean,
     val errorMessage: String?,
+    val leftCharging: Boolean = false,
+    val rightCharging: Boolean = false,
 ) {
     init {
         require(leftBatteryPercent == safeBatteryPercent(leftBatteryPercent))
@@ -57,6 +59,8 @@ data class SportX20BatteryState(
             dataSource: BluetoothBatteryDataSourceType = BluetoothBatteryDataSourceType.NONE,
             isStale: Boolean = false,
             errorMessage: String? = null,
+            leftCharging: Boolean = false,
+            rightCharging: Boolean = false,
         ): SportX20BatteryState {
             val safeCasePercent = safeBatteryPercent(caseBatteryPercent)
             val safeCaseRange = caseBatteryRange
@@ -76,6 +80,8 @@ data class SportX20BatteryState(
                 dataSource = dataSource,
                 isStale = isStale,
                 errorMessage = safeBluetoothErrorMessage(errorMessage),
+                leftCharging = leftCharging,
+                rightCharging = rightCharging,
             )
         }
 

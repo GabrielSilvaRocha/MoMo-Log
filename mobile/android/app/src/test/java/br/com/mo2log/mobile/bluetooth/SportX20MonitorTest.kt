@@ -8,6 +8,8 @@ import org.junit.Test
 
 class SportX20MonitorTest {
     private val device = BluetoothDeviceCandidate("soundcore Sport X20", "00:11:22:33:44:55")
+    private val scheduler = FakeScheduler()
+    private var now = 4_242L
 
     @Test
     fun reportsUnavailableAdapter() {
@@ -237,6 +239,95 @@ class SportX20MonitorTest {
     }
 
     @Test
+    fun soundcoreReadingIsPublishedPerSideWithoutTryingGatt() {
+        val standard = FakeBatteryDataSource()
+        val monitor = monitor(
+            platform = connectedPlatform(),
+            standard = standard,
+            proprietary = FakeBatteryDataSource(soundcoreReading(100, 80, 40)),
+        )
+
+        monitor.start()
+
+        val state = monitor.currentState()
+        assertEquals(BluetoothConnectionStatus.CONNECTED, state.connectionStatus)
+        assertEquals(100, state.leftBatteryPercent)
+        assertEquals(80, state.rightBatteryPercent)
+        assertEquals(40, state.caseBatteryPercent)
+        assertTrue(state.rightCharging)
+        assertEquals(0, standard.readCount)
+    }
+
+    @Test
+    fun batteryIsReadAgainEveryFiveMinutesWhileConnected() {
+        val platform = connectedPlatform()
+        val proprietary = FakeBatteryDataSource(soundcoreReading(100, 100, 40))
+        val monitor = monitor(platform = platform, proprietary = proprietary)
+        monitor.start()
+
+        assertEquals(5 * 60_000L, scheduler.delay)
+        proprietary.result = soundcoreReading(80, 80, 40)
+        scheduler.runPending()
+
+        assertEquals(2, proprietary.readCount)
+        assertEquals(80, monitor.currentState().leftBatteryPercent)
+        assertEquals(5 * 60_000L, scheduler.delay)
+
+        platform.deviceConnectionState = BluetoothPlatformConnectionState.DISCONNECTED
+        platform.triggerChange()
+        assertNull(scheduler.action)
+        assertTrue(monitor.currentState().isStale)
+    }
+
+    @Test
+    fun repeatedFailuresRetrySoonAndThenDropTheOldReading() {
+        val proprietary = FakeBatteryDataSource(soundcoreReading(100, 100, 40))
+        val monitor = monitor(platform = connectedPlatform(), proprietary = proprietary)
+        monitor.start()
+        proprietary.result = BluetoothBatteryReadResult.Failure("canal ocupado")
+
+        scheduler.runPending()
+        assertEquals(BluetoothConnectionStatus.CONNECTED, monitor.currentState().connectionStatus)
+        assertEquals(30_000L, scheduler.delay)
+        scheduler.runPending()
+        scheduler.runPending()
+
+        assertEquals(
+            BluetoothConnectionStatus.CONNECTED_WITHOUT_BATTERY_DATA,
+            monitor.currentState().connectionStatus,
+        )
+        assertEquals(5 * 60_000L, scheduler.delay)
+    }
+
+    @Test
+    fun returningToTheAppKeepsTheReadingAndTheFiveMinuteRhythm() {
+        val platform = connectedPlatform()
+        val proprietary = FakeBatteryDataSource(soundcoreReading(100, 100, 40))
+        val monitor = monitor(platform = platform, proprietary = proprietary)
+        monitor.start()
+        monitor.stop()
+        assertNull(scheduler.action)
+
+        now += 60_000L
+        platform.deviceConnectionState = BluetoothPlatformConnectionState.UNKNOWN
+        monitor.start()
+        assertFalse(monitor.currentState().isStale)
+        platform.deviceConnectionState = BluetoothPlatformConnectionState.CONNECTED
+        platform.triggerChange()
+
+        assertEquals(1, proprietary.readCount)
+        assertEquals(4 * 60_000L, scheduler.delay)
+
+        monitor.stop()
+        now += 10 * 60_000L
+        platform.deviceConnectionState = BluetoothPlatformConnectionState.UNKNOWN
+        monitor.start()
+        platform.deviceConnectionState = BluetoothPlatformConnectionState.CONNECTED
+        platform.triggerChange()
+        assertEquals(2, proprietary.readCount)
+    }
+
+    @Test
     fun closeIsIdempotent() {
         val platform = connectedPlatform()
         val standard = FakeBatteryDataSource()
@@ -254,6 +345,33 @@ class SportX20MonitorTest {
         assertEquals(1, platform.closeCount)
         assertEquals(1, standard.closeCount)
         assertEquals(1, proprietary.closeCount)
+    }
+
+    private fun soundcoreReading(left: Int, right: Int, case: Int) = BluetoothBatteryReadResult.Success(
+        values = BluetoothBatteryValues(
+            leftBatteryPercent = left,
+            rightBatteryPercent = right,
+            caseBatteryPercent = case,
+            rightCharging = true,
+        ),
+        dataSource = BluetoothBatteryDataSourceType.SPORT_X20_PROPRIETARY_PROTOCOL,
+    )
+
+    private class FakeScheduler : BluetoothScheduler {
+        var delay = 0L
+        var action: (() -> Unit)? = null
+
+        override fun schedule(delayMillis: Long, action: () -> Unit): BluetoothOperation {
+            delay = delayMillis
+            this.action = action
+            return BluetoothOperation { if (this.action === action) this.action = null }
+        }
+
+        fun runPending() {
+            val pending = checkNotNull(action)
+            action = null
+            pending()
+        }
     }
 
     private fun connectedPlatform(): FakeBluetoothPlatform {
@@ -287,7 +405,8 @@ class SportX20MonitorTest {
             sportX20BatteryDataSource = proprietary,
             stateStore = store,
             dispatcher = BluetoothCallbackDispatcher { it() },
-            clock = { 4_242L },
+            clock = { now },
+            scheduler = scheduler,
         )
     }
 }

@@ -41,3 +41,4 @@ A linguagem deve ser direta, orientada à ação e ao treino híbrido.
 - Formulários e detalhes abrem em `Mo2Sheet` (`ui/Mo2Sheet.kt`): ícone tonal, título curto, uma ação principal no rodapé.
 - Números usam `Mo2StepperField`, datas usam o calendário do painel e esforço usa `Mo2EffortPicker`. Texto livre só quando não há outra forma.
 - Cada tela abre com um cartão tonal de destaque; explicações ficam em uma frase, e o restante atrás de um toque.
+- A bateria do fone (`ui/Mo2EarbudBatteryView.kt`) nunca cobre uma função: nas abas a página ganha espaço no fim, na corrida ativa ela tem lugar próprio e, com o teclado aberto, sai da tela.

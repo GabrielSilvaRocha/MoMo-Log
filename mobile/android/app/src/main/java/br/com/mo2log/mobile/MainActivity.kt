@@ -70,6 +70,7 @@ import android.graphics.drawable.InsetDrawable
 import android.widget.Toast
 import br.com.mo2log.mobile.bluetooth.BluetoothCallbackDispatcher
 import br.com.mo2log.mobile.bluetooth.BluetoothPermissionController
+import br.com.mo2log.mobile.bluetooth.EarbudBatteryDisplay
 import br.com.mo2log.mobile.bluetooth.SportX20BatteryState
 import br.com.mo2log.mobile.bluetooth.SportX20Monitor
 import br.com.mo2log.mobile.bluetooth.SportX20StateListener
@@ -81,6 +82,7 @@ import br.com.mo2log.mobile.ui.Mo2Colors
 import br.com.mo2log.mobile.ui.Mo2Components
 import br.com.mo2log.mobile.ui.Mo2DragHandleView
 import br.com.mo2log.mobile.ui.Mo2Drawables
+import br.com.mo2log.mobile.ui.Mo2EarbudBatteryView
 import br.com.mo2log.mobile.ui.Mo2ExerciseThumbnailView
 import br.com.mo2log.mobile.ui.Mo2AvatarView
 import br.com.mo2log.mobile.ui.Mo2FieldBackground
@@ -129,6 +131,7 @@ import java.net.URL
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+private const val EARBUD_FADE_DP = 100
 private const val SPORT_X20_LOG_TAG = "Mo2SportX20"
 private const val SOUNDCORE_DIAGNOSTICS_ID = "soundcore_diagnostics"
 private const val SOUNDCORE_DIAGNOSTICS_ACTIVITY =
@@ -584,8 +587,15 @@ class MainActivity : Activity() {
     private var workoutSwapLoadingDialog: AlertDialog? = null
     private var sportX20Monitor: SportX20Monitor? = null
     private var sportX20BatteryState: SportX20BatteryState? = null
+    private var earbudBatteryView: Mo2EarbudBatteryView? = null
+    private var earbudBatteryFade: View? = null
+    private var earbudReservesPage = false
+    private var pageRoot: LinearLayout? = null
+    private var pageBottomPadding = 0
+    private var keyboardOpen = false
     private val sportX20StateListener = SportX20StateListener { state ->
         sportX20BatteryState = state
+        refreshEarbudBattery()
         if (BuildConfig.DEBUG) {
             Log.d(
                 SPORT_X20_LOG_TAG,
@@ -984,6 +994,9 @@ class MainActivity : Activity() {
         runningActiveContent = null
         runningPauseButton = null
         pageScrollTarget = null
+        earbudBatteryView = null
+        earbudBatteryFade = null
+        earbudReservesPage = false
         updateSessionWakeLock()
 
         val page = LinearLayout(this)
@@ -1032,11 +1045,16 @@ class MainActivity : Activity() {
         root.isFocusableInTouchMode = true
         root.requestFocus()
 
-        page.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        pageRoot = root
+        val body = FrameLayout(this)
+        body.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        if (!focusedRunningSession) addEarbudBattery(body)
+        page.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         val navigation = if (focusedRunningSession) null else bottomNav()
         if (navigation != null) page.addView(navigation)
         applySystemBarInsets(page, root, navigation)
         setContentView(page)
+        refreshEarbudBattery()
 
         pageScrollTarget?.let { target ->
             scrollPageToTarget(root, target)
@@ -1051,6 +1069,45 @@ class MainActivity : Activity() {
             pendingRunSummary = null
             page.post { showRunningWorkoutSummary(summary) }
         }
+    }
+
+    /** Nas abas, o pop-up fica solto acima do menu e o conteudo se apaga aos poucos atras dele. */
+    private fun addEarbudBattery(body: FrameLayout) {
+        val fade = View(this)
+        fade.background = GradientDrawable().apply {
+            colors = intArrayOf(bg and 0x00FFFFFF, bg and 0x00FFFFFF or (0xBF shl 24), bg, bg)
+        }
+        fade.visibility = View.GONE
+        body.addView(fade, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(EARBUD_FADE_DP), Gravity.BOTTOM))
+        val view = newEarbudBatteryView()
+        body.addView(view, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+        ).apply { bottomMargin = dp(Mo2Spacing.Sm) })
+        earbudBatteryView = view
+        earbudBatteryFade = fade
+        earbudReservesPage = true
+    }
+
+    private fun newEarbudBatteryView() =
+        Mo2EarbudBatteryView(this, accessibleTextSize(15f) / 15f) { sportX20Monitor?.refresh() }
+
+    /** Com o teclado aberto o pop-up sai, para nao cobrir o campo que esta sendo preenchido. */
+    private fun refreshEarbudBattery() {
+        val view = earbudBatteryView ?: return
+        val display = EarbudBatteryDisplay.from(sportX20BatteryState).takeUnless { keyboardOpen }
+        view.show(display)
+        earbudBatteryFade?.visibility = view.visibility
+        applyPageBottomPadding()
+    }
+
+    /** O fim da pagina rola ate ficar inteiro acima do pop-up. */
+    private fun applyPageBottomPadding() {
+        val root = pageRoot ?: return
+        val reserve = if (earbudReservesPage && earbudBatteryView?.visibility == View.VISIBLE) dp(EARBUD_FADE_DP) else 0
+        val bottom = maxOf(pageBottomPadding, reserve)
+        if (root.paddingBottom != bottom) root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, bottom)
     }
 
     private fun renderWorkoutInPlace() {
@@ -1231,12 +1288,20 @@ class MainActivity : Activity() {
             val enforcedEdgeToEdge = Build.VERSION.SDK_INT >= 35
             page.setPadding(0, if (enforcedEdgeToEdge) topInset else 0, 0, 0)
             val horizontalPadding = Mo2Spacing.Lg
+            pageBottomPadding = dp(Mo2Spacing.Xxl) + if (navigation == null) bottomInset else 0
             content.setPadding(
                 dp(horizontalPadding),
                 dp(Mo2Spacing.Sm) + if (enforcedEdgeToEdge) 0 else topInset,
                 dp(horizontalPadding),
-                dp(Mo2Spacing.Xxl) + if (navigation == null) bottomInset else 0,
+                content.paddingBottom,
             )
+            keyboardOpen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.isVisible(WindowInsets.Type.ime())
+            } else {
+                insets.systemWindowInsetBottom > insets.stableInsetBottom
+            }
+            refreshEarbudBattery()
+            applyPageBottomPadding()
             navigation?.setPadding(0, 0, 0, bottomInset)
             insets
         }
@@ -4082,6 +4147,18 @@ class MainActivity : Activity() {
         activeContent.addView(runningNextText, matchWrap(top = Mo2Spacing.Xs))
         activeContent.addView(View(this), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
+        val earbudBattery = newEarbudBatteryView()
+        earbudBatteryView = earbudBattery
+        val earbudParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dp(Mo2Spacing.Md)
+        }
+        // Com pouco espaco o pop-up vai para baixo, para nao empurrar os botoes para fora da tela.
+        if (!isTightLayout()) activeContent.addView(earbudBattery, earbudParams)
+
         val actions = LinearLayout(this)
         fun action(icon: Mo2ActionIcon, text: String, color: Int, onColor: Int, onClick: () -> Unit): View {
             val button = LinearLayout(this)
@@ -4122,7 +4199,8 @@ class MainActivity : Activity() {
             action(Mo2ActionIcon.Skip, "Finalizar\netapa", Mo2Colors.RunningSoft, Mo2Colors.OnRunningSoft) { finishCurrentRunStage() },
             LinearLayout.LayoutParams(dp(92), dp(96)),
         )
-        activeContent.addView(actions, matchWrap(top = Mo2Spacing.Lg))
+        activeContent.addView(actions, matchWrap(top = Mo2Spacing.Md))
+        if (isTightLayout()) activeContent.addView(earbudBattery, earbudParams)
 
         runningActiveContent = activeContent
         screen.addView(activeContent, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))

@@ -1,12 +1,9 @@
-package br.com.mo2log.mobile.bluetooth.diagnostics
+package br.com.mo2log.mobile.bluetooth
 
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import android.os.Handler
 import android.os.Looper
-import br.com.mo2log.mobile.bluetooth.SoundcoreBatteryReading
-import br.com.mo2log.mobile.bluetooth.SoundcorePacket
-import br.com.mo2log.mobile.bluetooth.SoundcoreProtocol
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.UUID
@@ -19,7 +16,7 @@ class SoundcoreReadResult(
 )
 
 /** Abre o canal, pede o estado uma vez e fecha. O resultado volta na thread principal. */
-class SoundcoreBatteryReader(private val eventSink: (String) -> Unit) {
+class SoundcoreBatteryReader(private val eventSink: (String) -> Unit = {}) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var active: Read? = null
 

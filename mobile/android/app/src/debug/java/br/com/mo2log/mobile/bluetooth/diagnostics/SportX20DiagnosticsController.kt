@@ -18,7 +18,9 @@ import br.com.mo2log.mobile.bluetooth.BluetoothBatteryDataSourceType
 import br.com.mo2log.mobile.bluetooth.BluetoothConnectionStatus
 import br.com.mo2log.mobile.bluetooth.BluetoothDeviceCandidate
 import br.com.mo2log.mobile.bluetooth.BluetoothPermissionController
+import br.com.mo2log.mobile.bluetooth.SoundcoreBatteryReader
 import br.com.mo2log.mobile.bluetooth.SoundcoreProtocol
+import br.com.mo2log.mobile.bluetooth.SoundcoreReadResult
 import br.com.mo2log.mobile.bluetooth.SportX20BatteryState
 import br.com.mo2log.mobile.bluetooth.SportX20DeviceLocator
 import br.com.mo2log.mobile.bluetooth.SportX20DeviceSelection
