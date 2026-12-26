@@ -399,6 +399,12 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v12.9.2
+
+- Icone do app trocado: M² dentro de uma pista de corrida que abre na curva para o 2, em verde e azul sobre fundo escuro. O anterior lembrava o logo de outra marca.
+- Vale para o icone colorido e para a versao de uma cor dos icones tematicos do Android.
+- Android usa versionCode 1292 e versionName 12.9.2.
+
 ## v12.9.1
 
 - O diagnostico Soundcore le a bateria do Sport X20 pelo canal proprio do fone: lado esquerdo, direito e estojo, em degraus de 20%.
