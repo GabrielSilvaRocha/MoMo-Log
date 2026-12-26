@@ -5,8 +5,8 @@ data class Mo2HomeGreeting(
     val emoji: String,
 ) {
     fun text(name: String): String {
-        val safeName = name.trim().ifBlank { "Gabriel" }
-        return "$salutation, $safeName $emoji"
+        val safeName = name.trim()
+        return if (safeName.isEmpty()) "$salutation $emoji" else "$salutation, $safeName $emoji"
     }
 
     companion object {

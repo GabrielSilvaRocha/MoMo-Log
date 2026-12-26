@@ -1,6 +1,6 @@
 # Mo2 LOG Android nativo
 
-Aplicativo pessoal em Kotlin e Android Views. Ele funciona no celular sem PC, servidor, login ou backend. A internet e usada somente para carregar as imagens remotas do catalogo; treinos, corridas e preferencias continuam locais.
+Aplicativo pessoal em Kotlin e Android Views. Cada pessoa entra com a propria conta Google, e plano, historico, metas e preferencias ficam salvos no Drive dela. Nao ha servidor nem backend; o celular guarda uma copia para o treino funcionar sem internet.
 
 ## Funcionalidades
 
@@ -16,6 +16,15 @@ Aplicativo pessoal em Kotlin e Android Views. Ele funciona no celular sem PC, se
 O estado pessoal fica em `SharedPreferences`, no arquivo `mo2log_native`. Instalar uma nova versao com `adb install -r` preserva esses dados. Desinstalar o aplicativo ou limpar seu armazenamento pelo Android remove o historico local.
 
 Use Perfil > Copiar backup JSON antes de uma limpeza ou troca de aparelho.
+
+## Conta Google e Drive
+
+- O codigo fica em `cloud/`. `Mo2CloudRules` decide o que sincroniza e quem vence; `Mo2CloudSync` executa; `Mo2DriveClient` fala com o Drive.
+- O app pede so o escopo `drive.appdata`: um arquivo, `mo2log-dados.json`, na pasta oculta do proprio app.
+- Salva 2 segundos depois de concluir treino ou corrida, 20 segundos depois de outras mudancas e ao sair do app. Sem internet, envia quando a conexao voltar com o app aberto ou na proxima abertura.
+- Se o celular e o Drive mudaram ao mesmo tempo, o app pergunta qual versao manter e guarda a outra em Desfazer ultima importacao.
+- O login depende de um cliente OAuth Android no Google Cloud com o pacote `br.com.mo2log.mobile` e o SHA-1 da chave que assina o APK. Assinar com outra chave quebra o login.
+- No emulador, sem conta Google: `adb shell am start -n br.com.mo2log.mobile/.MainActivity --ez cloud_fake true` usa um Drive de mentira (`--ez cloud_offline true` simula falta de internet).
 
 ## Build
 
@@ -398,6 +407,12 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v13.0.0
+
+- Login com o Google obrigatorio e dados salvos no Drive de cada pessoa.
+- Quem entra pela primeira vez escolhe como montar o plano; o app nao comeca mais com o nome e o plano do Gabriel.
+- Conta, situacao do salvamento e saida em Perfil e dados. Android usa versionCode 1300 e versionName 13.0.0.
 
 ## v12.9.4
 

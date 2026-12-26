@@ -11,6 +11,8 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import android.graphics.Typeface
 import android.graphics.Bitmap
@@ -75,6 +77,18 @@ import br.com.mo2log.mobile.bluetooth.SportX20BatteryState
 import br.com.mo2log.mobile.bluetooth.SportX20Monitor
 import br.com.mo2log.mobile.bluetooth.SportX20StateListener
 import br.com.mo2log.mobile.bluetooth.shouldShowSoundcoreDiagnostics
+import br.com.mo2log.mobile.cloud.Mo2CloudHost
+import br.com.mo2log.mobile.cloud.Mo2CloudLocal
+import br.com.mo2log.mobile.cloud.Mo2CloudPrefs
+import br.com.mo2log.mobile.cloud.Mo2CloudProblem
+import br.com.mo2log.mobile.cloud.Mo2CloudRules
+import br.com.mo2log.mobile.cloud.Mo2CloudSnapshot
+import br.com.mo2log.mobile.cloud.Mo2CloudStatus
+import br.com.mo2log.mobile.cloud.Mo2CloudSync
+import br.com.mo2log.mobile.cloud.Mo2DriveClient
+import br.com.mo2log.mobile.cloud.Mo2EmulatorCloud
+import br.com.mo2log.mobile.cloud.Mo2GoogleAccount
+import br.com.mo2log.mobile.cloud.Mo2TokenResult
 import br.com.mo2log.mobile.ui.Mo2ActionIcon
 import br.com.mo2log.mobile.ui.Mo2ApproximateBadgeView
 import br.com.mo2log.mobile.ui.Mo2ActionIconView
@@ -461,6 +475,10 @@ class MainActivity : Activity() {
     private companion object {
         const val HISTORY_PAGE_SIZE = 10
         const val BACKUP_FILE_REQUEST_CODE = 2401
+        const val GOOGLE_ACCOUNT_REQUEST_CODE = 2402
+        const val GOOGLE_CONSENT_REQUEST_CODE = 2403
+        const val CLOUD_SAVE_DELAY_MS = 20_000L
+        const val CLOUD_SAVE_AFTER_WORKOUT_MS = 2_000L
         const val MAX_BACKUP_FILE_BYTES = 8L * 1024L * 1024L
     }
     @Suppress("DEPRECATION")
@@ -593,6 +611,50 @@ class MainActivity : Activity() {
     private var pageRoot: LinearLayout? = null
     private var pageBottomPadding = 0
     private var keyboardOpen = false
+    private enum class CloudGate { Open, Login, Loading, Starter, Restore }
+
+    private var cloudGate = CloudGate.Open
+    private var cloudGateMessage = ""
+    private var cloudRestoreContent = ""
+    private var cloudPendingAccount: String? = null
+    private var cloudKeepsPreviousCopy = false
+    private var cloudSection: LinearLayout? = null
+    private var starterChoice = "abc"
+    private var starterImport = false
+    private val cloudHandler = Handler(Looper.getMainLooper())
+    private val cloudExecutor = Executors.newSingleThreadExecutor()
+    private val cloudState by lazy { Mo2CloudPrefs(this) }
+    private val googleAccount by lazy { Mo2GoogleAccount(this) }
+    private val emulatorCloud by lazy { Mo2EmulatorCloud.from(this, intent) }
+    private val cloud by lazy {
+        Mo2CloudSync(
+            cloudState,
+            emulatorCloud ?: Mo2DriveClient(),
+            emulatorCloud ?: googleAccount,
+            cloudHost,
+            cloudExecutor,
+            { action -> cloudHandler.post(action) },
+        )
+    }
+    private var cloudConflictSheet: Mo2Sheet? = null
+
+    /** A pessoa fechou a escolha de versao, ou esta treinando: so pergunta de novo ao reabrir ou tocar em salvar. */
+    private var cloudConflictDeferred = false
+    private val cloudSaveRunnable = Runnable {
+        if (cloudGate == CloudGate.Open && !cloudConflictDeferred && cloudConflictSheet == null) cloud.sync()
+    }
+    private val cloudPreferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || Mo2CloudRules.isSynced(key)) {
+            scheduleCloudSave(key == "strength_session_logs" || key == "run_logs")
+        }
+    }
+    private val cloudNetworkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            cloudHandler.post {
+                if (cloudGate == CloudGate.Open && cloud.status is Mo2CloudStatus.Problem) scheduleCloudSave(soon = true)
+            }
+        }
+    }
     private val sportX20StateListener = SportX20StateListener { state ->
         sportX20BatteryState = state
         refreshEarbudBattery()
@@ -651,6 +713,12 @@ class MainActivity : Activity() {
         ensureWorkoutHomeCards()
         restorePersistedState(intent.getStringExtra("tab"))
         requestedSection = intent.getStringExtra("section").orEmpty()
+        cloudGate = when {
+            !cloud.signedIn -> CloudGate.Login
+            cloudState.base == null -> CloudGate.Loading
+            else -> CloudGate.Open
+        }
+        prefs.registerOnSharedPreferenceChangeListener(cloudPreferenceListener)
         render()
         window.decorView.post { initVoiceCoach() }
     }
@@ -696,15 +764,24 @@ class MainActivity : Activity() {
         applyVisualTheme()
         sportX20Monitor?.addListener(sportX20StateListener)
         sportX20Monitor?.start()
+        getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(cloudNetworkCallback)
+        cloudConflictDeferred = false
+        if (cloudConflictSheet == null && (cloudGate == CloudGate.Open || cloudGate == CloudGate.Loading)) cloud.sync()
     }
 
     override fun onStop() {
+        getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cloudNetworkCallback)
+        cloudHandler.removeCallbacks(cloudSaveRunnable)
+        if (cloud.hasPendingChanges) cloudSaveRunnable.run()
         sportX20Monitor?.removeListener(sportX20StateListener)
         sportX20Monitor?.stop()
         super.onStop()
     }
 
     override fun onDestroy() {
+        prefs.unregisterOnSharedPreferenceChangeListener(cloudPreferenceListener)
+        cloudHandler.removeCallbacks(cloudSaveRunnable)
+        cloudExecutor.shutdown()
         cancelWorkoutSwapRequest()
         workoutSwapExecutor.shutdownNow()
         sportX20Monitor?.removeListener(sportX20StateListener)
@@ -735,6 +812,10 @@ class MainActivity : Activity() {
 
     @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onBackPressed() {
+        if (cloudGate != CloudGate.Open) {
+            super.onBackPressed()
+            return
+        }
         if (currentTab == "running" && activeRunningWorkout() != null) {
             showCancelRunningWorkoutDialog()
             return
@@ -997,6 +1078,11 @@ class MainActivity : Activity() {
         earbudBatteryView = null
         earbudBatteryFade = null
         earbudReservesPage = false
+        cloudSection = null
+        if (cloudGate != CloudGate.Open) {
+            renderCloudGate()
+            return
+        }
         updateSessionWakeLock()
 
         val page = LinearLayout(this)
@@ -1182,7 +1268,7 @@ class MainActivity : Activity() {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(dp(Mo2Spacing.Xs), dp(Mo2Spacing.Md), 0, dp(Mo2Spacing.Lg))
-        val name = prefs.getString("profile_name", "Gabriel").orEmpty()
+        val name = profileName()
         val titles = LinearLayout(this)
         titles.orientation = LinearLayout.VERTICAL
         if (home) {
@@ -1194,7 +1280,7 @@ class MainActivity : Activity() {
         if (subtitle.isNotBlank()) titles.addView(label(subtitle, muted, 14f, false))
         row.addView(titles, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         if (home) {
-            val initial = name.ifBlank { "G" }.take(1).uppercase(Locale("pt", "BR"))
+            val initial = name.ifBlank { "M" }.take(1).uppercase(Locale("pt", "BR"))
             row.addView(Mo2AvatarView(this, initial, Mo2Colors.PrimarySoft, Mo2Colors.OnPrimarySoft).apply {
                 contentDescription = "Abrir perfil"
                 isFocusable = true
@@ -4323,6 +4409,10 @@ class MainActivity : Activity() {
     @Deprecated("Use Activity Result APIs when this screen is migrated to a component Activity")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == GOOGLE_ACCOUNT_REQUEST_CODE || requestCode == GOOGLE_CONSENT_REQUEST_CODE) {
+            onGoogleResult(requestCode, resultCode, data)
+            return
+        }
         if (requestCode != BACKUP_FILE_REQUEST_CODE || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         importBackupFile(uri)
@@ -9417,7 +9507,7 @@ class MainActivity : Activity() {
     }
 
     private fun renderProfile(root: LinearLayout) {
-        val profileName = prefs.getString("profile_name", "Gabriel").orEmpty().ifBlank { "Gabriel" }
+        val profileName = profileName().ifBlank { "Seu perfil" }
         val overview = card(Mo2Colors.PrimarySoft)
         overview.orientation = LinearLayout.VERTICAL
         overview.setPadding(dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl), dp(Mo2Spacing.Xl))
@@ -9432,7 +9522,7 @@ class MainActivity : Activity() {
         val identity = LinearLayout(this)
         identity.orientation = LinearLayout.VERTICAL
         identity.addView(label(profileName, onSoft, 26f, true))
-        identity.addView(label("Dados neste celular · v" + versionName, onSoft, 14f, false))
+        identity.addView(label((if (cloud.signedIn) "Conta Google conectada" else "Sem conta Google") + " · v" + versionName, onSoft, 14f, false))
         person.addView(identity, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
             marginStart = dp(Mo2Spacing.Lg)
         })
@@ -9466,6 +9556,12 @@ class MainActivity : Activity() {
             ),
         ))
 
+        val drive = LinearLayout(this)
+        drive.orientation = LinearLayout.VERTICAL
+        cloudSection = drive
+        refreshCloudSection()
+        root.addView(drive)
+
         val lastBackup = prefs.getString("last_backup_day", "").orEmpty()
         val recordCount = allLogs().length() + strengthSessionLogs().length() + runLogs().length()
         val health = Mo2ProgressEngine.dataHealth(
@@ -9487,6 +9583,458 @@ class MainActivity : Activity() {
                 MoreMenuItem("diagnostics", "Diagnóstico", health.status + " · " + recordCount + " registros", Mo2ActionIcon.Diagnostics) to { showDataDiagnosticsDialog() },
             ),
         ))
+    }
+
+    private fun profileName(): String = prefs.getString("profile_name", "").orEmpty().ifBlank {
+        cloudState.user?.name.orEmpty().trim().substringBefore(' ')
+    }
+
+    // --- Conta Google e Drive ---
+
+    private val cloudHost = object : Mo2CloudHost {
+        override fun snapshot(): Mo2CloudSnapshot {
+            val values = cloudValues()
+            val local = Mo2CloudLocal(Mo2CloudRules.hasUserData(values), Mo2CloudRules.fingerprint(values))
+            return Mo2CloudSnapshot(local, cloudPayload().toString())
+        }
+
+        override fun canReplaceData(): Boolean = activeRunningWorkout() == null &&
+            restTimerRemainingSeconds() <= 0L && currentTab !in setOf("workout", "plan_editor")
+
+        override fun replaceData(content: String) = applyCloudPayload(content)
+
+        override fun onStatus(status: Mo2CloudStatus) {
+            if (isDestroyed) return
+            if (cloudGate == CloudGate.Loading) {
+                when {
+                    status is Mo2CloudStatus.Problem -> showCloudGate(CloudGate.Login, cloudProblemText(status.problem))
+                    status == Mo2CloudStatus.Idle && cloudState.base != null -> {
+                        openCloudGate()
+                        render()
+                    }
+                }
+            }
+            refreshCloudSection()
+        }
+
+        override fun onNewUser() = showCloudGate(CloudGate.Starter)
+
+        override fun onRestoreAvailable(content: String) {
+            cloudRestoreContent = content
+            showCloudGate(CloudGate.Restore)
+        }
+
+        override fun onConflict(content: String) {
+            if (cloudGate == CloudGate.Open && !canReplaceData()) cloudConflictDeferred = true
+            else showCloudConflictSheet(content)
+        }
+    }
+
+    /** Tema fica em outro arquivo no aparelho, mas acompanha a conta. */
+    private fun cloudValues(): Map<String, Any?> = prefs.all +
+        mapOf("ui_theme_mode" to Mo2Theme.mode(this).key, "ui_wallpaper_colors" to Mo2Theme.usesWallpaperColors(this))
+
+    private fun cloudPayload(): JSONObject {
+        val payload = backupPayload()
+        // Os registros ja estao em "preferences"; as copias soltas so dobrariam o arquivo.
+        listOf("strength_logs", "strength_sessions", "run_logs").forEach(payload::remove)
+        listOf("preferences", "preference_types").forEach { name ->
+            val values = payload.getJSONObject(name)
+            values.keys().asSequence().toList().filterNot(Mo2CloudRules::isSynced).forEach(values::remove)
+        }
+        return payload.put("appearance", JSONObject()
+            .put("theme_mode", Mo2Theme.mode(this).key)
+            .put("wallpaper_colors", Mo2Theme.usesWallpaperColors(this)))
+    }
+
+    private fun applyCloudPayload(content: String) {
+        val keepCopy = cloudKeepsPreviousCopy
+        cloudKeepsPreviousCopy = false
+        val payload = JSONObject(content)
+        validateBackupPayload(payload)
+        val preferences = payload.getJSONObject("preferences")
+        preferences.keys().asSequence().toList().filterNot(Mo2CloudRules::isSynced).forEach(preferences::remove)
+        val previous = if (keepCopy) cloudPayload().toString() else null
+        val editor = prefs.edit()
+        prefs.all.keys.filter { key -> Mo2CloudRules.isSynced(key) && !preferences.has(key) }.forEach { editor.remove(it) }
+        restorePreferences(editor, preferences, payload.optJSONObject("preference_types"))
+        if (previous != null) editor.putString(preImportBackupKey, previous)
+        check(editor.commit()) { "Não foi possível gravar os dados neste celular." }
+        payload.optJSONObject("appearance")?.let { appearance ->
+            Mo2ThemeMode.values().firstOrNull { it.key == appearance.optString("theme_mode") }?.let { Mo2Theme.setMode(this, it) }
+            Mo2Theme.setWallpaperColors(this, appearance.optBoolean("wallpaper_colors", false))
+            Mo2Theme.apply(this)
+        }
+        reloadAfterDataChange()
+        if (cloudGate == CloudGate.Open) render()
+    }
+
+    private fun scheduleCloudSave(soon: Boolean = false) {
+        if (cloudGate != CloudGate.Open || !cloud.signedIn) return
+        cloudHandler.removeCallbacks(cloudSaveRunnable)
+        cloudHandler.postDelayed(cloudSaveRunnable, if (soon) CLOUD_SAVE_AFTER_WORKOUT_MS else CLOUD_SAVE_DELAY_MS)
+    }
+
+    private fun startGoogleLogin() {
+        if (emulatorCloud != null) {
+            signInWith(Mo2EmulatorCloud.ACCOUNT)
+            return
+        }
+        try {
+            startActivityForResult(googleAccount.chooseAccountIntent(), GOOGLE_ACCOUNT_REQUEST_CODE)
+        } catch (_: Exception) {
+            showCloudGate(CloudGate.Login, "Este celular não tem os serviços do Google.")
+        }
+    }
+
+    private fun onGoogleResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == GOOGLE_ACCOUNT_REQUEST_CODE) {
+            val account = data?.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME)
+            if (resultCode == RESULT_OK && account != null) requestGoogleConsent(account)
+            return
+        }
+        val account = cloudPendingAccount ?: return
+        cloudPendingAccount = null
+        if (resultCode == RESULT_OK && googleAccount.consentGranted(data)) {
+            signInWith(account)
+        } else {
+            onGoogleRefused("O Mo²Log precisa da sua permissão para salvar no Drive.")
+        }
+    }
+
+    private fun requestGoogleConsent(account: String) {
+        cloudPendingAccount = account
+        googleAccount.requestConsent(account, GOOGLE_CONSENT_REQUEST_CODE, onGranted = {
+            cloudPendingAccount = null
+            signInWith(account)
+        }, onError = { result ->
+            cloudPendingAccount = null
+            val offline = result is Mo2TokenResult.Failed && result.offline
+            onGoogleRefused(cloudProblemText(if (offline) Mo2CloudProblem.Offline else Mo2CloudProblem.Other))
+        })
+    }
+
+    private fun onGoogleRefused(message: String) {
+        if (cloudGate == CloudGate.Open) Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        else showCloudGate(CloudGate.Login, message)
+    }
+
+    private fun signInWith(account: String) {
+        if (cloudState.base == null || cloudState.account != account) showCloudGate(CloudGate.Loading)
+        cloud.signIn(account)
+    }
+
+    private fun showCloudGate(gate: CloudGate, message: String = "") {
+        cloudGate = gate
+        cloudGateMessage = message
+        render()
+    }
+
+    private fun openCloudGate() {
+        cloudGate = CloudGate.Open
+        cloudGateMessage = ""
+        cloudRestoreContent = ""
+    }
+
+    private fun cloudProblemText(problem: Mo2CloudProblem): String = when (problem) {
+        Mo2CloudProblem.Offline -> "Sem internet. Conecte e tente de novo."
+        Mo2CloudProblem.NeedsConsent -> "O Google pediu para você entrar de novo."
+        Mo2CloudProblem.DriveFull -> "Seu Google Drive está cheio."
+        Mo2CloudProblem.UnreadableData -> "Atualize o Mo²Log para abrir os dados desta conta."
+        Mo2CloudProblem.Other -> "O Google não respondeu como esperado. Tente de novo."
+    }
+
+    private fun renderCloudGate() {
+        pageScrollView = null
+        pageRoot = null
+        val page = LinearLayout(this)
+        page.orientation = LinearLayout.VERTICAL
+        page.setBackgroundColor(bg)
+        val scroll = ScrollView(this)
+        scroll.isFillViewport = true
+        val content = LinearLayout(this)
+        content.orientation = LinearLayout.VERTICAL
+        scroll.addView(content)
+        page.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        when (cloudGate) {
+            CloudGate.Starter -> renderStarterGate(content)
+            CloudGate.Restore -> renderRestoreGate(content)
+            else -> renderLoginGate(content)
+        }
+        applySystemBarInsets(page, content, null)
+        pageRoot = content
+        setContentView(page)
+    }
+
+    private fun gateSpacer(parent: LinearLayout) =
+        parent.addView(View(this), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+
+    private fun gateTitle(parent: LinearLayout, title: String, subtitle: String) {
+        parent.addView(screenTitle(title), matchWrap(top = Mo2Spacing.Xxl))
+        parent.addView(label(subtitle, muted, 16f, false), matchWrap(bottom = Mo2Spacing.Xxl))
+    }
+
+    private fun renderLoginGate(content: LinearLayout) {
+        val loading = cloudGate == CloudGate.Loading
+        val hasData = Mo2CloudRules.hasUserData(prefs.all)
+        gateSpacer(content)
+        content.addView(ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(112), dp(112)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        content.addView(screenTitle("Mo²Log").apply { gravity = Gravity.CENTER }, matchWrap(top = Mo2Spacing.Xxl))
+        content.addView(label(
+            when {
+                loading && hasData -> "Salvando seus dados no Drive…"
+                loading -> "Procurando seus dados no Drive…"
+                hasData -> "Entre para salvar no seu Google Drive o plano e o histórico deste celular."
+                else -> "Seu plano e seu histórico salvos no seu Google Drive."
+            },
+            muted, 17f, false,
+        ).apply { gravity = Gravity.CENTER }, matchWrap(top = Mo2Spacing.Md))
+        gateSpacer(content)
+        if (loading) {
+            content.addView(ProgressBar(this).apply {
+                indeterminateTintList = ColorStateList.valueOf(green)
+            }, LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = dp(48)
+            })
+            return
+        }
+        if (cloudGateMessage.isNotBlank()) {
+            content.addView(label(cloudGateMessage, Mo2Colors.Warning, 16f, true).apply {
+                gravity = Gravity.CENTER
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }, matchWrap(bottom = Mo2Spacing.Lg))
+        }
+        content.addView(buttonParams(googleButton()))
+        // So quem ja treinava antes do login pode abrir quando o Google falha, para nunca perder o acesso aos dados.
+        if (hasData && cloudGateMessage.isNotBlank()) {
+            content.addView(buttonParams(tonalAction("Abrir sem salvar no Drive agora") {
+                openCloudGate()
+                render()
+            }))
+        }
+        content.addView(label(
+            "Cada pessoa usa a própria conta. O Mo²Log só enxerga a pasta dele, não os outros arquivos do Drive.",
+            muted, 14f, false,
+        ).apply { gravity = Gravity.CENTER }, matchWrap(top = Mo2Spacing.Lg, bottom = Mo2Spacing.Lg))
+    }
+
+    private fun googleButton(): Button = actionButton("Continuar com o Google", 0xFFFFFFFF.toInt(), 0xFF1F1F1F.toInt()).apply {
+        background = Mo2Drawables.rounded(this@MainActivity, 0xFFFFFFFF.toInt(), Mo2Radius.Pill, 0xFF747775.toInt())
+        val icon = getDrawable(R.drawable.ic_google_g)
+        icon?.setBounds(0, 0, dp(20), dp(20))
+        setCompoundDrawablesRelative(icon, null, null, null)
+        compoundDrawablePadding = dp(Mo2Spacing.Md)
+        // O icone acompanha o texto no centro, em vez de colar na borda.
+        val textWidth = paint.measureText(text.toString()).roundToInt()
+        val side = ((resources.displayMetrics.widthPixels - dp(Mo2Spacing.Lg * 2) - textWidth - dp(20 + Mo2Spacing.Md)) / 2).coerceAtLeast(dp(Mo2Spacing.Lg))
+        setPaddingRelative(side, 0, side, 0)
+        setOnClickListener { startGoogleLogin() }
+    }
+
+    private fun renderStarterGate(content: LinearLayout) {
+        gateTitle(content, "Como quer começar?", "Dá para mudar depois em Plano.")
+        content.addView(choiceGroup(listOf(
+            Triple("blank", "Montar do zero", "Escolher dias e exercícios") to Mo2ActionIcon.Edit,
+            Triple("abc", "Usar o modelo A, B e C", "Três treinos de musculação e corrida leve") to Mo2ActionIcon.Dumbbell,
+            Triple("import", "Importar um plano", "Arquivo do Mo²Log") to Mo2ActionIcon.Import,
+        ).map { (option, icon) ->
+            choiceRow(option.second, option.third, starterChoice == option.first, iconCircle(icon, Mo2Tone.Primary, 44)) {
+                starterChoice = option.first
+                render()
+            }
+        }))
+        gateSpacer(content)
+        content.addView(buttonParams(primaryAction("Continuar") {
+            if (starterChoice == "import") {
+                starterImport = true
+                openBackupFilePicker()
+            } else {
+                applyStarterPlan(blank = starterChoice == "blank")
+            }
+        }))
+    }
+
+    private fun applyStarterPlan(blank: Boolean) {
+        val strength = if (blank) Mo2StarterPlans.blankStrength() else Mo2StarterPlans.abcStrength()
+        val editor = prefs.edit()
+        prefs.all.keys.filter { it.startsWith("planned_sets_") }.forEach { editor.remove(it) }
+        editor
+            .putString("custom_workout_plans", workoutPlansToJson(strength).toString())
+            .putString("plan_editor_mode", if (blank) "strength" else "overview")
+        putStarterRunning(editor, if (blank) Mo2StarterPlans.running(1, 1) else Mo2StarterPlans.running(2))
+        editor.commit()
+        currentTab = if (blank) "plan_editor" else "home"
+        reloadAfterDataChange()
+        openCloudGate()
+        render()
+        cloud.sync()
+    }
+
+    /** Um arquivo so com musculacao nao pode deixar a pessoa com o plano de corrida antigo do app. */
+    private fun finishStarterImport() {
+        if (!prefs.contains("custom_running_plan")) {
+            val editor = prefs.edit()
+            putStarterRunning(editor, Mo2StarterPlans.running(2))
+            editor.commit()
+            reloadAfterDataChange()
+        }
+        currentTab = "home"
+        openCloudGate()
+        cloud.sync()
+    }
+
+    private fun putStarterRunning(editor: SharedPreferences.Editor, running: List<RunningWorkout>) {
+        val today = dayKey()
+        editor
+            .remove("active_plan_preset")
+            .remove("running_schedule_overrides")
+            .remove("running_goal_schedule_shift_days")
+            .remove("running_plan_cycle_id")
+            .remove("running_plan_cycle_name")
+            .putString("custom_running_plan", runningPlanToJson(running, 0.0, 1.0).toString())
+            .putString("running_plan_start_day", today)
+            .putString("running_plan_race_day", addDays(today, Mo2StarterPlans.RunningWeeks * 7))
+            .putString("running_plan_target_distance_km", "5.0")
+            .putLong("running_goal_5k_seconds", 2_100L)
+            .putString("running_goal_title", "Minha meta")
+    }
+
+    private fun renderRestoreGate(content: LinearLayout) {
+        val payload = runCatching { JSONObject(cloudRestoreContent) }.getOrDefault(JSONObject())
+        val values = payload.optJSONObject("preferences") ?: JSONObject()
+        gateTitle(content, "Encontramos seus dados", "Salvos no Drive em " + cloudSavedLabel(payload))
+        content.addView(backupCountsTiles(payload))
+        val race = values.optString("running_plan_race_day")
+        content.addView(lineGroup(listOf(
+            lineRow("Plano e metas", if (isValidDayKey(race)) "Meta para " + longDate(race) else "", iconCircle(Mo2ActionIcon.Calendar, Mo2Tone.Primary, 44),
+                Mo2ActionIconView(this, Mo2ActionIcon.Check, green).apply { layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)) }),
+            lineRow("Preferências", "Tema, voz e favoritos", iconCircle(Mo2ActionIcon.Person, Mo2Tone.Primary, 44),
+                Mo2ActionIconView(this, Mo2ActionIcon.Check, green).apply { layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)) }),
+        ), surface), matchWrap(top = Mo2Spacing.Lg))
+        gateSpacer(content)
+        content.addView(buttonParams(primaryAction("Restaurar neste celular") {
+            // Fica em Loading ate os dados serem trocados; o aviso de status abre o app.
+            cloudGate = CloudGate.Loading
+            cloud.restore()
+        }))
+        content.addView(buttonParams(tonalAction("Usar outra conta") {
+            cloud.forget()
+            showCloudGate(CloudGate.Login)
+        }))
+    }
+
+    private fun cloudSavedLabel(payload: JSONObject): String {
+        val raw = payload.optString("exported_at")
+        return if (raw.length >= 16) formatDayForDisplay(raw.take(10)) + ", às " + raw.substring(11, 16) else "data desconhecida"
+    }
+
+    private fun showCloudConflictSheet(content: String) {
+        val payload = runCatching { JSONObject(content) }.getOrNull() ?: return
+        val sheet = sheet(Mo2ActionIcon.Swap, "Qual versão manter?", "O celular e o Drive têm dados diferentes", Mo2Tone.Warning)
+        sheet.add(label("Neste celular", white, 16f, true))
+        sheet.add(backupCountsTiles(cloudPayload()), Mo2Spacing.Sm)
+        sheet.add(label("No Drive, salvo em " + cloudSavedLabel(payload), white, 16f, true), Mo2Spacing.Lg)
+        sheet.add(backupCountsTiles(payload), Mo2Spacing.Sm)
+        sheet.add(label("A outra versão fica guardada no celular e pode voltar em Desfazer última importação.", muted, 14f, false), Mo2Spacing.Lg)
+        var chosen = false
+        cloudConflictSheet = sheet
+        sheet.actions(primaryAction("Manter a do celular") {
+            chosen = true
+            sheet.dismiss()
+            prefs.edit().putString(preImportBackupKey, content).apply()
+            cloud.keepPhone()
+        }, tonalAction("Usar a do Drive") {
+            chosen = true
+            sheet.dismiss()
+            cloudKeepsPreviousCopy = true
+            cloud.restore()
+        })
+        sheet.dialog.setOnDismissListener {
+            cloudConflictSheet = null
+            cloudConflictDeferred = !chosen
+            if (!chosen && cloudGate == CloudGate.Loading) showCloudGate(CloudGate.Login, "Escolha qual versão manter para continuar.")
+        }
+        sheet.show()
+    }
+
+    /** Atualiza so este bloco do Perfil, sem perder a rolagem. */
+    private fun refreshCloudSection() {
+        val section = cloudSection ?: return
+        section.removeAllViews()
+        if (!cloud.signedIn) {
+            section.addView(profileActionSection("Google Drive", listOf(
+                MoreMenuItem("drive_login", "Entrar com o Google", "Seus dados ainda não estão no Drive", Mo2ActionIcon.Backup) to {
+                    showCloudGate(CloudGate.Login)
+                },
+            )))
+            return
+        }
+        val problem = (cloud.status as? Mo2CloudStatus.Problem)?.problem
+        val pending = cloud.hasPendingChanges
+        val savedAt = cloudState.savedAt
+        val lastSave = if (savedAt == 0L) "Ainda não salvo" else {
+            val saved = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(savedAt))
+            val day = if (saved.take(10) == dayKey()) "hoje" else formatDayForDisplay(saved.take(10))
+            "Último salvamento " + day + ", às " + saved.takeLast(5)
+        }
+        val (title, subtitle) = when {
+            cloud.status == Mo2CloudStatus.Working -> "Salvando…" to lastSave
+            problem == Mo2CloudProblem.Offline && pending -> "Esperando internet" to "As mudanças estão guardadas no celular"
+            problem != null && problem != Mo2CloudProblem.Offline -> "Não foi possível salvar" to cloudProblemText(problem)
+            pending -> "Mudanças para salvar" to lastSave
+            else -> "Tudo salvo" to lastSave
+        }
+        section.addView(profileActionSection("Google Drive", listOf(
+            MoreMenuItem("drive_status", title, subtitle, Mo2ActionIcon.Backup) to { saveToCloudNow() },
+            MoreMenuItem("drive_save", "Salvar agora", "Também salva sozinho após cada treino", Mo2ActionIcon.Swap) to { saveToCloudNow() },
+            MoreMenuItem("drive_account", "Conta Google", cloudState.user?.email ?: cloudState.account.orEmpty(), Mo2ActionIcon.Person) to { showCloudAccountSheet() },
+        )))
+    }
+
+    private fun saveToCloudNow() {
+        cloudConflictDeferred = false
+        val status = cloud.status
+        if (status is Mo2CloudStatus.Problem && status.problem == Mo2CloudProblem.NeedsConsent) {
+            cloudState.account?.let(::requestGoogleConsent)
+        } else {
+            cloud.sync()
+        }
+    }
+
+    private fun showCloudAccountSheet() {
+        val sheet = sheet(Mo2ActionIcon.Person, "Conta Google", cloudState.user?.email ?: cloudState.account.orEmpty())
+        sheet.add(label(
+            "Ao sair, seus dados continuam no seu Drive e são apagados deste celular. Entre de novo para trazer tudo de volta.",
+            muted, 16f, false,
+        ))
+        sheet.actions(primaryAction("Continuar conectado") { sheet.dismiss() }, tonalAction("Sair da conta", danger) {
+            sheet.dismiss()
+            leaveCloudAccount()
+        })
+        sheet.show()
+    }
+
+    private fun leaveCloudAccount() {
+        if (cloud.status == Mo2CloudStatus.Working || cloud.hasPendingChanges) {
+            // Sair agora perderia o que ainda nao chegou ao Drive.
+            cloud.sync()
+            Toast.makeText(this, "Salvando suas últimas mudanças. Tente sair de novo quando aparecer Tudo salvo.", Toast.LENGTH_LONG).show()
+            return
+        }
+        confirmAction("Sair da conta?", "O plano e o histórico saem deste celular e continuam no seu Drive.", "Sair") {
+            if (cloud.hasPendingChanges) return@confirmAction leaveCloudAccount()
+            cloudGate = CloudGate.Login
+            cloudGateMessage = ""
+            cloud.forget()
+            prefs.edit().clear().commit()
+            currentTab = "home"
+            reloadAfterDataChange()
+            render()
+        }
     }
 
     private fun profileAppearanceSection(): View {
@@ -9526,6 +10074,7 @@ class MainActivity : Activity() {
             option.setOnClickListener {
                 if (!active) {
                     Mo2Theme.setMode(this, mode)
+                    scheduleCloudSave()
                     applyVisualTheme(force = true)
                 }
             }
@@ -9561,6 +10110,7 @@ class MainActivity : Activity() {
             row.contentDescription = "Cores do papel de parede, " + if (enabled) "ligado" else "desligado"
             row.setOnClickListener {
                 Mo2Theme.setWallpaperColors(this, !enabled)
+                scheduleCloudSave()
                 applyVisualTheme(force = true)
             }
             group.addView(row)
@@ -9966,7 +10516,7 @@ class MainActivity : Activity() {
         })
         content.addView(label("Apagar histórico?", white, 22f, true).apply { gravity = Gravity.CENTER })
         content.addView(label(
-            "Séries e corridas salvas serão removidas. Plano, metas e favoritos permanecem.",
+            "Séries e corridas salvas serão removidas do celular e do Drive. Plano, metas e favoritos permanecem.",
             muted,
             14f,
             false,
@@ -9976,7 +10526,7 @@ class MainActivity : Activity() {
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Apagar") { _, _ ->
                 prefs.edit().remove("set_logs").remove("run_logs").remove("strength_session_logs").apply()
-                Toast.makeText(this, "Histórico local apagado.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Histórico apagado.", Toast.LENGTH_SHORT).show()
                 render()
             }
             .create()
@@ -12424,7 +12974,7 @@ class MainActivity : Activity() {
             .putString("run_logs", logs.toString())
             .putString("selected_run_id", nextRunId)
             .apply()
-        Toast.makeText(this, if (manual) "Treino marcado como concluído." else "Corrida salva localmente.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (manual) "Treino marcado como concluído." else "Corrida salva.", Toast.LENGTH_SHORT).show()
         if (rerender) render()
         return log
     }
@@ -12669,7 +13219,7 @@ class MainActivity : Activity() {
         val logs = runLogs()
         logs.put(log)
         prefs.edit().putString("run_logs", logs.toString()).putString("run_speed", speed.toString()).putString("run_distance", distance.toString()).apply()
-        Toast.makeText(this, "Corrida salva localmente.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Corrida salva.", Toast.LENGTH_SHORT).show()
         render()
     }
 
@@ -12849,14 +13399,23 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Não foi possível gravar o backup neste aparelho.", Toast.LENGTH_LONG).show()
             return
         }
+        reloadAfterDataChange()
+        if (starterImport) {
+            starterImport = false
+            finishStarterImport()
+        }
+        Toast.makeText(this, if (createSafetySnapshot) "Backup importado com cópia de segurança." else "Importação desfeita.", Toast.LENGTH_LONG).show()
+        render()
+    }
+
+    private fun reloadAfterDataChange() {
         catalogCache = null
         resetCatalogDerivedCaches()
         syncTrainingPlanVersion()
         migrateMergedCatalogIds()
         migrateWorkoutPlanCatalogLinks()
+        ensureWorkoutHomeCards()
         restorePersistedState(currentTab)
-        Toast.makeText(this, if (createSafetySnapshot) "Backup importado com cópia de segurança." else "Importação desfeita.", Toast.LENGTH_LONG).show()
-        render()
     }
 
     private fun restorePreferences(

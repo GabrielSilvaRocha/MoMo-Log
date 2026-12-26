@@ -29,7 +29,7 @@ class Mo2HomeGreetingTest {
             Mo2HomeGreeting.forHour(8).text("Gabriel"),
         )
         assertEquals(
-            "Boa noite, Gabriel \uD83C\uDF19",
+            "Boa noite \uD83C\uDF19",
             Mo2HomeGreeting.forHour(22).text(""),
         )
     }
