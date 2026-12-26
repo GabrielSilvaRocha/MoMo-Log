@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -106,6 +107,10 @@ def test_running_goal_accepts_progression_preferences() -> None:
 
 
 def test_running_plan_generation_uses_weekly_sessions_preference() -> None:
+    today = datetime.now(timezone.utc)
+    first_monday = today + timedelta(days=-today.weekday() % 7)
+    race_date = today + timedelta(weeks=6)
+
     register = client.post(
         "/api/v1/auth/register",
         json={
@@ -122,7 +127,7 @@ def test_running_plan_generation_uses_weekly_sessions_preference() -> None:
         json={
             "user_id": user_id,
             "race_distance_km": 5,
-            "race_date": "2026-08-16T09:00:00Z",
+            "race_date": race_date.isoformat(),
             "current_5k_time_seconds": 1498,
             "target_5k_time_seconds": 1410,
             "training_location": "treadmill",
@@ -138,7 +143,10 @@ def test_running_plan_generation_uses_weekly_sessions_preference() -> None:
     assert generated.status_code == 200
     assert generated.json()["created_sessions"] >= 5
 
-    week = client.get(f"/api/v1/running-plan/week?user_id={user_id}&reference_date=2026-07-06T00:00:00Z")
+    week = client.get(
+        "/api/v1/running-plan/week",
+        params={"user_id": user_id, "reference_date": first_monday.isoformat()},
+    )
     assert week.status_code == 200
     sessions = week.json()
     assert len(sessions) == 5
