@@ -1,6 +1,6 @@
 # Roadmap do Mo² LOG
 
-Revisado em 26/12/2026, na versão 13.0.0. Este é o único lugar com as próximas entregas; o que já foi publicado, versão por versão, está no [README](../../README.md).
+Revisado em 26/12/2026, na versão 13.0.0, e atualizado com a 13.1.0. Este é o único lugar com as próximas entregas; o que já foi publicado, versão por versão, está no [README](../../README.md).
 
 **Meta que ordena as prioridades:** prova de 13 km em 27/03/2027, em 80 minutos. Primeiro vem o que melhora o treino até lá; depois, o que o ciclo seguinte precisa.
 
@@ -13,12 +13,14 @@ Conferido no código da `main` (78b10c6). "Em uso real" quer dizer confirmado no
 | Musculação | Editor de treinos por dia, séries com carga e repetições, descanso, resumo, arrastar para excluir | Em uso real |
 | Exercícios | 291 exercícios com animação local; trocas pelo mesmo músculo | Emulador e testes automáticos |
 | Corrida | Plano de até 52 semanas, etapas guiadas por voz na esteira, previsão pela distância da prova, descanso na véspera | Em uso real; o descanso na véspera só será visto em 26/03 |
-| Acompanhamento | Histórico editável, recordes, gráfico de 8 semanas, evolução, metas e coach | Em uso real, com a ressalva da carga abaixo |
+| Acompanhamento | Histórico editável, recordes, gráfico de 8 semanas, evolução, metas e coach | Em uso real; a nova sugestão de carga da 13.1.0 ainda precisa de alguns treinos |
 | Visual | Material You, temas claro, escuro e do sistema, ícones novos | Em uso real na vertical |
 | Dados | Login Google, cópia no Drive, uso sem internet, backup em arquivo | Drive em uso real; restauração conferida no emulador, com 689 itens iguais |
 | Fone Sport X20 | Bateria dos dois lados e do estojo | Leitura confirmada no fone; falta ver o pop-up com ele conectado |
 
-## Problemas encontrados nesta revisão
+## Problemas encontrados na revisão da 13.0.0
+
+Os itens 1, 5 e 6 foram resolvidos na 13.1.0.
 
 1. **A sugestão de carga quase nunca manda subir.** Toda série marcada no treino é gravada com RPE 8 e RIR 2 fixos (`completePlannedSet`, em `MainActivity.kt`), e a regra só sobe a carga com RPE médio de até 7,5 (`strengthAdjustmentFor`). Só escapa quem corrige o RPE no histórico ou registra a série pelo catálogo.
 2. **A semana leve e o check-in não mudam a musculação do plano atual.** `effectiveStrengthPlan` só age em treinos cujo id começa com `5k-2026-08-16-strength-`. Os treinos do plano de 13 km usam `13k-2027-strength-`, então a semana da prova viria com o volume normal. Apenas a véspera já vira descanso.
@@ -30,15 +32,6 @@ Conferido no código da `main` (78b10c6). "Em uso real" quer dizer confirmado no
 ## Próximas entregas
 
 As datas são sugestões, contadas de trás para a frente a partir da prova.
-
-### 13.1.0 - Carga que progride (até 10/01)
-
-- Registrar o esforço real com um toque por exercício, sem gravar RPE 8 quando nada foi informado.
-- Refazer a sugestão de carga com esse dado e ignorar o RPE 8 automático dos registros antigos.
-- Rodar os testes e a compilação do Android no GitHub a cada envio.
-- Corrigir a tela deitada.
-
-Pronto quando: fechar as repetições com folga gera sugestão de subir, e o histórico antigo não muda.
 
 ### 13.2.0 - Semanas leves e semana da prova (até 31/01)
 

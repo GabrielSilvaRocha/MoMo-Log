@@ -4,7 +4,7 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 ## Estado atual
 
-- Android nativo pessoal: v13.0.0.
+- Android nativo pessoal: v13.1.0.
 - Dados no Google Drive de cada pessoa, com copia no celular para uso sem internet; sem PC ou backend.
 - Musculacao, corrida guiada, catalogo, historico editavel, estatisticas, metas, coach e backup JSON ativos.
 - Redesign do Figma consolidado no Android nativo e mantido na branch `main`.
@@ -13,7 +13,6 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 A ordem, os motivos e os problemas conhecidos estao em [`docs/product/roadmap.md`](docs/product/roadmap.md).
 
-- v13.1.0 - Esforco real por exercicio e sugestao de carga que progride.
 - v13.2.0 - Semanas leves e semana da prova para qualquer plano.
 - v13.3.0 - Corridas importadas do Strava, Google Health e Samsung Health, e plano de prova.
 - v13.4.0 - Criacao do proximo ciclo.
@@ -765,6 +764,18 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v13.1.0 - Carga que progride
+
+- Ao concluir a ultima serie de um exercicio, o app pergunta quantas repeticoes ainda dava, com um toque. Fechar sem responder nao grava esforco.
+- A sugestao de carga usa essa resposta: sobe quando as repeticoes foram cumpridas com 2 de folga, mantem dentro da faixa e reduz quando faltaram repeticoes ou nao sobrou nenhuma.
+- O RPE 8 que as versoes antigas gravavam sozinhas deixa de contar na sugestao e no RPE medio. Os registros salvos nao mudam.
+- Com pesos cadastrados, a sugestao usa o proximo peso existente.
+- Com o celular deitado, a barra do sistema nao cobre mais a lateral do app.
+- O GitHub compila e testa o Android a cada envio.
+- Girar o celular durante a sincronizacao com o Drive nao fecha mais o app.
+- Carga e repeticoes digitadas em series abertas nao somem ao concluir outra serie.
+- Android usa versionCode 1310 e versionName 13.1.0.
 
 ## v13.0.0 - Conta Google e dados no Drive
 

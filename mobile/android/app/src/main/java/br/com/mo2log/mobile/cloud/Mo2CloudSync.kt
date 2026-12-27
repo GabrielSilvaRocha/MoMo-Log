@@ -71,6 +71,8 @@ class Mo2CloudSync(
     @Volatile
     private var generation = 0
     private var again = false
+    @Volatile
+    private var closed = false
 
     val signedIn: Boolean get() = state.account != null
     val hasPendingChanges: Boolean
@@ -89,18 +91,27 @@ class Mo2CloudSync(
         state.clear()
     }
 
+    /**
+     * A tela vai sumir, como ao girar o celular: respostas atrasadas do Google e do Drive deixam de valer.
+     * O que nao foi enviado continua pendente e vai na proxima sincronizacao.
+     */
+    fun close() {
+        closed = true
+        reset()
+    }
+
     /** Tambem usado para refazer a consulta quando a escolha pendente ficou para depois. */
     fun sync() {
-        if (!signedIn) return
+        if (closed || !signedIn) return
         if (status == Mo2CloudStatus.Working) {
             again = true
             return
         }
         awaiting = null
-        work { token ->
-            if (state.user == null) store.user(token).let { user -> onMain { state.user = user } }
+        work { token, started ->
+            if (state.user == null) store.user(token).let { user -> onMain(started) { state.user = user } }
             val remote = store.find(token)
-            onMain { act(token, remote) }
+            onMain(started) { act(token, remote) }
         }
     }
 
@@ -113,7 +124,7 @@ class Mo2CloudSync(
     fun keepPhone() {
         val remote = awaiting ?: return
         awaiting = null
-        work { token -> onMain { upload(token, remote) } }
+        work { token, started -> onMain(started) { upload(token, remote) } }
     }
 
     fun startNewUser() = sync()
@@ -134,9 +145,9 @@ class Mo2CloudSync(
         }
     }
 
-    private fun download(token: String, remote: Mo2RemoteFile, decision: Mo2CloudDecision) = run(token) {
+    private fun download(token: String, remote: Mo2RemoteFile, decision: Mo2CloudDecision) = run(token) { started ->
         val content = store.download(token, remote)
-        onMain {
+        onMain(started) {
             // O treino pode ter comecado, ou mudado, enquanto o arquivo baixava.
             val changed = state.base != null && host.snapshot().local.fingerprint != state.base?.fingerprint
             when {
@@ -163,9 +174,9 @@ class Mo2CloudSync(
 
     private fun upload(token: String, remote: Mo2RemoteFile?) {
         val snapshot = host.snapshot()
-        run(token) {
+        run(token) { started ->
             val result = store.upload(token, remote, snapshot.content, snapshot.local.fingerprint)
-            onMain { saved(result, snapshot.local.fingerprint) }
+            onMain(started) { saved(result, snapshot.local.fingerprint) }
         }
     }
 
@@ -175,14 +186,15 @@ class Mo2CloudSync(
         finish(Mo2CloudStatus.Idle)
     }
 
-    private fun work(block: (String) -> Unit) {
+    private fun work(block: (token: String, started: Int) -> Unit) {
+        if (closed) return
         val account = state.account ?: return
         val started = generation
         setStatus(Mo2CloudStatus.Working)
         tokens.token(account) { result ->
-            if (started != generation) return@token
+            if (!current(started)) return@token
             when (result) {
-                is Mo2TokenResult.Ok -> run(result.token) { block(result.token) }
+                is Mo2TokenResult.Ok -> run(result.token) { block(result.token, it) }
                 Mo2TokenResult.NeedsConsent -> finish(Mo2CloudStatus.Problem(Mo2CloudProblem.NeedsConsent))
                 is Mo2TokenResult.Failed -> finish(Mo2CloudStatus.Problem(
                     if (result.offline) Mo2CloudProblem.Offline else Mo2CloudProblem.Other,
@@ -191,11 +203,15 @@ class Mo2CloudSync(
         }
     }
 
-    private fun run(token: String, block: () -> Unit) {
+    /**
+     * Chamado na thread principal. O numero da geracao e lido aqui, e nao quando a resposta chega: se a tela fechar
+     * ou a conta mudar durante a consulta, a resposta antiga nao pode passar por atual.
+     */
+    private fun run(token: String, block: (started: Int) -> Unit) {
         val started = generation
         background.execute {
             try {
-                if (started == generation) block()
+                if (current(started)) block(started)
             } catch (error: Exception) {
                 val problem = when {
                     error is Mo2DriveException && error.needsNewToken -> {
@@ -209,16 +225,15 @@ class Mo2CloudSync(
                     error is IOException -> Mo2CloudProblem.Offline
                     else -> Mo2CloudProblem.Other
                 }
-                main.execute { if (started == generation) finish(Mo2CloudStatus.Problem(problem)) }
+                main.execute { if (current(started)) finish(Mo2CloudStatus.Problem(problem)) }
             }
         }
     }
 
     /** Resultados de uma conta que ja saiu sao ignorados. */
-    private fun onMain(block: () -> Unit) {
-        val started = generation
-        main.execute { if (started == generation) block() }
-    }
+    private fun onMain(started: Int, block: () -> Unit) = main.execute { if (current(started)) block() }
+
+    private fun current(started: Int) = !closed && started == generation
 
     private fun finish(next: Mo2CloudStatus) {
         setStatus(next)

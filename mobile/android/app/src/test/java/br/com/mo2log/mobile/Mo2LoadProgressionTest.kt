@@ -1,0 +1,76 @@
+package br.com.mo2log.mobile
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class Mo2LoadProgressionTest {
+    private val step: (Double) -> Double = { load -> if (load < 40.0) 2.5 else 5.0 }
+
+    private fun decide(vararg sets: Mo2LoadSet, available: List<Double>? = null) =
+        Mo2LoadProgression.decide(sets.toList(), 8, 12, available, step)
+
+    private fun set(load: Double, reps: Int, reserve: Int?) =
+        Mo2LoadSet(load, reps, reserve?.let(Mo2LoadProgression::rpeForReserve))
+
+    @Test
+    fun raisesLoadAtTheTopOfTheRangeWithTwoRepsLeft() {
+        val decision = decide(set(20.0, 12, 2), set(20.0, 12, 2))
+        assertEquals(Mo2LoadMove.Up, decision.move)
+        assertEquals(22.5, decision.nextLoad, 0.0)
+    }
+
+    @Test
+    fun raisesLoadBeforeTheTopWhenThereIsPlentyLeft() {
+        assertEquals(Mo2LoadMove.Up, decide(set(20.0, 10, 4)).move)
+        assertEquals(Mo2LoadMove.Hold, decide(set(20.0, 9, 4)).move)
+    }
+
+    @Test
+    fun holdsWhileRepsAreStillInsideTheRange() {
+        assertEquals(Mo2LoadMove.Hold, decide(set(20.0, 12, 2), set(20.0, 11, 2)).move)
+        assertEquals(Mo2LoadMove.HoldHard, decide(set(20.0, 12, 1)).move)
+    }
+
+    @Test
+    fun lowersLoadOnFailureOrBelowTheRange() {
+        assertEquals(17.5, decide(set(20.0, 12, 0)).nextLoad, 0.0)
+        assertEquals(Mo2LoadMove.Down, decide(set(20.0, 7, null)).move)
+    }
+
+    @Test
+    fun asksForEffortInsteadOfGuessing() {
+        val decision = decide(set(20.0, 12, null))
+        assertEquals(Mo2LoadMove.NoEffort, decision.move)
+        assertEquals(20.0, decision.nextLoad, 0.0)
+    }
+
+    @Test
+    fun ignoresWarmUpSets() {
+        assertEquals(Mo2LoadMove.Up, decide(set(10.0, 5, 2), set(20.0, 12, 2)).move)
+    }
+
+    @Test
+    fun usesTheNextAvailableWeight() {
+        val weights = listOf(16.0, 20.0, 26.0)
+        assertEquals(26.0, decide(set(20.0, 12, 2), available = weights).nextLoad, 0.0)
+        assertEquals(16.0, decide(set(20.0, 7, 0), available = weights).nextLoad, 0.0)
+        assertEquals(Mo2LoadMove.TopWeight, decide(set(26.0, 12, 2), available = weights).move)
+    }
+
+    @Test
+    fun handlesMissingLoad() {
+        assertEquals(Mo2LoadMove.NoLoad, decide(set(0.0, 12, 2)).move)
+    }
+
+    @Test
+    fun ignoresTheEffortOldVersionsWroteByThemselves() {
+        val note = Mo2LoadProgression.ChecklistNote
+        assertNull(Mo2LoadProgression.reportedRpe(note, 2, 8.0, informed = false))
+        assertEquals(8.0, Mo2LoadProgression.reportedRpe(note, 2, 8.0, informed = true)!!, 0.0)
+        assertEquals(7.0, Mo2LoadProgression.reportedRpe(note, 3, 8.0, informed = false)!!, 0.0)
+        assertEquals(9.0, Mo2LoadProgression.reportedRpe(note, 2, 9.0, informed = false)!!, 0.0)
+        assertEquals(8.0, Mo2LoadProgression.reportedRpe("Catálogo: agachamento", 2, 8.0, informed = false)!!, 0.0)
+        assertNull(Mo2LoadProgression.reportedRpe(note, null, null, informed = false))
+    }
+}
