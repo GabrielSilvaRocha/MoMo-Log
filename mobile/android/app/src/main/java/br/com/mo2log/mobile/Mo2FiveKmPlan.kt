@@ -300,56 +300,6 @@ object Mo2FiveKmPlan {
 
     fun totalDistance(workout: RunningWorkout): Double = workout.stages.sumOf(RunningStage::distanceKm)
 
-    fun effectiveStrengthPlan(
-        plan: WorkoutPlan,
-        dayKey: String,
-        readiness: String,
-    ): WorkoutPlan {
-        if (!plan.id.startsWith("$CycleId-strength-")) return plan
-        val isRaceWeek = cyclePosition(dayKey).week == 3
-        if (plan.id.endsWith("strength-b") && readiness == "red") {
-            return plan.copy(
-                title = "Treino B - Recuperacao",
-                focus = "Pernas e core leves; sem corrida",
-                exercises = plan.exercises
-                    .filterNot { it.name == "Stiff" }
-                    .map { exercise ->
-                        exercise.copy(
-                            target = recoveryTarget(exercise.name),
-                            notes = exercise.notes + " Check-in vermelho: carga leve, RPE 5-6 e sem falha.",
-                        )
-                    },
-            )
-        }
-        if (!isRaceWeek && readiness != "yellow") return plan
-        if (plan.id.endsWith("strength-b") && isRaceWeek) {
-            return plan.copy(
-                focus = "Ativacao de pernas e core; sem corrida e sem falha",
-                exercises = plan.exercises
-                    .filterNot { it.name == "Stiff" }
-                    .map { exercise ->
-                        exercise.copy(
-                            target = raceWeekLegTarget(exercise.name),
-                            notes = exercise.notes + " Semana da prova: carga leve e RPE maximo 7.",
-                        )
-                    },
-            )
-        }
-        return plan.copy(
-            focus = if (isRaceWeek) plan.focus.replace("RPE 7-8", "RPE 6-7") else plan.focus,
-            exercises = plan.exercises.map { exercise ->
-                exercise.copy(
-                    target = if (isRaceWeek) twoSetTarget(exercise.target) else exercise.target,
-                    notes = exercise.notes + when {
-                        isRaceWeek -> " Semana da prova: RPE 6-7, duas series e sem falha."
-                        readiness == "yellow" -> " Check-in amarelo: reduza a carga e nao busque falha."
-                        else -> ""
-                    },
-                )
-            },
-        )
-    }
-
     private fun runningWorkout(
         id: String,
         week: Int,
@@ -410,28 +360,6 @@ object Mo2FiveKmPlan {
     private fun weekdayName(dayIndex: Int): String {
         return listOf("Segunda", "Terca", "Quarta", "Quinta", "Sexta", "Sabado", "Domingo")
             .getOrElse(dayIndex - 1) { "Dia" }
-    }
-
-    private fun raceWeekLegTarget(name: String): String = when (name) {
-        "Agachamento no Smith" -> "2 x 8"
-        "Leg press" -> "2 x 10"
-        "Mesa flexora" -> "2 x 12"
-        "Panturrilha" -> "2 x 15"
-        "Abdominal na polia" -> "2 x 12"
-        else -> "2 x 10"
-    }
-
-    private fun recoveryTarget(name: String): String = when (name) {
-        "Agachamento no Smith" -> "2 x 10 leve"
-        "Leg press" -> "2 x 12 leve"
-        "Mesa flexora" -> "2 x 12 leve"
-        "Panturrilha" -> "2 x 15 leve"
-        "Abdominal na polia" -> "2 x 12"
-        else -> "2 x 10 leve"
-    }
-
-    private fun twoSetTarget(target: String): String {
-        return target.replace(Regex("^\\s*\\d+\\s*x\\s*"), "2 x ")
     }
 
     private fun parseDay(value: String): LocalDate? = runCatching { LocalDate.parse(value) }.getOrNull()

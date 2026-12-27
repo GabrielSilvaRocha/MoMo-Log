@@ -152,35 +152,4 @@ class Mo2FiveKmPlanTest {
         )
         assertNull(Mo2FiveKmPlan.nextWorkout(runs, "2026-08-17", emptySet()))
     }
-
-    @Test
-    fun raceWeekDeloadDoesNotMutateTheBaseStrengthPlan() {
-        val base = Mo2FiveKmPlan.strengthPlans()
-        val reducedA = Mo2FiveKmPlan.effectiveStrengthPlan(base[0], "2026-08-11", "green")
-        val reducedB = Mo2FiveKmPlan.effectiveStrengthPlan(base[1], "2026-08-12", "green")
-        val reducedC = Mo2FiveKmPlan.effectiveStrengthPlan(base[2], "2026-08-14", "green")
-
-        assertTrue(reducedA.exercises.all { it.target.startsWith("2 x") })
-        assertTrue(reducedC.exercises.all { it.target.startsWith("2 x") })
-        assertFalse(reducedB.exercises.any { it.name == "Stiff" })
-        assertEquals("2 x 8", reducedB.exercises.first { it.name == "Agachamento no Smith" }.target)
-        assertEquals("2 x 10", reducedB.exercises.first { it.name == "Leg press" }.target)
-        assertEquals("2 x 12", reducedB.exercises.first { it.name == "Mesa flexora" }.target)
-        assertEquals("2 x 15", reducedB.exercises.first { it.name == "Panturrilha" }.target)
-        assertEquals("2 x 12", reducedB.exercises.first { it.name == "Abdominal na polia" }.target)
-
-        assertTrue(base[1].exercises.any { it.name == "Stiff" })
-        assertEquals("3 x 6-8", base[1].exercises.first { it.name == "Agachamento no Smith" }.target)
-    }
-
-    @Test
-    fun redReadinessCreatesARecoveryLegSessionWithoutRunning() {
-        val baseLegs = Mo2FiveKmPlan.strengthPlans()[1]
-        val recovery = Mo2FiveKmPlan.effectiveStrengthPlan(baseLegs, "2026-08-05", "red")
-
-        assertTrue(recovery.title.contains("Recuperacao"))
-        assertTrue(recovery.focus.contains("sem corrida"))
-        assertFalse(recovery.exercises.any { it.name == "Stiff" })
-        assertTrue(recovery.exercises.all { it.notes.contains("RPE 5-6") })
-    }
 }

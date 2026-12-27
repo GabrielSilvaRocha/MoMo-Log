@@ -2156,7 +2156,13 @@ class MainActivity : Activity() {
                 ),
                 isToday = dayIndex == todayIndex,
                 strengthTitle = strengthPlan?.let(::strengthCarouselTitle).orEmpty(),
-                strengthMeta = strengthEntries.sumOf { it.second.exercises.size }.toString() + " exercícios",
+                strengthMeta = strengthEntries.sumOf { it.second.exercises.size }.toString() + " exercícios" +
+                    when (if (dayIndex == todayIndex) todayLoadLevel() else weekLoadLevel(calendarDay)) {
+                        Mo2LoadLevel.Normal -> ""
+                        Mo2LoadLevel.LightWeek -> " · semana leve"
+                        Mo2LoadLevel.RaceWeek -> " · semana da prova"
+                        Mo2LoadLevel.Tired, Mo2LoadLevel.Exhausted -> " · mais leve hoje"
+                    },
                 runningTitle = running?.title.orEmpty(),
                 runningMeta = running?.let(::runningWorkoutMeta).orEmpty(),
             )
@@ -2416,28 +2422,68 @@ class MainActivity : Activity() {
         return box
     }
 
-    private fun readinessCheckInPanel(): View {
-        val status = readinessStatus()
+    /** Pergunta do dia e, quando ela ou a semana reduzem o treino, o que mudou e como voltar. */
+    private fun readinessCheckInPanel(change: String?): View {
         val box = card(surface)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("Check-in rápido", green, 13f, true))
-        box.addView(label(if (status.isBlank()) "Como você está hoje?" else "Hoje: " + readinessTitle(status), white, 22f, true))
-        box.addView(label(readinessGuidance(status), muted, 14f, false))
-
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        listOf(
-            Pair("green", "Verde"),
-            Pair("yellow", "Amarelo"),
-            Pair("red", "Vermelho"),
-        ).forEach { item ->
-            val active = status == item.first
-            val button = actionButton(item.second, if (active) green else surface2, if (active) onGreen else white)
-            button.setOnClickListener { saveReadinessStatus(item.first) }
-            row.addView(button, LinearLayout.LayoutParams(0, dp(56), 1f))
+        box.addView(label("Como você está hoje?", white, 18f, true))
+        val states = listOf(Mo2TrainingLoad.Green to "Bem", Mo2TrainingLoad.Yellow to "Cansado", Mo2TrainingLoad.Red to "Esgotado")
+        val status = readinessStatus()
+        box.addView(
+            connectedGroup(states.map { (_, text) -> text to text }, states.indexOfFirst { it.first == status }) { index ->
+                saveReadinessStatus(states[index].first)
+            },
+            matchWrap(top = Mo2Spacing.Md),
+        )
+        if (change == null) return box
+        val full = isFullTrainingToday()
+        val notice = LinearLayout(this)
+        notice.orientation = LinearLayout.VERTICAL
+        notice.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg))
+        notice.background = rounded(if (full) surface2 else Mo2Colors.WarningSoft, dp(Mo2Radius.Md))
+        val onNotice = if (full) white else Mo2Colors.OnWarningSoft
+        notice.addView(label(if (full) "Treino completo" else loadLevelTitle(requestedLoadLevel()), onNotice, 16f, true))
+        notice.addView(label(change, onNotice, 14f, false), matchWrap(top = Mo2Spacing.Xs))
+        val toggle = actionButton(if (full) "Voltar ao treino reduzido" else "Fazer o treino completo", surface, green)
+        toggle.setOnClickListener {
+            changeTrainingLoad { editor ->
+                if (full) editor.remove("training_full_day") else editor.putString("training_full_day", dayKey())
+            }
+            render()
         }
-        box.addView(spacedRow(row))
+        notice.addView(toggle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(Mo2Spacing.Md) })
+        box.addView(notice, matchWrap(top = Mo2Spacing.Md))
         return box
+    }
+
+    private fun strengthLoadPanel(): View {
+        val requested = requestedLoadLevel()
+        if (requested == Mo2LoadLevel.Normal) return readinessCheckInPanel(null)
+        val plan = plans[selectedPlanIndex.coerceIn(plans.indices)]
+        val planned = plan.exercises.sumOf { defaultSetCountFor(it.target) }
+        val reduced = Mo2TrainingLoad.plan(plan, requested).exercises.sumOf { defaultSetCountFor(it.target) }
+        val load = if (requested.loadShare < 1.0) "carga cerca de ${((1.0 - requested.loadShare) * 100.0).roundToInt()}% menor" else "mesma carga, sem subir"
+        return readinessCheckInPanel(
+            if (isFullTrainingToday()) "São $planned séries, como no seu plano."
+            else (if (reduced < planned) "$reduced séries em vez de $planned" else "Mesmas séries") + ", $load. Seu plano salvo não muda.",
+        )
+    }
+
+    private fun runLoadPanel(): View {
+        val change = when (readinessStatus()) {
+            Mo2TrainingLoad.Yellow -> "Mesma distância, 5% mais devagar. Seu plano salvo não muda."
+            Mo2TrainingLoad.Red -> "Distância 40% menor e 10% mais devagar. Seu plano salvo não muda."
+            else -> null
+        }
+        return readinessCheckInPanel(if (change != null && isFullTrainingToday()) "A corrida de hoje está como no seu plano." else change)
+    }
+
+    private fun loadLevelTitle(level: Mo2LoadLevel): String = when (level) {
+        Mo2LoadLevel.Normal -> "Treino completo"
+        Mo2LoadLevel.Tired -> "Treino mais leve hoje"
+        Mo2LoadLevel.LightWeek -> "Semana leve"
+        Mo2LoadLevel.RaceWeek -> "Semana da prova"
+        Mo2LoadLevel.Exhausted -> "Treino de recuperação"
     }
 
     private fun todayMission(): Pair<String, String> {
@@ -2519,30 +2565,12 @@ class MainActivity : Activity() {
     }
 
     private fun saveReadinessStatus(status: String) {
-        prefs.edit()
-            .putString("readiness_day", dayKey())
-            .putString("readiness_status", status)
-            .apply()
-        Toast.makeText(this, "Check-in salvo: " + readinessTitle(status), Toast.LENGTH_SHORT).show()
+        changeTrainingLoad { editor ->
+            editor.putString("readiness_day", dayKey())
+                .putString("readiness_status", status)
+                .remove("training_full_day")
+        }
         render()
-    }
-
-    private fun readinessTitle(status: String): String {
-        return when (status) {
-            "green" -> "Verde - pronto para treinar"
-            "yellow" -> "Amarelo - moderar"
-            "red" -> "Vermelho - recuperar"
-            else -> "Sem check-in"
-        }
-    }
-
-    private fun readinessGuidance(status: String): String {
-        return when (status) {
-            "green" -> "Siga o plano e use as sugestões de carga com progressão limpa."
-            "yellow" -> "Treine conservador: mantenha carga, controle descanso e evite volume extra."
-            "red" -> "Use o dia para recuperar ou fazer leve. Se treinar, reduza intensidade."
-            else -> "Toque em uma cor antes do treino. Isso ajusta a leitura de prontidão do Cockpit."
-        }
     }
 
     private fun weeklyHybridPlanPanel(): View {
@@ -2599,6 +2627,7 @@ class MainActivity : Activity() {
             return
         }
         ensureStrengthSessionStarted()
+        root.addView(strengthLoadPanel())
         root.addView(workoutProgressPanel())
         val register = registerPanel()
         if (requestedSection == "workout_current") pageScrollTarget = register
@@ -3041,7 +3070,7 @@ class MainActivity : Activity() {
             prefs.edit().putBoolean("running_settings_open", true).apply()
         }
         if (prefs.getBoolean("running_detail_open", false)) {
-            val detail = runningWorkoutById(selectedRunId)
+            val detail = runningWorkoutById(selectedRunId)?.let(::dayRun)
             if (detail != null) {
                 root.addView(runningWorkoutDetailScreen(detail))
                 return
@@ -3347,6 +3376,7 @@ class MainActivity : Activity() {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
         box.addView(runningNextWorkoutCard(selected))
+        if (scheduledDayFor(selected) == dayKey() && !selected.isRace && !isRunWorkoutCompleted(selected)) box.addView(runLoadPanel())
 
         val header = LinearLayout(this)
         header.gravity = Gravity.BOTTOM
@@ -9326,8 +9356,67 @@ class MainActivity : Activity() {
             prefs.edit().putString("plan_editor_mode", "strength").apply()
             switchTab("plan_editor")
         })
+        val marked = lightWeeks().filter { it >= currentMonday() }.sorted()
+        group.addView(runningLink(
+            "Semanas leves",
+            if (marked.isEmpty()) "Nenhuma marcada" else (if (marked.size == 1) "Começa em " else "Começam em ") + marked.joinToString(", ") { formatDayForDisplay(it) },
+            Mo2ActionIcon.Swap,
+        ) { showLightWeeksSheet() })
         box.addView(styleSegments(group))
         return box
+    }
+
+    private fun currentMonday(): String = Mo2TrainingLoad.mondayOf(dayKey()) ?: dayKey()
+
+    /** Marca as semanas em que a musculacao diminui. Mostra os quilometros para casar com as semanas leves da corrida. */
+    private fun showLightWeeksSheet() {
+        val first = currentMonday()
+        val raceDay = goalRaceDay().takeIf { hasRaceCycle() && it >= dayKey() }
+        val count = raceDay?.let { ((signedDaysBetween(first, it) ?: 0L) / 7L + 1L).toInt() } ?: 12
+        val distances = runningPlan.groupBy { Mo2TrainingLoad.mondayOf(scheduledDayFor(it)).orEmpty() }
+            .mapValues { (_, runs) -> runs.sumOf(::totalRunDistance) }
+        val chosen = lightWeeks().toMutableSet()
+        val sheet = sheet(Mo2ActionIcon.Calendar, "Semanas leves", "Menos séries e carga cerca de 10% menor")
+        val rows = (0 until count.coerceIn(1, Mo2PersonalPlanRules.MaxRunningPlanWeeks)).map { index ->
+            val monday = addDays(first, index * 7)
+            val distance = distances[monday]
+            val previous = distances[addDays(monday, -7)]
+            val isRaceWeek = raceDay != null && Mo2TrainingLoad.mondayOf(raceDay) == monday
+            val details = listOfNotNull(
+                distance?.let { formatKm(it) + " de corrida" },
+                "corrida já mais leve".takeIf { !isRaceWeek && distance != null && previous != null && distance < previous * 0.9 },
+                "prova, já reduzida".takeIf { isRaceWeek },
+            ).joinToString(" · ")
+            val check = CheckBox(this)
+            check.isChecked = isRaceWeek || monday in chosen
+            check.isEnabled = !isRaceWeek
+            check.isClickable = false
+            check.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            check.buttonTintList = ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(green, muted),
+            )
+            check.alpha = if (isRaceWeek) 0.55f else 1f
+            val title = formatDayForDisplay(monday) + " a " + formatDayForDisplay(addDays(monday, 6))
+            lateinit var row: LinearLayout
+            fun describe() {
+                row.contentDescription = listOf(title, details, if (check.isChecked) "leve" else "normal").filter(String::isNotBlank).joinToString(", ")
+            }
+            row = lineRow(title, details, trailing = check, onClick = if (isRaceWeek) null else ({
+                check.isChecked = !check.isChecked
+                if (check.isChecked) chosen.add(monday) else chosen.remove(monday)
+                describe()
+            }))
+            describe()
+            row
+        }
+        sheet.add(lineGroup(rows))
+        sheet.actions(primaryAction("Salvar semanas") {
+            changeTrainingLoad { editor -> editor.putString("training_light_weeks", chosen.sorted().joinToString(",")) }
+            sheet.dismiss()
+            render()
+        })
+        sheet.show()
     }
 
     private fun goalsTrainingTargetsCard(): View {
@@ -9455,12 +9544,14 @@ class MainActivity : Activity() {
         val oldStart = goalStartDay()
         val shiftedStart = addDays(oldStart, delta.toInt())
         val previousShift = prefs.getInt("running_goal_schedule_shift_days", 0)
-        prefs.edit()
-            .putString("running_plan_race_day", value)
-            .putString("running_plan_start_day", shiftedStart)
-            .putInt("running_goal_schedule_shift_days", previousShift + delta.toInt())
-            .remove("selected_run_id")
-            .apply()
+        val shiftedWeeks = Mo2TrainingLoad.shiftWeeks(lightWeeks(), delta).sorted().joinToString(",")
+        changeTrainingLoad { editor ->
+            editor.putString("running_plan_race_day", value)
+                .putString("running_plan_start_day", shiftedStart)
+                .putInt("running_goal_schedule_shift_days", previousShift + delta.toInt())
+                .putString("training_light_weeks", shiftedWeeks)
+                .remove("selected_run_id")
+        }
         clearActiveRun()
         Toast.makeText(this, "Data da prova atualizada e ciclo reposicionado.", Toast.LENGTH_SHORT).show()
         render()
@@ -9877,6 +9968,7 @@ class MainActivity : Activity() {
         editor
             .putString("custom_workout_plans", workoutPlansToJson(strength).toString())
             .putString("plan_editor_mode", if (blank) "strength" else "overview")
+            .remove("training_light_weeks")
         putStarterRunning(editor, if (blank) Mo2StarterPlans.running(1, 1) else Mo2StarterPlans.running(2))
         editor.commit()
         currentTab = if (blank) "plan_editor" else "home"
@@ -10614,7 +10706,6 @@ class MainActivity : Activity() {
     private fun exerciseList(): View {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
-        val canReorder = !isCurrentStrengthVariantActive()
         currentPlan().exercises.forEachIndexed { index, exercise ->
             val active = selectedExerciseIndex == index
             val sets = plannedSetsForExercise(index)
@@ -10660,37 +10751,35 @@ class MainActivity : Activity() {
                 render()
             }
 
-            if (canReorder) {
-                item.addView(Mo2DragHandleView(this), LinearLayout.LayoutParams(dp(48), dp(48)))
-                attachExerciseDragGesture(item, index)
-                item.setOnDragListener { view, event ->
-                    when (event.action) {
-                        DragEvent.ACTION_DRAG_STARTED -> event.localState is Int
-                        DragEvent.ACTION_DRAG_ENTERED -> {
-                            view.scaleX = 1.02f
-                            view.scaleY = 1.02f
-                            view.alpha = 0.6f
-                            true
-                        }
-                        DragEvent.ACTION_DRAG_EXITED -> {
-                            view.scaleX = 1f
-                            view.scaleY = 1f
-                            view.alpha = 1f
-                            true
-                        }
-                        DragEvent.ACTION_DROP -> {
-                            val fromIndex = event.localState as? Int ?: return@setOnDragListener false
-                            if (fromIndex != index) reorderCurrentPlanExercise(fromIndex, index)
-                            true
-                        }
-                        DragEvent.ACTION_DRAG_ENDED -> {
-                            view.scaleX = 1f
-                            view.scaleY = 1f
-                            view.alpha = 1f
-                            true
-                        }
-                        else -> true
+            item.addView(Mo2DragHandleView(this), LinearLayout.LayoutParams(dp(48), dp(48)))
+            attachExerciseDragGesture(item, index)
+            item.setOnDragListener { view, event ->
+                when (event.action) {
+                    DragEvent.ACTION_DRAG_STARTED -> event.localState is Int
+                    DragEvent.ACTION_DRAG_ENTERED -> {
+                        view.scaleX = 1.02f
+                        view.scaleY = 1.02f
+                        view.alpha = 0.6f
+                        true
                     }
+                    DragEvent.ACTION_DRAG_EXITED -> {
+                        view.scaleX = 1f
+                        view.scaleY = 1f
+                        view.alpha = 1f
+                        true
+                    }
+                    DragEvent.ACTION_DROP -> {
+                        val fromIndex = event.localState as? Int ?: return@setOnDragListener false
+                        if (fromIndex != index) reorderCurrentPlanExercise(fromIndex, index)
+                        true
+                    }
+                    DragEvent.ACTION_DRAG_ENDED -> {
+                        view.scaleX = 1f
+                        view.scaleY = 1f
+                        view.alpha = 1f
+                        true
+                    }
+                    else -> true
                 }
             }
             box.addView(item)
@@ -11100,12 +11189,9 @@ class MainActivity : Activity() {
         val count = defaultSetCountFor(exercise.target)
         val reps = defaultRepsFor(exercise.target)
         val load = lastLoadFor(exercise.name)
+        val level = todayLoadLevel()
         for (index in 0 until count) {
-            defaults.put(JSONObject()
-                .put("id", UUID.randomUUID().toString())
-                .put("load", load)
-                .put("reps", reps)
-                .put("done", false))
+            defaults.put(newPlannedSet(load, reps).also { applyLoadLevel(exercise, it, level) })
         }
         prefs.edit().putString(key, defaults.toString()).apply()
         return defaults
@@ -11454,8 +11540,7 @@ class MainActivity : Activity() {
     }
 
     private fun reorderCurrentPlanExercise(fromIndex: Int, toIndex: Int) {
-        if (isCurrentStrengthVariantActive()) return
-        val plan = currentPlan()
+        val plan = plans[selectedPlanIndex.coerceIn(plans.indices)]
         if (fromIndex !in plan.exercises.indices || toIndex !in plan.exercises.indices || fromIndex == toIndex) return
 
         val oldOrder = plan.exercises.indices.toMutableList()
@@ -11720,6 +11805,17 @@ class MainActivity : Activity() {
         val targetSets = defaultSetCountFor(exercise.target)
         val plannedSets = plannedSetsForCurrentExercise()
         val completedSets = countDonePlannedSets(plannedSets)
+        val level = todayLoadLevel()
+        if (level != Mo2LoadLevel.Normal && recent.isNotEmpty()) {
+            val base = Mo2ProgressEngine.finiteOrZero(recent.first().optDouble("load"))
+            return StrengthAdjustment(
+                nextLoad = reducedLoad(exercise, base, level),
+                suggestedSetCount = targetSets.coerceAtLeast(completedSets),
+                loadReason = if (level == Mo2LoadLevel.Tired) "Hoje não é dia de subir. Repita a carga e pare com folga."
+                    else "Carga mais leve de propósito. Pare cada série com pelo menos 4 repetições de sobra.",
+                volumeReason = "As séries de hoje não mudam a sugestão dos próximos treinos.",
+            )
+        }
         if (recent.isEmpty()) {
             val baseLoad = lastLoadFor(exercise.name).replace(',', '.').toDoubleOrNull() ?: 0.0
             return constrainAdjustmentToAvailableWeights(exercise, StrengthAdjustment(
@@ -11849,17 +11945,14 @@ class MainActivity : Activity() {
         informed = item.optBoolean("effort_informed", false),
     )
 
+    /** Series mais novas primeiro. Dias de treino reduzido so contam quando nao ha nenhum treino normal. */
     private fun recentSetsForExercise(exercise: String, limit: Int): List<JSONObject> {
         val logs = allLogs()
-        val result = mutableListOf<JSONObject>()
-        for (i in logs.length() - 1 downTo 0) {
-            val item = logs.getJSONObject(i)
-            if (item.optString("exercise") == exercise) {
-                result.add(item)
-                if (result.size >= limit) break
-            }
-        }
-        return result
+        val all = (logs.length() - 1 downTo 0).asSequence()
+            .map(logs::getJSONObject)
+            .filter { it.optString("exercise") == exercise }
+        return all.filterNot { it.optBoolean("reduced_day", false) }.take(limit).toList()
+            .ifEmpty { all.take(limit).toList() }
     }
 
     private fun targetRepBounds(target: String): Pair<Int, Int> {
@@ -12547,8 +12640,8 @@ class MainActivity : Activity() {
         val planIndex = selectedPlanIndex.coerceIn(plans.indices)
         val plan = plans[planIndex]
         val exercises = plan.exercises.toMutableList()
-        val current = currentExercise()
         val persistedIndex = persistedExerciseIndex(currentPlan(), selectedExerciseIndex)
+        val current = exercises[persistedIndex]
         exercises[persistedIndex] = current.copy(
             name = recommended.name,
             notes = "Substituído por recomendado para " + recommended.muscle + ". " + current.notes,
@@ -12684,6 +12777,7 @@ class MainActivity : Activity() {
             .put("rir", rir)
             .put("rpe", rpe)
             .put("notes", notes.trim())
+        if (todayLoadLevel() != Mo2LoadLevel.Normal) log.put("reduced_day", true)
         val logs = allLogs()
         logs.put(log)
         val editor = prefs.edit().putString("set_logs", logs.toString())
@@ -12753,6 +12847,7 @@ class MainActivity : Activity() {
         prefs.edit()
             .putString("selected_run_id", workout.id)
             .putString("running_active_id", workout.id)
+            .putString("running_active_readiness", if (scheduledDayFor(workout) == dayKey()) runReadiness() else "")
             .putInt("running_active_stage", 0)
             .putString("running_active_distance_done", "0.0")
             .putString("running_active_speed", firstStage.speedKmh.toString())
@@ -13147,6 +13242,7 @@ class MainActivity : Activity() {
     private fun clearActiveRunState(editor: SharedPreferences.Editor) {
         editor
             .remove("running_active_id")
+            .remove("running_active_readiness")
             .remove("running_active_stage")
             .remove("running_active_distance_done")
             .remove("running_active_speed")
@@ -13165,7 +13261,9 @@ class MainActivity : Activity() {
 
     private fun activeRunningWorkout(): RunningWorkout? {
         val id = prefs.getString("running_active_id", "") ?: ""
-        return if (id.isBlank()) null else runningWorkoutById(id)
+        if (id.isBlank()) return null
+        // O ajuste vale ate o fim da corrida, mesmo que o dia vire.
+        return runningWorkoutById(id)?.let { Mo2TrainingLoad.run(it, prefs.getString("running_active_readiness", "").orEmpty()) }
     }
 
     private fun activeRunCountdownSeconds(): Long {
@@ -13809,15 +13907,8 @@ class MainActivity : Activity() {
     }
 
     private fun lastLoadFor(exercise: String): String {
-        val logs = allLogs()
-        for (i in logs.length() - 1 downTo 0) {
-            val item = logs.getJSONObject(i)
-            if (item.optString("exercise") == exercise) {
-                val value = item.optDouble("load")
-                return if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
-            }
-        }
-        return "0"
+        val value = recentSetsForExercise(exercise, 1).firstOrNull()?.optDouble("load") ?: return "0"
+        return if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
     }
 
     private fun lastSetFor(exercise: String): JSONObject? {
@@ -14336,8 +14427,17 @@ class MainActivity : Activity() {
     private fun currentRunningWeekWorkouts(): List<RunningWorkout> {
         if (isRaceCycleCompleted()) return emptyList()
         val week = currentRunningPlanWeek()
-        return runningPlan.filter { it.week == week }.ifEmpty { runningPlan.take(5) }
+        return runningPlan.filter { it.week == week }.ifEmpty { runningPlan.take(5) }.map(::dayRun)
     }
+
+    /** A corrida de hoje com o ajuste do check-in; as outras, a prova e as ja feitas ficam como no plano. */
+    private fun dayRun(workout: RunningWorkout): RunningWorkout {
+        val readiness = runReadiness()
+        if (readiness.isBlank() || scheduledDayFor(workout) != dayKey() || isRunWorkoutCompleted(workout)) return workout
+        return Mo2TrainingLoad.run(workout, readiness)
+    }
+
+    private fun runReadiness(): String = if (isFullTrainingToday()) "" else readinessStatus()
 
     private fun currentRunningPlanWeek(): Int {
         if (hasFiveKmCycle()) {
@@ -14354,7 +14454,9 @@ class MainActivity : Activity() {
 
     private fun runningPlanWeekCount(): Int = runningPlan.maxOfOrNull { it.week }?.coerceAtLeast(1) ?: 1
 
-    private fun todayRunningWorkout(): RunningWorkout? {
+    private fun todayRunningWorkout(): RunningWorkout? = plannedTodayRun()?.let(::dayRun)
+
+    private fun plannedTodayRun(): RunningWorkout? {
         if (isRaceCycleCompleted()) return null
         runningPlan.firstOrNull { workout ->
             !isRunWorkoutCompleted(workout) && scheduledDayFor(workout) == dayKey()
@@ -14530,16 +14632,82 @@ class MainActivity : Activity() {
     private fun roundSpeed(value: Double): Double = (value * 10.0).roundToInt().toDouble() / 10.0
 
     private fun currentPlan(): WorkoutPlan {
-        val base = plans[selectedPlanIndex.coerceIn(plans.indices)]
-        return Mo2FiveKmPlan.effectiveStrengthPlan(base, dayKey(), readinessStatus())
+        return Mo2TrainingLoad.plan(plans[selectedPlanIndex.coerceIn(plans.indices)], todayLoadLevel())
     }
 
-    private fun isCurrentStrengthVariantActive(): Boolean {
-        val effective = currentPlan()
-        val base = plans.firstOrNull { it.id == effective.id } ?: return false
-        return effective.exercises.map { normalized(it.name) } !=
-            base.exercises.map { normalized(it.name) }
+    private fun lightWeeks(): Set<String> =
+        prefs.getString("training_light_weeks", "").orEmpty().split(',').filter(::isValidDayKey).toSet()
+
+    private fun weekLoadLevel(day: String): Mo2LoadLevel =
+        Mo2TrainingLoad.weekLevel(day, if (hasRaceCycle()) goalRaceDay() else null, lightWeeks())
+
+    /** Ajuste que o dia pede pela semana e pelo check-in, mesmo que a pessoa tenha preferido o treino completo. */
+    private fun requestedLoadLevel(): Mo2LoadLevel = Mo2TrainingLoad.dayLevel(weekLoadLevel(dayKey()), readinessStatus())
+
+    private fun isFullTrainingToday(): Boolean = prefs.getString("training_full_day", "") == dayKey()
+
+    private fun todayLoadLevel(): Mo2LoadLevel = if (isFullTrainingToday()) Mo2LoadLevel.Normal else requestedLoadLevel()
+
+    private fun reducedLoad(exercise: ExercisePlan, base: Double, level: Mo2LoadLevel): Double =
+        Mo2TrainingLoad.load(base, level, customAvailableWeightsFor(exercise)?.takeIf { it.isNotEmpty() }, smartLoadStep(base))
+
+    /** Reduz a carga de uma serie aberta e guarda a original, para poder voltar. Carga digitada no dia reduzido fica. */
+    private fun applyLoadLevel(exercise: ExercisePlan, set: JSONObject, level: Mo2LoadLevel) {
+        fun number(key: String) = set.optString(key).replace(',', '.').toDoubleOrNull()
+        if (set.has("day_load")) {
+            if (number("load") != number("day_load")) return
+            set.put("load", set.optString("full_load"))
+            set.remove("day_load")
+            set.remove("full_load")
+        }
+        val full = number("load") ?: return
+        val reduced = reducedLoad(exercise, full, level)
+        if (reduced == full) return
+        set.put("full_load", set.optString("load"))
+            .put("load", loadInputText(reduced))
+            .put("day_load", loadInputText(reduced))
     }
+
+    /** Aplica uma mudanca que pode alterar o tamanho do treino de hoje e acerta as series ja abertas. */
+    private fun changeTrainingLoad(change: (SharedPreferences.Editor) -> Unit) {
+        val before = todayLoadLevel()
+        prefs.edit().also(change).apply()
+        val after = todayLoadLevel()
+        if (before != after) resizeOpenSets(before, after)
+    }
+
+    private fun resizeOpenSets(before: Mo2LoadLevel, after: Mo2LoadLevel) {
+        val sessions = strengthSessionLogs()
+        val editor = prefs.edit()
+        plans.forEach { plan ->
+            if (findStrengthSessionIndex(sessions, dayKey(), plan.id, plan.title) >= 0) return@forEach
+            plan.exercises.forEachIndexed { index, exercise ->
+                val key = plannedSetKey(dayKey(), plan.id, persistedExerciseIndex(plan, index))
+                val stored = safeArray(key)
+                if (stored.length() == 0) return@forEachIndexed
+                val sets = (0 until stored.length()).map(stored::getJSONObject).toMutableList()
+                // Quem adicionou ou excluiu series escolheu a quantidade; ela fica.
+                if (sets.size == defaultSetCountFor(Mo2TrainingLoad.target(exercise.target, before))) {
+                    val wanted = defaultSetCountFor(Mo2TrainingLoad.target(exercise.target, after))
+                    while (sets.size > wanted) {
+                        val open = sets.indexOfLast { !it.optBoolean("done", false) }
+                        if (open < 0) break
+                        sets.removeAt(open)
+                    }
+                    while (sets.size < wanted) sets.add(newPlannedSet(lastLoadFor(exercise.name), defaultRepsFor(exercise.target)))
+                }
+                sets.filterNot { it.optBoolean("done", false) }.forEach { applyLoadLevel(exercise, it, after) }
+                editor.putString(key, JSONArray(sets).toString())
+            }
+        }
+        editor.apply()
+    }
+
+    private fun newPlannedSet(load: String, reps: String): JSONObject = JSONObject()
+        .put("id", UUID.randomUUID().toString())
+        .put("load", load)
+        .put("reps", reps)
+        .put("done", false)
 
     private fun persistedExerciseIndex(effectivePlan: WorkoutPlan, effectiveIndex: Int): Int {
         val safeIndex = effectiveIndex.coerceIn(effectivePlan.exercises.indices)
