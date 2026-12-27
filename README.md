@@ -15,7 +15,7 @@ A ordem, os motivos e os problemas conhecidos estao em [`docs/product/roadmap.md
 
 - v13.1.0 - Esforco real por exercicio e sugestao de carga que progride.
 - v13.2.0 - Semanas leves e semana da prova para qualquer plano.
-- v13.3.0 - Corrida na rua com GPS, tela bloqueada e modo prova.
+- v13.3.0 - Corridas importadas do Strava, Google Health e Samsung Health, e plano de prova.
 - v13.4.0 - Criacao do proximo ciclo.
 
 ## v8.1.2 - Android Offline Auto Login

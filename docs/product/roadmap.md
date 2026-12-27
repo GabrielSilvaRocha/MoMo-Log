@@ -22,7 +22,7 @@ Conferido no código da `main` (78b10c6). "Em uso real" quer dizer confirmado no
 
 1. **A sugestão de carga quase nunca manda subir.** Toda série marcada no treino é gravada com RPE 8 e RIR 2 fixos (`completePlannedSet`, em `MainActivity.kt`), e a regra só sobe a carga com RPE médio de até 7,5 (`strengthAdjustmentFor`). Só escapa quem corrige o RPE no histórico ou registra a série pelo catálogo.
 2. **A semana leve e o check-in não mudam a musculação do plano atual.** `effectiveStrengthPlan` só age em treinos cujo id começa com `5k-2026-08-16-strength-`. Os treinos do plano de 13 km usam `13k-2027-strength-`, então a semana da prova viria com o volume normal. Apenas a véspera já vira descanso.
-3. **A corrida guiada depende da tela ligada e não mede a distância.** O app calcula os quilômetros pela velocidade da esteira, não usa GPS e não tem serviço em segundo plano. Com o celular bloqueado, os avisos de voz podem atrasar ou parar. Na rua, os números não refletem a corrida real.
+3. **Corridas na rua não chegam ao app, e a corrida guiada depende da tela ligada.** O app calcula os quilômetros pela velocidade da esteira. Uma corrida gravada no Strava precisa ser digitada. Na esteira, sem serviço em segundo plano, os avisos de voz podem atrasar ou parar com o celular bloqueado.
 4. **Não há próximo ciclo.** Depois da prova, a aba Corrida mostra "Ciclo concluído" e só leva ao histórico. Mudar a distância da prova também não refaz os treinos.
 5. **Com o celular deitado, a barra do sistema cobre a borda direita.** `applySystemBarInsets` só trata topo e base.
 6. **O GitHub não testa o Android.** As verificações automáticas cobrem apenas a web e o servidor, que não são o produto em uso.
@@ -48,14 +48,25 @@ Pronto quando: fechar as repetições com folga gera sugestão de subir, e o his
 
 Pronto quando: a semana de 22/03 aparece reduzida no app, sem alterar o plano salvo.
 
-### 13.3.0 - Corrida na rua e modo prova (até 28/02)
+### 13.3.0 - Corridas sincronizadas e preparo da prova (até 28/02)
 
-- Manter tempo e voz funcionando com a tela bloqueada.
-- Medir distância e ritmo por GPS, como opção separada da esteira.
-- Modo prova: aquecimento guiado, ritmo-alvo por quilômetro e aviso de atraso ou adiantamento em relação aos 80 minutos.
-- Atualizar a política de privacidade antes de publicar, porque o app passará a usar localização.
+O Gabriel grava as corridas de rua no Strava (26/12/2026). Por isso o app importa a corrida pronta, em vez de ter GPS próprio.
 
-Pronto quando: for usado em pelo menos dois treinos longos na rua antes da prova.
+- Ler corridas do Health Connect (Conexão Saúde), a central de dados de saúde do Android. Uma única integração recebe do Strava, do Google Health e do Samsung Health.
+- Sincronizar ao abrir o app e por um botão em Corrida.
+- Ligar a corrida importada ao treino planejado do dia, com opção de corrigir, e usá-la no histórico, na previsão e no coach.
+- Não duplicar: a mesma corrida pode vir de dois apps ou já ter sido feita na esteira pelo Mo² LOG.
+- Manter tempo e voz da esteira funcionando com a tela bloqueada.
+- Plano de prova: aquecimento e ritmo-alvo por quilômetro para os 80 minutos, para consultar antes da largada.
+- Atualizar a política de privacidade antes de publicar, porque o app passará a ler dados de saúde.
+
+Pronto quando: uma corrida real do Strava aparecer no treino certo, uma vez só, com distância e tempo iguais.
+
+Limites conhecidos, segundo as páginas de cada serviço em 26/12/2026:
+
+- O [Strava](https://support.strava.com/pt-BR/articles/15401554-conexao-saude-e-strava) envia tempo, distância e calorias, só de atividades com GPS. Batimentos não constam na lista.
+- O [Samsung Health](https://developer.samsung.com/health/health-connect-faq.html) envia exercícios e batimentos. O [Google Health](https://support.google.com/googlehealth/answer/14506680?hl=en) envia exercícios, distância e velocidade.
+- A ligação direta com o Strava fica de fora: desde junho de 2026 ela [exige assinatura do desenvolvedor e atende até 10 pessoas](https://communityhub.strava.com/insider-journal-9/an-update-to-our-developer-program-13428) no nível padrão.
 
 ### 13.4.0 - Próximo ciclo (até 21/03)
 
@@ -70,7 +81,6 @@ Pronto quando: for possível começar outro ciclo sem importar arquivo e sem per
 
 - **Comparações mensais e metas de longo prazo.** Hoje há comparação de 7 dias, volume de 28 dias e gráfico de 8 semanas.
 - **Versão para outras pessoas.** Gerar uma versão final, já que a atual é de teste, e resolver a verificação de desenvolvedor do Android. Sobe na lista se o app for compartilhado antes.
-- **Health Connect**, para trazer corridas e batimentos do relógio. Existe só um rascunho sem uso no código.
 - **Dividir o `MainActivity.kt`**, com mais de 15 mil linhas, aos poucos e junto das entregas que mexerem em cada tela.
 
 ## Testes que faltam no aparelho
@@ -82,6 +92,7 @@ Pronto quando: for possível começar outro ciclo sem importar arquivo e sem per
 
 ## Fora do plano por enquanto
 
+- **GPS próprio:** desnecessário, porque as corridas de rua são gravadas no Strava.
 - **Web e servidor:** parados desde julho e sem uso pelo Android. Só recebem conserto se as verificações falharem.
 - **Aviso "Qual versão manter?" desnecessário com dois celulares na mesma conta:** adiado pelo Gabriel em 26/12/2026; volta se incomodar.
 - **Busca Bluetooth ampliada do Sport X20:** desnecessária, porque a bateria já é lida pelo canal do próprio fone.
@@ -92,7 +103,7 @@ Pronto quando: for possível começar outro ciclo sem importar arquivo e sem per
 | --- | --- |
 | 12.5.11 - Busca Bluetooth do Sport X20 | Resolvido por outro caminho nas versões 12.9.1 e 12.9.3 |
 | 12.6.0 - Periodização e semanas leves | Não feito; agora é a 13.2.0 |
-| 12.7.0 - Modo prova, aquecimento e ritmo | Não feito; agora é a 13.3.0, para a prova atual |
+| 12.7.0 - Modo prova, aquecimento e ritmo | Não feito; a 13.3.0 traz aquecimento e plano de ritmo. O acompanhamento ao vivo na rua fica com o Strava |
 | 12.8.0 - Comparações mensais e metas longas | Não feito; ficou para depois da prova |
 | 13.0.0 - Consolidação offline | Trocada pelo login Google com dados no Drive, que mantém o uso sem internet |
 
