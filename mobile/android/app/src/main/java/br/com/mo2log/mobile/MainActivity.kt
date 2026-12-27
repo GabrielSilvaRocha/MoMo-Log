@@ -2462,7 +2462,7 @@ class MainActivity : Activity() {
         val plan = plans[selectedPlanIndex.coerceIn(plans.indices)]
         val planned = plan.exercises.sumOf { defaultSetCountFor(it.target) }
         val reduced = Mo2TrainingLoad.plan(plan, requested).exercises.sumOf { defaultSetCountFor(it.target) }
-        val load = if (requested.loadShare < 1.0) "carga cerca de ${((1.0 - requested.loadShare) * 100.0).roundToInt()}% menor" else "mesma carga, sem subir"
+        val load = if (requested.loadShare < 1.0) "carga ${((1.0 - requested.loadShare) * 100.0).roundToInt()}% menor ou o peso mais próximo" else "mesma carga, sem subir"
         return readinessCheckInPanel(
             if (isFullTrainingToday()) "São $planned séries, como no seu plano."
             else (if (reduced < planned) "$reduced séries em vez de $planned" else "Mesmas séries") + ", $load. Seu plano salvo não muda.",
@@ -9376,7 +9376,7 @@ class MainActivity : Activity() {
         val distances = runningPlan.groupBy { Mo2TrainingLoad.mondayOf(scheduledDayFor(it)).orEmpty() }
             .mapValues { (_, runs) -> runs.sumOf(::totalRunDistance) }
         val chosen = lightWeeks().toMutableSet()
-        val sheet = sheet(Mo2ActionIcon.Calendar, "Semanas leves", "Menos séries e carga cerca de 10% menor")
+        val sheet = sheet(Mo2ActionIcon.Calendar, "Semanas leves", "Menos séries e carga um pouco menor")
         val rows = (0 until count.coerceIn(1, Mo2PersonalPlanRules.MaxRunningPlanWeeks)).map { index ->
             val monday = addDays(first, index * 7)
             val distance = distances[monday]
@@ -14679,6 +14679,9 @@ class MainActivity : Activity() {
     private fun resizeOpenSets(before: Mo2LoadLevel, after: Mo2LoadLevel) {
         val sessions = strengthSessionLogs()
         val editor = prefs.edit()
+        // Series retiradas hoje ficam guardadas, com o que foi digitado nelas, para voltarem iguais.
+        val saved = safeObject("reduced_sets_aside")
+        val aside = if (saved.optString("day") == dayKey()) saved else JSONObject().put("day", dayKey())
         plans.forEach { plan ->
             if (findStrengthSessionIndex(sessions, dayKey(), plan.id, plan.title) >= 0) return@forEach
             plan.exercises.forEachIndexed { index, exercise ->
@@ -14686,21 +14689,33 @@ class MainActivity : Activity() {
                 val stored = safeArray(key)
                 if (stored.length() == 0) return@forEachIndexed
                 val sets = (0 until stored.length()).map(stored::getJSONObject).toMutableList()
+                val asideKey = plan.id + "::" + exercise.name
+                val kept = aside.optJSONArray(asideKey) ?: JSONArray()
+                val removed = (0 until kept.length()).map(kept::getJSONObject).toMutableList()
                 // Quem adicionou ou excluiu series escolheu a quantidade; ela fica.
                 if (sets.size == defaultSetCountFor(Mo2TrainingLoad.target(exercise.target, before))) {
                     val wanted = defaultSetCountFor(Mo2TrainingLoad.target(exercise.target, after))
                     while (sets.size > wanted) {
                         val open = sets.indexOfLast { !it.optBoolean("done", false) }
                         if (open < 0) break
-                        sets.removeAt(open)
+                        removed.add(0, sets.removeAt(open).put("position", open))
                     }
-                    while (sets.size < wanted) sets.add(newPlannedSet(lastLoadFor(exercise.name), defaultRepsFor(exercise.target)))
+                    while (sets.size < wanted) {
+                        val back = removed.removeFirstOrNull()
+                        if (back == null) {
+                            sets.add(newPlannedSet(lastLoadFor(exercise.name), defaultRepsFor(exercise.target)))
+                        } else {
+                            sets.add(back.optInt("position", sets.size).coerceIn(0, sets.size), back)
+                            back.remove("position")
+                        }
+                    }
+                    aside.put(asideKey, JSONArray(removed))
                 }
                 sets.filterNot { it.optBoolean("done", false) }.forEach { applyLoadLevel(exercise, it, after) }
                 editor.putString(key, JSONArray(sets).toString())
             }
         }
-        editor.apply()
+        editor.putString("reduced_sets_aside", aside.toString()).apply()
     }
 
     private fun newPlannedSet(load: String, reps: String): JSONObject = JSONObject()
