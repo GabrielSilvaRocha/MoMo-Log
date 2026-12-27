@@ -1372,7 +1372,13 @@ class MainActivity : Activity() {
                 insets.systemWindowInsetBottom
             }
             val enforcedEdgeToEdge = Build.VERSION.SDK_INT >= 35
-            page.setPadding(0, if (enforcedEdgeToEdge) topInset else 0, 0, 0)
+            // Deitado, a barra do sistema e o recorte da camera ficam nas laterais.
+            val sides = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()).let { it.left to it.right }
+            } else {
+                insets.systemWindowInsetLeft to insets.systemWindowInsetRight
+            }
+            page.setPadding(sides.first, if (enforcedEdgeToEdge) topInset else 0, sides.second, 0)
             val horizontalPadding = Mo2Spacing.Lg
             pageBottomPadding = dp(Mo2Spacing.Xxl) + if (navigation == null) bottomInset else 0
             content.setPadding(
@@ -7031,7 +7037,7 @@ class MainActivity : Activity() {
 
     private fun strengthHistorySetRow(item: JSONObject, number: Int): View {
         val rpe = item.optString("rpe")
-        val notes = item.optString("notes").takeUnless { it.startsWith("Catálogo:") || it == "Checklist do treino" }.orEmpty()
+        val notes = item.optString("notes").takeUnless { it.startsWith("Catálogo:") || it == Mo2LoadProgression.ChecklistNote }.orEmpty()
         val row = LinearLayout(this)
         row.gravity = Gravity.CENTER_VERTICAL
         val marker = label(number.toString(), Mo2Colors.OnPrimarySoft, 13f, true)
@@ -7387,8 +7393,13 @@ class MainActivity : Activity() {
             .put("load", load)
             .put("notes", notesRaw.trim())
             .put("edited_at", timestamp())
+        // RIR e RPE dizem a mesma coisa: corrigir so o RIR leva o RPE junto.
+        val sameRpe = rpe == updated.optDouble("rpe", Double.NaN).takeIf { it.isFinite() }
+        val sameRir = rir == updated.optInt("rir", -1).takeIf { it >= 0 }
+        val finalRpe = if (sameRpe && !sameRir && rir != null) Mo2LoadProgression.rpeForReserve(rir) else rpe
         if (rir != null) updated.put("rir", rir) else updated.remove("rir")
-        if (rpe != null) updated.put("rpe", rpe) else updated.remove("rpe")
+        if (finalRpe != null) updated.put("rpe", finalRpe) else updated.remove("rpe")
+        if (!sameRpe || !sameRir) updated.put("effort_informed", rir != null || finalRpe != null)
         logs.put(index, updated)
         prefs.edit().putString("set_logs", logs.toString()).apply()
         refreshStrengthSessionSummary(originalDay, originalPlan)
@@ -10850,6 +10861,18 @@ class MainActivity : Activity() {
         for (index in 0 until sets.length()) {
             box.addView(plannedSetRow(index, sets.length(), sets.getJSONObject(index)))
         }
+        if (sets.length() > 0 && countDonePlannedSets(sets) >= sets.length()) {
+            val reserve = reserveRepsFor(plannedSetLogIds())
+            val text = when (reserve) {
+                null -> "Quantas ainda dava?"
+                0 -> "Não sobrou nenhuma repetição"
+                1 -> "Sobrou 1 repetição"
+                Mo2LoadProgression.MaxReserveReps -> "Sobraram $reserve ou mais repetições"
+                else -> "Sobraram $reserve repetições"
+            }
+            box.addView(tonalAction(text, green) { showExerciseEffortSheet { renderWorkoutInPlace() } },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(Mo2Spacing.Sm) })
+        }
         box.addView(restTimerPanel(), matchWrap(top = Mo2Spacing.Md))
 
         val actions = LinearLayout(this)
@@ -11105,7 +11128,7 @@ class MainActivity : Activity() {
 
         val loadValue = loadRaw.ifBlank { "0" }
         val repsValue = repsRaw.ifBlank { defaultRepsFor(currentExercise().target) }
-        val logId = saveSet(currentExercise().name, repsValue, loadValue, "2", "8", "Checklist do treino", false, false)
+        val logId = saveSet(currentExercise().name, repsValue, loadValue, "", "", Mo2LoadProgression.ChecklistNote, false, false)
         item
             .put("load", loadValue)
             .put("reps", repsValue)
@@ -11115,11 +11138,76 @@ class MainActivity : Activity() {
         savePlannedSets(sets)
 
         if (countDonePlannedSets(sets) >= sets.length()) {
-            moveAfterExerciseCompleted()
+            renderWorkoutInPlace()
+            showExerciseEffortSheet { moveAfterExerciseCompleted() }
         } else {
             Toast.makeText(this, "Série concluída. Descanso iniciado.", Toast.LENGTH_SHORT).show()
             renderWorkoutInPlace()
         }
+    }
+
+    /** Um toque por exercicio: quantas repeticoes ainda sairiam. Fechar sem responder nao grava esforco nenhum. */
+    private fun showExerciseEffortSheet(after: () -> Unit) {
+        val exercise = currentExercise()
+        val logIds = plannedSetLogIds()
+        val current = reserveRepsFor(logIds)
+        val sheet = sheet(Mo2ActionIcon.Dumbbell, "Quantas ainda dava?", exercise.name)
+        val row = LinearLayout(this)
+        for (reserve in 0..Mo2LoadProgression.MaxReserveReps) {
+            val text = if (reserve == Mo2LoadProgression.MaxReserveReps) "$reserve+" else reserve.toString()
+            val active = reserve == current
+            val chip = label(text, if (active) Mo2Colors.OnPrimarySoft else white, 22f, true)
+            chip.gravity = Gravity.CENTER
+            chip.isFocusable = true
+            chip.isSelected = active
+            chip.contentDescription = when (reserve) {
+                0 -> "Nenhuma repetição a mais"
+                1 -> "Mais 1 repetição"
+                Mo2LoadProgression.MaxReserveReps -> "Mais $reserve repetições ou além"
+                else -> "Mais $reserve repetições"
+            } + if (active) ", selecionado" else ""
+            chip.background = Mo2Drawables.connected(
+                this, if (active) Mo2Colors.PrimarySoft else surface2, reserve == 0, reserve == Mo2LoadProgression.MaxReserveReps, active,
+            )
+            chip.foreground = Mo2Drawables.rippleForeground(this, Mo2Colors.Ripple, 12)
+            chip.setOnClickListener {
+                saveExerciseEffort(logIds, reserve)
+                sheet.dismiss()
+            }
+            row.addView(chip, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = if (reserve == 0) 0 else dp(3) })
+        }
+        sheet.add(row)
+        val ends = LinearLayout(this)
+        ends.addView(label("Nenhuma", muted, 14f, false), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        ends.addView(label("Sobrou bastante", muted, 14f, false))
+        sheet.add(ends, Mo2Spacing.Xs)
+        sheet.add(label("Repetições que ainda sairiam na última série. Ajusta a próxima carga.", muted, 14f, false), Mo2Spacing.Md)
+        sheet.dialog.setOnDismissListener { if (!isFinishing && !isDestroyed) after() }
+        sheet.show()
+    }
+
+    private fun plannedSetLogIds(): Set<String> {
+        val sets = plannedSetsForCurrentExercise()
+        return (0 until sets.length()).map { sets.getJSONObject(it).optString("log_id") }.filter(String::isNotBlank).toSet()
+    }
+
+    private fun reserveRepsFor(logIds: Set<String>): Int? {
+        val logs = allLogs()
+        return (0 until logs.length()).map(logs::getJSONObject)
+            .lastOrNull { it.optString("id") in logIds && it.optBoolean("effort_informed", false) }
+            ?.optInt("rir", -1)?.takeIf { it >= 0 }
+    }
+
+    private fun saveExerciseEffort(logIds: Set<String>, reserveReps: Int) {
+        val logs = allLogs()
+        for (index in 0 until logs.length()) {
+            val item = logs.getJSONObject(index)
+            if (item.optString("id") !in logIds) continue
+            item.put("rir", reserveReps)
+                .put("rpe", Mo2LoadProgression.rpeForReserve(reserveReps))
+                .put("effort_informed", true)
+        }
+        prefs.edit().putString("set_logs", logs.toString()).apply()
     }
 
     private fun uncompletePlannedSet(index: Int, loadRaw: String, repsRaw: String) {
@@ -11611,7 +11699,7 @@ class MainActivity : Activity() {
     }
 
     private fun strengthAdjustmentFor(exercise: ExercisePlan): StrengthAdjustment {
-        val recent = recentSetsForExercise(exercise.name, 6)
+        val recent = recentSetsForExercise(exercise.name, 8)
         val targetSets = defaultSetCountFor(exercise.target)
         val plannedSets = plannedSetsForCurrentExercise()
         val completedSets = countDonePlannedSets(plannedSets)
@@ -11625,33 +11713,26 @@ class MainActivity : Activity() {
             ))
         }
 
-        val recentUsed = recent.take(3)
+        val lastDay = recent.first().optString("day")
         val repBounds = targetRepBounds(exercise.target)
-        val avgReps = recentUsed.map { it.optInt("reps") }.average()
-        val rpeValues = recentUsed
-            .map { it.optDouble("rpe", -1.0) }
-            .filter { it >= 0.0 }
-        val avgRpe = if (rpeValues.isEmpty()) null else rpeValues.average()
-        val baseLoad = recentUsed.first().optDouble("load")
-        val step = smartLoadStep(baseLoad)
-
-        var nextLoad = baseLoad
-        val loadReason = when {
-            baseLoad <= 0.0 -> {
-                nextLoad = 0.0
-                "A última série não tem carga registrada. Preencha a carga real antes de progredir."
-            }
-            avgRpe == null -> "Sem RPE recente suficiente. Repita a última carga e registre RPE para calibrar melhor."
-            avgRpe <= 7.5 && avgReps >= repBounds.second -> {
-                nextLoad = roundLoad(baseLoad + step)
-                "RPE médio baixo e reps no topo da faixa. Boa hora para subir " + formatLoad(step) + "."
-            }
-            avgRpe >= 9.0 || avgReps < repBounds.first -> {
-                nextLoad = roundLoad((baseLoad - step).coerceAtLeast(0.0))
-                "RPE alto ou reps abaixo da faixa. Reduza um passo e preserve técnica."
-            }
-            avgRpe <= 8.5 -> "Zona boa de trabalho. Repita a carga e tente fechar todas as séries limpas."
-            else -> "Fadiga um pouco alta. Mantenha carga e evite séries extras hoje."
+        val decision = Mo2LoadProgression.decide(
+            sets = recent.filter { it.optString("day") == lastDay }
+                .map { Mo2LoadSet(Mo2ProgressEngine.finiteOrZero(it.optDouble("load")), it.optInt("reps"), reportedRpe(it)) },
+            lowReps = repBounds.first,
+            highReps = repBounds.second,
+            available = customAvailableWeightsFor(exercise)?.takeIf { it.isNotEmpty() },
+            step = ::smartLoadStep,
+        )
+        val avgRpe = decision.averageRpe
+        val nextLoad = decision.nextLoad
+        val loadReason = when (decision.move) {
+            Mo2LoadMove.NoLoad -> "A última série não tem carga registrada. Preencha a carga real antes de progredir."
+            Mo2LoadMove.NoEffort -> "Repita a carga e, ao terminar, diga quantas repetições sobraram. É isso que libera a progressão."
+            Mo2LoadMove.Up -> "Você cumpriu as repetições com folga. Hora de subir de " + formatLoad(decision.currentLoad) + " para " + formatLoad(nextLoad) + "."
+            Mo2LoadMove.TopWeight -> "Você já domina o maior peso cadastrado. Cadastre um peso maior ou faça mais repetições."
+            Mo2LoadMove.Hold -> "Carga certa. Repita até fechar todas as séries com " + repBounds.second + " repetições e 2 de folga."
+            Mo2LoadMove.HoldHard -> "Ficou mais pesado que o planejado. Mantenha a carga até sobrarem 2 repetições."
+            Mo2LoadMove.Down -> "Faltaram repetições ou não sobrou nenhuma. Reduza um passo e preserve a técnica."
         }
 
         val rawSuggestedSets = when {
@@ -11742,6 +11823,14 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Séries ajustadas pelo coach.", Toast.LENGTH_SHORT).show()
         render()
     }
+
+    /** Esforco que a pessoa informou, sem o valor fixo que versoes antigas gravavam. */
+    private fun reportedRpe(item: JSONObject): Double? = Mo2LoadProgression.reportedRpe(
+        notes = item.optString("notes"),
+        reserveReps = item.optInt("rir", -1).takeIf { it >= 0 },
+        rpe = item.optDouble("rpe", Double.NaN).takeIf { it.isFinite() },
+        informed = item.optBoolean("effort_informed", false),
+    )
 
     private fun recentSetsForExercise(exercise: String, limit: Int): List<JSONObject> {
         val logs = allLogs()
@@ -12474,8 +12563,8 @@ class MainActivity : Activity() {
                     bestLoad = load
                     bestExercise = name
                 }
-                val rpe = item.optDouble("rpe", -1.0)
-                if (rpe >= 0.0) {
+                val rpe = reportedRpe(item)
+                if (rpe != null) {
                     rpeSum += rpe
                     rpeCount += 1
                 }
@@ -13657,8 +13746,8 @@ class MainActivity : Activity() {
                 weekVolume += volume
                 weekSets += 1
             }
-            val rpe = item.optDouble("rpe", -1.0).takeIf { it.isFinite() } ?: -1.0
-            if (rpe >= 0) {
+            val rpe = reportedRpe(item)
+            if (rpe != null) {
                 rpeSum += rpe
                 rpeCount += 1
             }

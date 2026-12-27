@@ -402,6 +402,16 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.1.0
+
+- Ao concluir a ultima serie de um exercicio, o app pergunta quantas repeticoes ainda dava, com um toque. Fechar sem responder nao grava esforco.
+- A sugestao de carga usa essa resposta: sobe quando as repeticoes foram cumpridas com 2 de folga, mantem dentro da faixa e reduz quando faltaram repeticoes ou nao sobrou nenhuma.
+- O RPE 8 que as versoes antigas gravavam sozinhas deixa de contar na sugestao e no RPE medio. Os registros salvos nao mudam.
+- Com pesos cadastrados, a sugestao usa o proximo peso existente.
+- Com o celular deitado, a barra do sistema nao cobre mais a lateral do app.
+- O GitHub compila e testa o Android a cada envio.
+- Android usa versionCode 1310 e versionName 13.1.0.
+
 ## v13.0.0
 
 - Login com o Google obrigatorio e dados salvos no Drive de cada pessoa.
