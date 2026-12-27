@@ -14,6 +14,7 @@ class Mo2CloudSyncTest {
         var revision = 0
         var error: Exception? = null
         var loseResponse = false
+        var duringFind: () -> Unit = {}
         fun put(value: String) {
             content = value
             revision++
@@ -22,6 +23,7 @@ class Mo2CloudSyncTest {
         override fun user(token: String) = Mo2CloudUser("Ana Souza", "ana@example.com")
         override fun find(token: String): Mo2RemoteFile? {
             error?.let { throw it }
+            duringFind()
             return content?.let { Mo2RemoteFile("id", "r$revision", it) }
         }
         override fun download(token: String, file: Mo2RemoteFile) = content!!
@@ -99,6 +101,31 @@ class Mo2CloudSyncTest {
         sync(phone).sync()
         queue.drain()
         assertEquals("historico", drive.content)
+    }
+
+    @Test
+    fun answerThatArrivesAfterClosingStartsNoNewWork() {
+        val background = Queue()
+        val main = Queue()
+        val sync = Mo2CloudSync(state, drive, tokens, Phone("historico"), background, main) { 42L }
+        drive.duringFind = { sync.close() }
+        sync.signIn("ana")
+        background.drain()
+        main.drain()
+        assertTrue(background.tasks.isEmpty())
+        assertNull(drive.content)
+        assertNull(state.base)
+    }
+
+    @Test
+    fun answerForAnAccountThatLeftDuringTheRequestIsIgnored() {
+        val sync = sync(Phone("historico"))
+        drive.duringFind = { sync.forget() }
+        sync.signIn("ana")
+        queue.drain()
+        assertNull(drive.content)
+        assertNull(state.account)
+        assertNull(state.user)
     }
 
     @Test
