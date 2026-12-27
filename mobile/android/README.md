@@ -279,12 +279,6 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O GIF do Agachamento no Smith fica em `assets/exercise_media` e e reproduzido localmente pelo mesmo componente de midia.
 - Android usa versionCode 1244 e versionName 12.4.4.
 
-## Roadmap futuro - Soundcore Sport X20
-
-- A fase seguinte depende de autorizacao para `BLUETOOTH_SCAN` em um diagnostico somente debug.
-- O objetivo e procurar um endpoint BLE separado do dispositivo CLASSIC observado, sem escrita ou comandos proprietarios.
-- A Home exibira somente campos de bateria confirmados; dados ausentes permanecerao como `Indisponivel`.
-
 ## v12.4.5
 
 - A biblioteca de exercicios usa cabecalho, busca, filtros e acoes compactas proprias.
