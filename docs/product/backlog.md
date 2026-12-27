@@ -1,22 +1,5 @@
 # Backlog
 
-## Foundation
+As próximas entregas, os problemas conhecidos e os testes pendentes ficam no [roadmap](roadmap.md).
 
-- [x] FastAPI
-- [x] Docker Compose
-- [x] PostgreSQL
-- [x] SQLAlchemy
-- [x] Alembic
-- [x] Health check
-- [x] Model inicial de usuário
-
-## Próximas entregas
-
-- [ ] Biblioteca de exercícios
-- [ ] Equipamentos
-- [ ] Grupos musculares
-- [ ] Alternativas de exercícios
-- [ ] Configuração de equipamentos da academia
-- [ ] Planejamento semanal
-- [ ] Sessões de treino
-- [ ] Evoluir Running Coach com progressão automática
+A lista que estava aqui era do início do projeto web. Biblioteca de exercícios, equipamentos, grupos musculares, alternativas, planejamento semanal e sessões de treino já existem no app Android.
