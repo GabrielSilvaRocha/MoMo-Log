@@ -71,6 +71,7 @@ class Mo2CloudSync(
     @Volatile
     private var generation = 0
     private var again = false
+    private var closed = false
 
     val signedIn: Boolean get() = state.account != null
     val hasPendingChanges: Boolean
@@ -89,9 +90,18 @@ class Mo2CloudSync(
         state.clear()
     }
 
+    /**
+     * A tela vai sumir, como ao girar o celular: respostas atrasadas do Google e do Drive deixam de valer.
+     * O que nao foi enviado continua pendente e vai na proxima sincronizacao.
+     */
+    fun close() {
+        closed = true
+        reset()
+    }
+
     /** Tambem usado para refazer a consulta quando a escolha pendente ficou para depois. */
     fun sync() {
-        if (!signedIn) return
+        if (closed || !signedIn) return
         if (status == Mo2CloudStatus.Working) {
             again = true
             return
@@ -176,6 +186,7 @@ class Mo2CloudSync(
     }
 
     private fun work(block: (String) -> Unit) {
+        if (closed) return
         val account = state.account ?: return
         val started = generation
         setStatus(Mo2CloudStatus.Working)

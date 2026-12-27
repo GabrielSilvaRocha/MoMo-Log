@@ -773,6 +773,8 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 - Com pesos cadastrados, a sugestao usa o proximo peso existente.
 - Com o celular deitado, a barra do sistema nao cobre mais a lateral do app.
 - O GitHub compila e testa o Android a cada envio.
+- Girar o celular durante a sincronizacao com o Drive nao fecha mais o app.
+- Carga e repeticoes digitadas em series abertas nao somem ao concluir outra serie.
 - Android usa versionCode 1310 e versionName 13.1.0.
 
 ## v13.0.0 - Conta Google e dados no Drive

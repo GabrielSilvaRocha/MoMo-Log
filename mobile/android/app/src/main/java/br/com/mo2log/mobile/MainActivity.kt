@@ -781,6 +781,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         prefs.unregisterOnSharedPreferenceChangeListener(cloudPreferenceListener)
         cloudHandler.removeCallbacks(cloudSaveRunnable)
+        cloud.close()
         cloudExecutor.shutdown()
         cancelWorkoutSwapRequest()
         workoutSwapExecutor.shutdownNow()
@@ -11009,17 +11010,19 @@ class MainActivity : Activity() {
                 completePlannedSet(index, load.textValue(), reps.textValue())
             }
         }
-        if (done) {
-            val watcher = object : TextWatcher {
-                override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) = Unit
-                override fun afterTextChanged(value: Editable?) {
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(value: Editable?) {
+                if (done) {
                     syncCompletedPlannedSetValues(index, load.textValue(), reps.textValue())
+                } else {
+                    savePendingSetValues(index, load.textValue(), reps.textValue())
                 }
             }
-            load.addTextChangedListener(watcher)
-            reps.addTextChangedListener(watcher)
         }
+        load.addTextChangedListener(watcher)
+        reps.addTextChangedListener(watcher)
 
         return Mo2SwipeToDeleteLayout(
             this,
@@ -11227,6 +11230,20 @@ class MainActivity : Activity() {
         if (logId.isNotBlank()) removeSetLogById(logId)
         Toast.makeText(this, "Série desmarcada e removida do histórico.", Toast.LENGTH_SHORT).show()
         renderWorkoutInPlace()
+    }
+
+    /** Guarda o que foi digitado numa serie ainda aberta, para nao sumir quando outra serie e concluida. */
+    private fun savePendingSetValues(index: Int, loadRaw: String, repsRaw: String) {
+        val sets = plannedSetsForCurrentExercise()
+        if (index !in 0 until sets.length()) return
+        val item = sets.getJSONObject(index)
+        if (item.optBoolean("done", false)) return
+        val load = loadRaw.trim().ifBlank { "0" }
+        val reps = repsRaw.trim().ifBlank { item.optString("reps") }
+        if (item.optString("load") == load && item.optString("reps") == reps) return
+        item.put("load", load).put("reps", reps)
+        sets.put(index, item)
+        savePlannedSets(sets)
     }
 
     private fun syncCompletedPlannedSetValues(index: Int, loadRaw: String, repsRaw: String) {

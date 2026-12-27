@@ -82,6 +82,26 @@ class Mo2CloudSyncTest {
     private fun sync(phone: Phone) = Mo2CloudSync(state, drive, tokens, phone, queue, queue) { 42L }
 
     @Test
+    fun closedScreenDropsLateAnswersAndTheNextOneSends() {
+        val phone = Phone("historico")
+        val background = Queue()
+        val main = Queue()
+        val first = Mo2CloudSync(state, drive, tokens, phone, background, main) { 42L }
+        first.signIn("ana")
+        background.drain()
+        first.close()
+        main.drain()
+        first.sync()
+        assertTrue(background.tasks.isEmpty())
+        assertNull(drive.content)
+        assertEquals("ana", state.account)
+
+        sync(phone).sync()
+        queue.drain()
+        assertEquals("historico", drive.content)
+    }
+
+    @Test
     fun existingUserSendsPhoneDataOnFirstLogin() {
         val phone = Phone("historico")
         sync(phone).signIn("ana")
