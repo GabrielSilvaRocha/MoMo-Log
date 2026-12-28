@@ -40,7 +40,7 @@ O relógio espelha e comanda o treino; o progresso fica só no celular. Uma vers
 
 1. Base no celular: treino e corrida sem depender da tela do app. Entregue na 13.3.1.
 2. Musculação no relógio: séries, descanso com vibração e aviso de celular longe. Pronta na 13.3.2, falta um treino real.
-3. Corrida no relógio: etapa, velocidade, pausa e encerramento. Batimentos ficam para depois.
+3. Corrida no relógio: etapa, velocidade, pausa e encerramento. Pronta na 13.3.3, falta uma corrida real. Batimentos ficam para depois.
 
 Pronto quando: um treino e uma corrida comandados pelo relógio gerarem os mesmos registros que no celular.
 

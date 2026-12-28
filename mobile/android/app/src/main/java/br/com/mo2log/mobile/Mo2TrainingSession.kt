@@ -330,6 +330,18 @@ class Mo2TrainingSession(
             ?: workout.stages[stageIndex].speedKmh
     }
 
+    fun activeRunStageIndex(workout: RunningWorkout): Int = prefs.getInt("running_active_stage", 0).coerceIn(workout.stages.indices)
+
+    /** A corrida marcada para hoje, mesmo depois de feita. */
+    fun runScheduledToday(): RunningWorkout? = todayRunningWorkout()?.takeIf { scheduledDayFor(it) == dayKey() }
+        ?: runningPlan.firstOrNull { scheduledDayFor(it) == dayKey() && isRunWorkoutCompleted(it) }
+
+    fun lastGuidedRunToday(): JSONObject? {
+        val logs = runLogs()
+        return (logs.length() - 1 downTo 0).map(logs::getJSONObject)
+            .firstOrNull { it.optString("day") == dayKey() && it.optString("source") == "guided" }
+    }
+
     fun activeRunStageRemainingKm(workout: RunningWorkout): Double {
         val stageIndex = prefs.getInt("running_active_stage", 0).coerceIn(workout.stages.indices)
         val done = prefs.getString("running_active_distance_done", "0.0")?.toDoubleOrNull() ?: 0.0

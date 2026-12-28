@@ -1,10 +1,13 @@
 package br.com.mo2log.mobile
 
+import br.com.mo2log.mobile.watch.Mo2WatchActiveRun
 import br.com.mo2log.mobile.watch.Mo2WatchCommand
 import br.com.mo2log.mobile.watch.Mo2WatchExercise
 import br.com.mo2log.mobile.watch.Mo2WatchPlan
 import br.com.mo2log.mobile.watch.Mo2WatchRun
+import br.com.mo2log.mobile.watch.Mo2WatchRunSummary
 import br.com.mo2log.mobile.watch.Mo2WatchSet
+import br.com.mo2log.mobile.watch.Mo2WatchStage
 import br.com.mo2log.mobile.watch.Mo2WatchState
 import br.com.mo2log.mobile.watch.Mo2WatchSummary
 import br.com.mo2log.mobile.watch.Mo2WatchWorkout
@@ -18,7 +21,6 @@ class Mo2WatchBridge(private val session: Mo2TrainingSession) {
         val plan = session.currentPlan()
         val open = completion == null && session.isStrengthSessionOpen()
         val resting = session.restTimerRemainingSeconds() > 0L
-        val run = session.todayRunningWorkout()?.takeIf { session.scheduledDayFor(it) == session.dayKey() }
         return Mo2WatchState(
             day = session.dayKey(),
             dayName = session.weekdayNames()[session.todayWeekday() - 1],
@@ -26,13 +28,9 @@ class Mo2WatchBridge(private val session: Mo2TrainingSession) {
                 val item = session.plans[index]
                 Mo2WatchPlan(item.id, title(item), item.exercises.size, session.isPlanCompletedToday(item))
             },
-            run = run?.let {
-                Mo2WatchRun(
-                    it.title,
-                    session.formatKm(session.totalRunDistance(it)) + " · " + session.formatDuration(session.estimatedWorkoutSeconds(it)),
-                    session.isRunWorkoutCompleted(it),
-                )
-            },
+            run = session.runScheduledToday()?.let { Mo2WatchRun(it.id, runTitle(it), stages(it), session.isRunWorkoutCompleted(it)) },
+            activeRun = session.activeRunningWorkout()?.takeIf { it.stages.isNotEmpty() }?.let(::activeRun),
+            runSummary = session.lastGuidedRunToday()?.let { Mo2WatchRunSummary(it.optDouble("distance", 0.0), it.optLong("duration_seconds")) },
             workout = if (!open) null else Mo2WatchWorkout(
                 planId = plan.id,
                 title = title(plan),
@@ -64,6 +62,7 @@ class Mo2WatchBridge(private val session: Mo2TrainingSession) {
         while (handled.size > MAX_HANDLED) handled.removeFirst()
         if (command.type == Mo2WatchCommand.Type.Refresh || command.day != session.dayKey()) return false
         if (command.type == Mo2WatchCommand.Type.Open) return session.openStrengthPlan(command.planId)
+        if (command.type in RUN_COMMANDS) return applyToRun(command)
 
         if (!session.isStrengthSessionOpen() || session.currentStrengthSessionCompletion() != null) return false
         if (session.currentPlan().id != command.planId) return false
@@ -97,6 +96,57 @@ class Mo2WatchBridge(private val session: Mo2TrainingSession) {
         }
     }
 
+    /** A etapa e a pausa vao no toque para que dois toques seguidos nao pulem duas etapas nem desfacam a pausa. */
+    private fun applyToRun(command: Mo2WatchCommand): Boolean {
+        val active = session.activeRunningWorkout()
+        if (command.type == Mo2WatchCommand.Type.StartRun) {
+            val workout = session.runScheduledToday() ?: return false
+            if (active != null || workout.id != command.planId || workout.stages.isEmpty() || session.isRunWorkoutCompleted(workout)) return false
+            session.beginRunningWorkout(workout)
+            return true
+        }
+        if (active == null || active.id != command.planId) return false
+        // Poe a etapa em dia antes de comparar com a que o relogio mostrava.
+        if (session.updateActiveRunProgress()) return true
+        val counting = session.activeRunCountdownSeconds() > 0L
+        val sameStage = session.activeRunStageIndex(active) == command.exercise
+        when (command.type) {
+            Mo2WatchCommand.Type.SetRunSpeed -> if (sameStage && command.value > 0) {
+                session.adjustActiveRunSpeed(command.value / 10.0 - session.currentActiveRunSpeed(active))
+            } else return false
+            Mo2WatchCommand.Type.NextStage -> if (sameStage && !counting) session.finishCurrentRunStage() else return false
+            Mo2WatchCommand.Type.PauseRun -> if (!counting && !session.isActiveRunPaused()) session.toggleActiveRunPause() else return false
+            Mo2WatchCommand.Type.ResumeRun -> if (session.isActiveRunPaused()) session.toggleActiveRunPause() else return false
+            Mo2WatchCommand.Type.FinishRun -> session.finishActiveRunningWorkout(active)
+            else -> return false
+        }
+        return true
+    }
+
+    private fun activeRun(workout: RunningWorkout): Mo2WatchActiveRun {
+        val stage = session.activeRunStageIndex(workout)
+        val speed = session.currentActiveRunSpeed(workout)
+        val left = if (speed <= 0.0) 0L else (session.activeRunStageRemainingKm(workout) / speed * 3_600_000.0).toLong()
+        val lastTick = session.prefs.getLong("running_active_last_tick_at", 0L)
+        val paused = session.isActiveRunPaused()
+        return Mo2WatchActiveRun(
+            id = workout.id,
+            title = runTitle(workout),
+            stages = stages(workout).mapIndexed { index, item -> if (index == stage) item.copy(speed = speed) else item },
+            stage = stage,
+            startAt = session.prefs.getLong("running_active_started_at_ms", 0L),
+            // Arredondado para que um segundo a mais no cronometro nao vire outro envio.
+            stageEndAt = if (paused) 0L else (lastTick + left + 250L) / 500L * 500L,
+            paused = paused,
+            leftMillis = if (paused) left else 0L,
+        )
+    }
+
+    private fun stages(workout: RunningWorkout) = workout.stages.map { Mo2WatchStage(it.title, it.distanceKm, it.speedKmh) }
+
+    /** A distancia aparece em outra linha do relogio, entao sai do nome. */
+    private fun runTitle(workout: RunningWorkout): String = workout.title.substringBefore(" — ").trim()
+
     /** O celular pode estar em outro exercicio; o toque vale para o que o relogio mostrava. */
     private fun onExercise(command: Mo2WatchCommand, action: () -> Boolean): Boolean {
         if (command.exercise !in session.currentPlan().exercises.indices) return false
@@ -116,5 +166,9 @@ class Mo2WatchBridge(private val session: Mo2TrainingSession) {
 
     private companion object {
         const val MAX_HANDLED = 30
+        val RUN_COMMANDS = setOf(
+            Mo2WatchCommand.Type.StartRun, Mo2WatchCommand.Type.SetRunSpeed, Mo2WatchCommand.Type.NextStage,
+            Mo2WatchCommand.Type.PauseRun, Mo2WatchCommand.Type.ResumeRun, Mo2WatchCommand.Type.FinishRun,
+        )
     }
 }

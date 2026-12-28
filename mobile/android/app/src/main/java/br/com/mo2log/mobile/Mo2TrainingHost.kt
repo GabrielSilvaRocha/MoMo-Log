@@ -38,9 +38,11 @@ class Mo2TrainingHost private constructor(private val app: Context) {
     private var changedWhileHidden = false
     private val ticker = object : Runnable {
         override fun run() {
+            val stage = runStage()
             val changed = session.tick()
             refreshSession()
-            if (changed) publishSoon()
+            // O relogio conta sozinho dentro da etapa; so a troca precisa de envio.
+            if (changed || runStage() != stage) publishSoon()
             if (changed) notifyChanged() else screen?.onTrainingTick()
         }
     }
@@ -84,7 +86,7 @@ class Mo2TrainingHost private constructor(private val app: Context) {
     fun handleWatchCommand(text: String): Task<*>? {
         val command = Mo2WatchCommand.fromJson(text) ?: return null
         watchLink.watchSeen()
-        // Com o app fechado o Android pode recusar o servico; o treino segue valendo, so sem a voz do celular.
+        // Com o app fechado o Android pode recusar o servico; nesse caso ele liga por um alarme, segundos depois.
         Mo2TrainingService.allowRetry()
         voice.start()
         val changed = watch.apply(command)
@@ -93,6 +95,8 @@ class Mo2TrainingHost private constructor(private val app: Context) {
         handler.removeCallbacks(publish)
         return publishToWatch().also { shutdownIfIdle() }
     }
+
+    private fun runStage(): Int = session.activeRunningWorkout()?.let(session::activeRunStageIndex) ?: -1
 
     private fun publishSoon() {
         if (!watchLink.hasWatch) return
@@ -125,6 +129,14 @@ class Mo2TrainingHost private constructor(private val app: Context) {
             else -> Mo2TrainingService.stop()
         }
         if (ticking) handler.postDelayed(ticker, TICK_MS) else if (notice != null) handler.postDelayed(idleCheck, IDLE_CHECK_MS)
+    }
+
+    /** Segunda chance de ligar o servico que o Android recusou com o app fechado. */
+    fun onServiceAlarm() {
+        Mo2TrainingService.allowRetry(fromAlarm = true)
+        voice.start()
+        refresh()
+        shutdownIfIdle()
     }
 
     /** O servico terminou. Se um treino comecou nesse meio-tempo, ele e religado. */
