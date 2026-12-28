@@ -1,0 +1,207 @@
+package br.com.mo2log.mobile
+
+import org.json.JSONArray
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.util.Calendar
+
+class Mo2TrainingSessionTest {
+    private val prefs = FakePreferences()
+    private var clock = Calendar.getInstance().apply { clear(); set(2026, Calendar.DECEMBER, 28, 12, 0, 0) }.timeInMillis
+    private val spoken = mutableListOf<String>()
+    private var restAlerts = 0
+    private val cues = object : Mo2TrainingCues {
+        override fun say(text: String) { spoken += text }
+        override fun restFinished() { restAlerts += 1 }
+        override fun cancelRestAlert() = Unit
+    }
+    private val session = newSession()
+
+    /** Outra sessao com as mesmas preferencias: o app fechado e aberto de novo. */
+    private fun newSession() = Mo2TrainingSession(prefs, { catalogJson }, cues) { clock }
+
+    private fun logs(key: String) = JSONArray(prefs.getString(key, "[]"))
+
+    private fun advance(seconds: Long, on: Mo2TrainingSession = session) {
+        repeat(seconds.toInt()) {
+            clock += 1_000L
+            on.tick()
+        }
+    }
+
+    private fun startRun(): RunningWorkout {
+        val workout = session.runningPlan.first { it.stages.size >= 3 }
+        session.beginRunningWorkout(workout)
+        return workout
+    }
+
+    @Test
+    fun runAdvancesByItselfUntilTheEndAndIsSavedOnce() {
+        val workout = startRun()
+        assertTrue(session.needsTicking())
+        assertEquals("Corrida em andamento", session.sessionNotice()?.title)
+
+        val planned = workout.stages.sumOf { it.distanceKm / it.speedKmh * 3600.0 }.toLong()
+        advance(5L + planned + 5L)
+
+        assertNull(session.activeRunningWorkout())
+        assertFalse(session.needsTicking())
+        val log = logs("run_logs").getJSONObject(0)
+        assertEquals(1, logs("run_logs").length())
+        assertEquals(workout.id, log.getString("run_workout_id"))
+        assertEquals(workout.stages.size, log.getInt("completed_stages"))
+        assertEquals(session.roundKm(session.totalRunDistance(workout)), log.getDouble("distance"), 0.001)
+        assertEquals(planned.toDouble(), log.getDouble("duration_seconds"), 3.0)
+        assertEquals("guided", log.getString("source"))
+        assertNotNull(session.pendingRunSummary)
+        assertEquals(1, spoken.count { it.startsWith("Comece.") })
+        assertEquals(workout.stages.size - 1, spoken.count { it.startsWith("Etapa concluída.") })
+        assertEquals(workout.stages.size, spoken.count { it.startsWith("Em 30 segundos") })
+        assertEquals(1, spoken.count { it.startsWith("Treino concluído.") })
+    }
+
+    @Test
+    fun aLateTickCountsTheWholeGap() {
+        val workout = startRun()
+        advance(5L)
+        clock += 30_000L
+        session.tick()
+        assertEquals(workout.stages[0].speedKmh * 30 / 3600.0, prefs.getString("running_active_distance_done", "")!!.toDouble(), 0.0001)
+    }
+
+    @Test
+    fun pausedRunDoesNotMoveNorNeedTheClock() {
+        startRun()
+        advance(25L)
+        session.toggleActiveRunPause()
+        val distance = prefs.getString("running_active_distance_done", "")
+        assertFalse(session.needsTicking())
+        assertTrue(session.sessionNotice()!!.text.startsWith("Pausada"))
+
+        clock += 600_000L
+        session.tick()
+        session.toggleActiveRunPause()
+        assertEquals(distance, prefs.getString("running_active_distance_done", ""))
+        assertEquals(20L, session.activeRunElapsedSeconds())
+    }
+
+    @Test
+    fun runInterruptedByAClosedAppComesBackPausedWhereItStopped() {
+        startRun()
+        advance(65L)
+        val distance = prefs.getString("running_active_distance_done", "")
+        clock += 3_600_000L
+
+        val reopened = newSession()
+        reopened.pauseInterruptedRun()
+        reopened.tick()
+
+        assertTrue(reopened.isActiveRunPaused())
+        assertNotNull(reopened.notice)
+        assertEquals(60L, reopened.activeRunElapsedSeconds())
+        assertEquals(distance, prefs.getString("running_active_distance_done", ""))
+        reopened.toggleActiveRunPause()
+        advance(10L, reopened)
+        assertEquals(70L, reopened.activeRunElapsedSeconds())
+    }
+
+    @Test
+    fun aQuickReopenKeepsTheRunGoing() {
+        startRun()
+        advance(20L)
+        clock += 20_000L
+        val reopened = newSession()
+        reopened.pauseInterruptedRun()
+        assertFalse(reopened.isActiveRunPaused())
+        assertNull(reopened.notice)
+    }
+
+    @Test
+    fun speedAndStageCommandsReachTheRecord() {
+        val workout = startRun()
+        advance(10L)
+        session.adjustActiveRunSpeed(0.5)
+        val adjusted = session.currentActiveRunSpeed(workout)
+        assertEquals(workout.stages[0].speedKmh + 0.5, adjusted, 0.001)
+        session.finishCurrentRunStage()
+        advance(10L)
+        session.finishActiveRunningWorkout(workout)
+
+        val log = logs("run_logs").getJSONObject(0)
+        assertEquals(1, log.getInt("completed_stages"))
+        assertEquals(adjusted, log.getJSONArray("stages").getJSONObject(0).getDouble("speed"), 0.05)
+        assertTrue(spoken.last().startsWith("Treino encerrado."))
+    }
+
+    @Test
+    fun markingTheSameSetTwiceRecordsItOnce() {
+        assertEquals(Mo2SetResult.SetDone, session.completePlannedSet(0, "20", "10"))
+        assertEquals(Mo2SetResult.Ignored, session.completePlannedSet(0, "20", "10"))
+        assertEquals(Mo2SetResult.Ignored, session.completePlannedSet(99, "20", "10"))
+        val log = logs("set_logs").getJSONObject(0)
+        assertEquals(1, logs("set_logs").length())
+        assertEquals(20.0, log.getDouble("load"), 0.0)
+        assertEquals(10, log.getInt("reps"))
+
+        session.uncompletePlannedSet(0, "20", "10")
+        assertEquals(0, logs("set_logs").length())
+    }
+
+    @Test
+    fun restEndsWithOneAlertAndTheNextSetInTheNotice() {
+        session.completePlannedSet(0, "20", "10")
+        val rest = session.restTimerRemainingSeconds()
+        assertTrue(rest > 0L)
+        assertTrue(session.sessionNotice()!!.text.startsWith("Descanso até"))
+        advance(rest + 5L)
+        assertEquals(1, restAlerts)
+        assertFalse(session.needsTicking())
+        assertTrue(session.sessionNotice()!!.text.contains("série 2 de"))
+    }
+
+    @Test
+    fun restThatEndedLongAgoStaysSilent() {
+        session.completePlannedSet(0, "20", "10")
+        clock += 3_600_000L
+        assertTrue(session.tick())
+        assertEquals(0, restAlerts)
+        assertNull(session.sessionNotice())
+    }
+
+    @Test
+    fun strengthLeavesTheNoticeAfterHalfAnHourIdleOrWhenFinished() {
+        assertNull(session.sessionNotice())
+        session.completePlannedSet(0, "20", "10")
+        session.clearRestTimer()
+        assertTrue(session.isStrengthInProgress())
+        clock += 31L * 60_000L
+        assertFalse(session.isStrengthInProgress())
+
+        session.completePlannedSet(1, "20", "10")
+        val record = session.finishStrengthWorkout()
+        assertFalse(session.isStrengthInProgress())
+        assertNull(session.sessionNotice())
+        assertFalse(session.needsTicking())
+        assertEquals(2, record.getInt("completed_sets"))
+        assertEquals(1, logs("strength_session_logs").length())
+    }
+
+    @Test
+    fun lastSetOfTheExerciseLeadsToTheNextPendingOne() {
+        val sets = session.plannedSetsForCurrentExercise().length()
+        val results = (0 until sets).map { session.completePlannedSet(it, "20", "10") }
+        assertEquals(Mo2SetResult.ExerciseDone, results.last())
+        assertEquals(sets - 1, results.count { it == Mo2SetResult.SetDone })
+        assertTrue(session.selectNextPendingExercise())
+        assertEquals(1, session.selectedExerciseIndex)
+    }
+
+    private companion object {
+        val catalogJson by lazy { File("src/main/assets/exercise_catalog.json").readText() }
+    }
+}

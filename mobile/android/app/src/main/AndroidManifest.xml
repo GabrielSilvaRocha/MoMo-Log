@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_DISTANCE" />
 
-    <!-- Corrida guiada com a tela bloqueada. O tipo "health" do servico exige uma permissao de atividade fisica;
+    <!-- Treino em andamento com a tela bloqueada. O tipo "health" do servico exige uma permissao de atividade fisica;
          a de sensores e a unica que nao abre outro pedido, e nenhum sensor e lido. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
@@ -39,7 +39,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".Mo2RunSessionService"
+            android:name=".Mo2TrainingService"
             android:exported="false"
             android:foregroundServiceType="health" />
         <activity

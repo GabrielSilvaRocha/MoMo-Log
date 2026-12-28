@@ -14,10 +14,10 @@ import android.os.PowerManager
 import android.util.Log
 
 /**
- * Mantem o app acordado enquanto ha uma corrida guiada, para o tempo e a voz seguirem com a tela bloqueada.
- * A corrida em si continua na MainActivity; aqui ficam so a notificacao e a trava de energia.
+ * Mantem o processo vivo enquanto ha treino, para o tempo e a voz seguirem com a tela bloqueada ou o app fechado.
+ * Quem conduz o treino e a [Mo2TrainingHost]; aqui ficam so a notificacao e a trava de energia.
  */
-class Mo2RunSessionService : Service() {
+class Mo2TrainingService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var wakeLock: PowerManager.WakeLock? = null
     private var leaving = false
@@ -27,26 +27,20 @@ class Mo2RunSessionService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         instance = this
         try {
-            startForeground(NOTIFICATION_ID, notification(this, "Corrida em andamento", notice))
+            startForeground(NOTIFICATION_ID, notification(this, notice))
         } catch (error: RuntimeException) {
-            // Sem a notificacao fixa a corrida continua com a tela ligada, como antes.
-            Log.w(LOG_TAG, "Servico da corrida recusado", error)
+            // Sem a notificacao fixa o treino continua com a tela ligada, como antes.
+            Log.w(LOG_TAG, "Servico do treino recusado", error)
             wanted = false
+            refused = true
         }
         if (!wanted) {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (wakeLock == null) {
-            wakeLock = getSystemService(PowerManager::class.java)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mo2log:corrida")
-                .apply { acquire(MAXIMUM_RUN_MS) }
-        }
+        updateWakeLock()
         return START_NOT_STICKY
     }
-
-    /** O app foi fechado na lista de recentes: a tela que conduz a corrida nao existe mais. */
-    override fun onTaskRemoved(rootIntent: Intent?) = stopSelf()
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
@@ -54,50 +48,76 @@ class Mo2RunSessionService : Service() {
         wakeLock = null
         instance = null
         wanted = false
+        Mo2TrainingHost.get(this).onServiceGone()
         super.onDestroy()
     }
 
-    private fun update(title: String, text: String) =
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(this, title, text))
+    /** O processador so precisa ficar acordado enquanto um cronometro anda. */
+    private fun updateWakeLock() {
+        val lock = wakeLock ?: getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mo2log:treino")
+            .apply { setReferenceCounted(false) }
+            .also { wakeLock = it }
+        // Ao parar, solta um pouco depois, para a voz terminar o aviso.
+        if (keepAwake) lock.acquire(MAXIMUM_SESSION_MS) else if (lock.isHeld) lock.acquire(FAREWELL_MS)
+    }
+
+    private fun update(notice: Mo2SessionNotice) =
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(this, notice))
 
     /** Todas as chamadas sao da thread principal. */
     companion object {
-        private const val LOG_TAG = "Mo2Run"
+        private const val LOG_TAG = "Mo2Training"
         private const val CHANNEL_ID = "corrida"
         private const val NOTIFICATION_ID = 1330
-        private const val MAXIMUM_RUN_MS = 6L * 60L * 60L * 1000L
+        private const val MAXIMUM_SESSION_MS = 6L * 60L * 60L * 1000L
 
         /** Tempo para a voz terminar de falar o resumo com a tela apagada. */
         private const val FAREWELL_MS = 15_000L
-        private var instance: Mo2RunSessionService? = null
+        private var instance: Mo2TrainingService? = null
         private var wanted = false
-        private var notice = ""
+        private var keepAwake = false
 
-        /** Liga o servico, se o app estiver visivel, ou troca o texto da notificacao. */
-        fun show(context: Context, text: String) {
+        /** O Android recusou; so vale tentar de novo com o app visivel. */
+        private var refused = false
+        private var notice = Mo2SessionNotice("", "")
+
+        val isRunning: Boolean get() = instance != null || wanted
+
+        fun allowRetry() {
+            refused = false
+        }
+
+        /** Liga o servico, se o Android permitir, ou troca o texto da notificacao. */
+        fun show(context: Context, next: Mo2SessionNotice, awake: Boolean) {
             val service = instance
-            if (wanted && service?.leaving != true && text == notice) return
-            notice = text
+            val sameWake = awake == keepAwake
+            val sameText = next == notice
+            keepAwake = awake
+            notice = next
             if (service != null) {
+                val wasLeaving = service.leaving
                 service.leaving = false
                 service.handler.removeCallbacksAndMessages(null)
-                service.update("Corrida em andamento", text)
-            } else if (!wanted) {
+                if (!sameText || wasLeaving) service.update(next)
+                if (!sameWake || wasLeaving) service.updateWakeLock()
+            } else if (!wanted && !refused) {
                 wanted = true
                 try {
-                    context.startForegroundService(Intent(context, Mo2RunSessionService::class.java))
+                    context.startForegroundService(Intent(context, Mo2TrainingService::class.java))
                 } catch (error: RuntimeException) {
-                    Log.w(LOG_TAG, "Servico da corrida nao iniciou", error)
+                    Log.w(LOG_TAG, "Servico do treino nao iniciou", error)
                     wanted = false
+                    refused = true
                 }
             }
         }
 
-        fun finish(text: String) {
+        fun finish(farewell: Mo2SessionNotice) {
             val service = instance ?: return stop()
             if (service.leaving) return
             service.leaving = true
-            service.update("Corrida encerrada", text)
+            service.update(farewell)
             service.handler.postDelayed({ service.stopSelf() }, FAREWELL_MS)
         }
 
@@ -107,18 +127,18 @@ class Mo2RunSessionService : Service() {
             if (service == null) wanted = false else if (!service.leaving) service.stopSelf()
         }
 
-        private fun notification(context: Context, title: String, text: String): Notification {
+        private fun notification(context: Context, notice: Mo2SessionNotice): Notification {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Corrida em andamento", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL_ID, "Treino em andamento", NotificationManager.IMPORTANCE_LOW),
             )
             val open = PendingIntent.getActivity(
                 context, 0, context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent(),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             return Notification.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_mo2_running)
-                .setContentTitle(title)
-                .setContentText(text)
+                .setSmallIcon(if (notice.title.startsWith("Corrida")) R.drawable.ic_mo2_running else R.drawable.ic_mo2_strength)
+                .setContentTitle(notice.title)
+                .setContentText(notice.text)
                 .setContentIntent(open)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

@@ -1,6 +1,6 @@
 # Roadmap do Mo² LOG
 
-Revisado em 26/12/2026, na versão 13.0.0, e atualizado com a 13.3.0. Este é o único lugar com as próximas entregas; o que já foi publicado, versão por versão, está no [README](../../README.md).
+Revisado em 26/12/2026, na versão 13.0.0, e atualizado com a 13.3.1. Este é o único lugar com as próximas entregas; o que já foi publicado, versão por versão, está no [README](../../README.md).
 
 **Meta que ordena as prioridades:** prova de 13 km em 27/03/2027, em 80 minutos. Primeiro vem o que melhora o treino até lá; depois, o que o ciclo seguinte precisa.
 
@@ -34,6 +34,16 @@ Os itens 1, 5 e 6 foram resolvidos na 13.1.0; o item 2, na 13.2.0; o item 3, na 
 
 As datas são sugestões, contadas de trás para a frente a partir da prova.
 
+### App para o Galaxy Watch 4 (antes da 13.4.0)
+
+O relógio espelha e comanda o treino; o progresso fica só no celular. Uma versão por vez:
+
+1. Base no celular: treino e corrida sem depender da tela do app. Entregue na 13.3.1.
+2. Musculação no relógio: séries, descanso com vibração e aviso de celular longe.
+3. Corrida no relógio: etapa, velocidade, pausa e encerramento. Batimentos ficam para depois.
+
+Pronto quando: um treino e uma corrida comandados pelo relógio gerarem os mesmos registros que no celular.
+
 ### 13.4.0 - Próximo ciclo (até 21/03)
 
 - Criar um ciclo a partir da tela de conclusão: data, distância, dias por semana e ponto de partida pelo histórico.
@@ -47,7 +57,7 @@ Pronto quando: for possível começar outro ciclo sem importar arquivo e sem per
 
 - **Comparações mensais e metas de longo prazo.** Hoje há comparação de 7 dias, volume de 28 dias e gráfico de 8 semanas.
 - **Versão para outras pessoas.** Gerar uma versão final, já que a atual é de teste, e resolver a verificação de desenvolvedor do Android. Sobe na lista se o app for compartilhado antes.
-- **Dividir o `MainActivity.kt`**, com mais de 15 mil linhas, aos poucos e junto das entregas que mexerem em cada tela.
+- **Dividir o `MainActivity.kt`**, com cerca de 14 mil linhas, aos poucos e junto das entregas que mexerem em cada tela.
 
 ## Testes que faltam no aparelho
 
