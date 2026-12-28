@@ -770,6 +770,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             val waiting = prefs.getString("running_active_waiting_id", "").orEmpty()
             prefs.edit().remove("running_active_waiting_id").apply()
             todayOrPlannedRun(waiting)?.let(::beginRunningWorkout)
+            Mo2TrainingService.repost()
         }
     }
 
@@ -1115,7 +1116,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
         training.notice?.let { text ->
             training.notice = null
-            Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, text, Toast.LENGTH_LONG).show()
         }
         training.pendingRunSummary?.let { summary ->
             training.pendingRunSummary = null
@@ -11194,6 +11195,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             Mo2SetResult.SetDone -> {
                 Toast.makeText(this, "Série concluída. Descanso iniciado.", Toast.LENGTH_SHORT).show()
                 renderWorkoutInPlace()
+                if (shouldAskNotification()) askNotification()
             }
         }
     }
@@ -12495,15 +12497,19 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun startRunningWorkout(workout: RunningWorkout) {
-        val askNotification = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
-            !prefs.getBoolean("health_local_notification_asked", false)
-        if (!askNotification) return beginRunningWorkout(workout)
-        // Pergunta uma vez, antes da contagem; a corrida comeca com qualquer resposta.
-        prefs.edit()
-            .putBoolean("health_local_notification_asked", true)
-            .putString("running_active_waiting_id", workout.id)
-            .apply()
+        if (!shouldAskNotification()) return beginRunningWorkout(workout)
+        // Antes da contagem; a corrida comeca com qualquer resposta.
+        prefs.edit().putString("running_active_waiting_id", workout.id).apply()
+        askNotification()
+    }
+
+    /** Pergunta uma vez so, na primeira corrida ou na primeira serie. */
+    private fun shouldAskNotification(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+        !prefs.getBoolean("health_local_notification_asked", false)
+
+    private fun askNotification() {
+        prefs.edit().putBoolean("health_local_notification_asked", true).apply()
         requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_REQUEST_CODE)
     }
 

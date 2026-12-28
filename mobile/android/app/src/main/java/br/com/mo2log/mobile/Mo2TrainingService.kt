@@ -113,6 +113,11 @@ class Mo2TrainingService : Service() {
             }
         }
 
+        /** A notificacao publicada antes da permissao fica escondida ate ser publicada de novo. */
+        fun repost() {
+            instance?.takeIf { !it.leaving }?.update(notice)
+        }
+
         fun finish(farewell: Mo2SessionNotice) {
             val service = instance ?: return stop()
             if (service.leaving) return
