@@ -770,6 +770,7 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 - A mesma corrida gravada por dois apps, ou ja feita pelo guia da esteira, conta uma vez. O Strava tem preferencia. Um treino so marcado como feito recebe os numeros reais, e uma corrida excluida nao volta.
 - A corrida guiada mantem tempo e voz com a tela bloqueada, com uma notificacao enquanto dura.
 - Corrida > Plano da prova traz aquecimento, ritmo por quilometro e tempo acumulado para a meta.
+- Na virada do ano, treinos e corridas da mesma semana continuam contando juntos.
 - Android usa versionCode 1330 e versionName 13.3.0.
 
 ## v13.2.0 - Semanas leves, semana da prova e check-in

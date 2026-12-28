@@ -2275,7 +2275,7 @@ class MainActivity : Activity() {
         var total = 0.0
         for (i in 0 until runs.length()) {
             val item = runs.getJSONObject(i)
-            if (item.optString("week") == weekKey()) total += item.optDouble("distance")
+            if (isThisWeek(item)) total += item.optDouble("distance")
         }
         return roundKm(total)
     }
@@ -2336,14 +2336,14 @@ class MainActivity : Activity() {
         val sessions = strengthSessionLogs()
         for (i in 0 until sessions.length()) {
             val item = sessions.getJSONObject(i)
-            if (item.optString("week") == weekKey() &&
+            if (isThisWeek(item) &&
                 item.optString("status", "completed") == "completed" &&
                 dayIndexFor(item.optString("day")) == dayIndex) return true
         }
         val logs = allLogs()
         for (i in 0 until logs.length()) {
             val item = logs.getJSONObject(i)
-            if (item.optString("week") == weekKey() && dayIndexFor(item.optString("day")) == dayIndex) return true
+            if (isThisWeek(item) && dayIndexFor(item.optString("day")) == dayIndex) return true
         }
         return false
     }
@@ -2352,13 +2352,13 @@ class MainActivity : Activity() {
         val sessions = strengthSessionLogs()
         for (index in 0 until sessions.length()) {
             val item = sessions.getJSONObject(index)
-            if (item.optString("week") != weekKey() || item.optString("status", "completed") != "completed") continue
+            if (!isThisWeek(item) || item.optString("status", "completed") != "completed") continue
             if (item.optString("plan_id") == plan.id || item.optString("plan_title") == plan.title) return true
         }
         val logs = allLogs()
         for (index in 0 until logs.length()) {
             val item = logs.getJSONObject(index)
-            if (item.optString("week") == weekKey() && item.optString("plan") == plan.title) return true
+            if (isThisWeek(item) && item.optString("plan") == plan.title) return true
         }
         val plansOnDay = plans.indices.count { index -> workoutPlanDayIndex(plans[index], index) == dayIndex }
         return plansOnDay == 1 && isStrengthWeekDayCompleted(dayIndex)
@@ -3715,7 +3715,7 @@ class MainActivity : Activity() {
             .map { it.first }
         val sheet = sheet(
             Mo2ActionIcon.Swap, "Qual treino foi este?",
-            formatKm(log.optDouble("distance")) + " em " + historyDateTime(day, log.optString("time")), Mo2Tone.Running,
+            formatKm(log.optDouble("distance")) + " · " + historyDateTime(day, log.optString("time")), Mo2Tone.Running,
         )
         fun option(title: String, subtitle: String, selected: Boolean, workout: RunningWorkout?): View = lineRow(
             title, subtitle, null,
@@ -7952,7 +7952,7 @@ class MainActivity : Activity() {
     private fun weekKeyForDay(day: String): String {
         return try {
             val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day) ?: return weekKey()
-            SimpleDateFormat("yyyy-ww", Locale.US).format(parsed)
+            SimpleDateFormat("YYYY-ww", Locale.US).format(parsed)
         } catch (_: Exception) {
             weekKey()
         }
@@ -13552,7 +13552,8 @@ class MainActivity : Activity() {
         val completedStages = log.optInt("completed_stages", workout?.stages?.size ?: 0)
         val totalStages = log.optInt("total_stages", workout?.stages?.size ?: completedStages)
 
-        val sheet = sheet(Mo2ActionIcon.Check, if (imported) "Corrida importada" else "Corrida salva", runLogTitle(log), Mo2Tone.Running)
+        val sheet = sheet(Mo2ActionIcon.Check, if (imported) "Corrida importada" else "Corrida salva",
+            (if (imported) historyDateTime(log.optString("day"), log.optString("time")) + " · " else "") + runLogTitle(log), Mo2Tone.Running)
         val onSoft = Mo2Colors.OnRunningSoft
         val hero = heroBox(Mo2Colors.RunningSoft)
         hero.addView(label("Distância", onSoft, 14f, true))
@@ -15804,7 +15805,17 @@ class MainActivity : Activity() {
     }
 
     private fun dayKey() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-    private fun weekKey() = SimpleDateFormat("yyyy-ww", Locale.US).format(Date())
+    /** Pelo dia, e nao pela semana gravada: registros antigos do fim de dezembro foram gravados com o ano errado. */
+    private fun isThisWeek(item: JSONObject): Boolean = item.optString("day") in currentWeekDays()
+
+    private fun currentWeekDays(): ClosedRange<String> {
+        val sunday = Calendar.getInstance()
+        sunday.add(Calendar.DAY_OF_YEAR, Calendar.SUNDAY - sunday.get(Calendar.DAY_OF_WEEK))
+        val first = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(sunday.time)
+        return first..addDays(first, 6)
+    }
+
+    private fun weekKey() = SimpleDateFormat("YYYY-ww", Locale.US).format(Date())
     private fun timeKey() = SimpleDateFormat("HH:mm", Locale("pt", "BR")).format(Date())
     private fun timestamp() = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())
     private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()

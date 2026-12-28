@@ -6,11 +6,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import br.com.mo2log.mobile.ui.Mo2Colors
+import br.com.mo2log.mobile.ui.Mo2Components
 import br.com.mo2log.mobile.ui.Mo2Theme
 import kotlin.math.roundToInt
 
@@ -30,8 +30,7 @@ class Mo2HealthPrivacyActivity : Activity() {
             "As corridas importadas ficam neste celular e na pasta do app no seu Google Drive. Ninguém mais recebe esses dados e eles não são usados para anúncios.",
             "Para parar, retire a permissão no Conexão Saúde. Para apagar uma corrida importada, exclua no Histórico.",
         ).forEach { paragraph -> box.addView(text(paragraph, 16f, Mo2Colors.TextSecondary)) }
-        val link = Button(this)
-        link.text = "Ler a política completa"
+        val link = Mo2Components.actionButton(this, "Ler a política completa", Mo2Colors.Primary, Mo2Colors.OnPrimary)
         link.setOnClickListener {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(POLICY_URL)))
