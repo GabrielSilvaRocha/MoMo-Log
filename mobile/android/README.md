@@ -33,9 +33,14 @@ Use Perfil > Copiar backup JSON antes de uma limpeza ou troca de aparelho.
 - O Strava envia so atividades com GPS. O caminho nele: Voce, Configuracoes, Gerenciar aplicativos e dispositivos, Conexao Saude.
 - Para testar no emulador, grave sessoes com o Health Connect Toolbox do Google; o app nao pede permissao de escrita.
 
-## Corrida com a tela bloqueada
+## Treino em andamento
 
-`Mo2RunSessionService` e um servico em primeiro plano com trava de energia parcial. Ele so mantem o app acordado: o cronometro e a voz continuam na `MainActivity`.
+O treino nao depende da tela. Tudo roda na thread principal, no processo do app:
+
+- `Mo2TrainingData`: plano, catalogo, registros e contas, lidos das preferencias.
+- `Mo2TrainingSession`: regras de series, descanso e corrida guiada. Nao usa telas do Android e tem testes com relogio simulado.
+- `Mo2TrainingHost`: unica por processo; anda o cronometro a cada segundo, liga a voz e o servico e avisa a tela que estiver aberta. Chamar `refresh()` depois de mudar o treino.
+- `Mo2TrainingService`: servico em primeiro plano com a notificacao fixa. A trava de energia so fica ligada enquanto uma corrida ou um descanso conta.
 
 ## Build
 
@@ -77,7 +82,8 @@ app/src/main/java/br/com/mo2log/mobile/
 |   |-- SportX20Monitor.kt
 |   `-- fontes, permissoes, locator e persistencia
 |-- Mo2RunImport.kt
-|-- Mo2RunSessionService.kt
+|-- Mo2TrainingData.kt, Mo2TrainingSession.kt, Mo2TrainingHost.kt, Mo2TrainingService.kt
+|-- Mo2VoiceCoach.kt
 |-- sync/Mo2HealthConnect.kt
 `-- ui/
     |-- Mo2Components.kt
@@ -414,6 +420,13 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v13.3.1
+
+- O treino em andamento saiu da tela principal: series, descanso, corrida guiada e voz seguem com a tela apagada ou o app fechado em recentes. E a base do app para o Galaxy Watch 4.
+- A musculacao passa a ter a notificacao fixa que a corrida ja tinha, com o descanso ou a proxima serie. Ela sai ao concluir o treino ou apos 30 minutos sem marcar nada.
+- Se o Android encerrar o app no meio de uma corrida, ela volta pausada no ponto em que parou, sem contar o tempo fechado.
+- Android usa versionCode 1331 e versionName 13.3.1.
 
 ## v13.3.0
 
