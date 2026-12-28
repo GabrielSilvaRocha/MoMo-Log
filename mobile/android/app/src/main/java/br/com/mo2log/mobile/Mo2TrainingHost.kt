@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import br.com.mo2log.mobile.watch.Mo2WatchCommand
+import com.google.android.gms.tasks.Task
 
 /** Tela que acompanha o treino em andamento. */
 interface Mo2TrainingScreen {
@@ -27,6 +29,9 @@ class Mo2TrainingHost private constructor(private val app: Context) {
         voice,
     )
 
+    private val watch = Mo2WatchBridge(session)
+    private val watchLink = Mo2WatchLink(app)
+
     private val handler = Handler(Looper.getMainLooper())
     private var screen: Mo2TrainingScreen? = null
     private var screens = 0
@@ -34,7 +39,8 @@ class Mo2TrainingHost private constructor(private val app: Context) {
     private val ticker = object : Runnable {
         override fun run() {
             val changed = session.tick()
-            refresh()
+            refreshSession()
+            if (changed) publishSoon()
             if (changed) notifyChanged() else screen?.onTrainingTick()
         }
     }
@@ -42,8 +48,13 @@ class Mo2TrainingHost private constructor(private val app: Context) {
     /** Sem cronometro andando, confere se a musculacao parada ja passou do limite. */
     private val idleCheck = Runnable { refresh() }
 
+    /** Uma tela refeita chama [refresh] varias vezes seguidas; o relogio recebe um envio so. */
+    private val publish = Runnable { publishToWatch() }
+
     init {
         session.pauseInterruptedRun()
+        session.restoreSelection()
+        watchLink.findWatch { if (it) publishSoon() }
     }
 
     fun screenCreated() {
@@ -69,8 +80,35 @@ class Mo2TrainingHost private constructor(private val app: Context) {
         if (screen === hidden) screen = null
     }
 
-    /** Chamar depois de qualquer mudanca no treino: acerta o cronometro e a notificacao. */
+    /** Aplica um toque do relogio e envia o novo estado. Devolve null se o texto nao e um toque valido. */
+    fun handleWatchCommand(text: String): Task<*>? {
+        val command = Mo2WatchCommand.fromJson(text) ?: return null
+        watchLink.watchSeen()
+        // Com o app fechado o Android pode recusar o servico; o treino segue valendo, so sem a voz do celular.
+        Mo2TrainingService.allowRetry()
+        voice.start()
+        val changed = watch.apply(command)
+        refreshSession()
+        if (changed) notifyChanged()
+        handler.removeCallbacks(publish)
+        return publishToWatch().also { shutdownIfIdle() }
+    }
+
+    private fun publishSoon() {
+        if (!watchLink.hasWatch) return
+        handler.removeCallbacks(publish)
+        handler.postDelayed(publish, PUBLISH_DELAY_MS)
+    }
+
+    private fun publishToWatch(): Task<*>? = watchLink.publish(watch.state().toJson())
+
+    /** Chamar depois de qualquer mudanca no treino: acerta o cronometro, a notificacao e o relogio. */
     fun refresh() {
+        refreshSession()
+        publishSoon()
+    }
+
+    private fun refreshSession() {
         handler.removeCallbacks(ticker)
         handler.removeCallbacks(idleCheck)
         val ticking = session.needsTicking()
@@ -109,6 +147,7 @@ class Mo2TrainingHost private constructor(private val app: Context) {
     companion object {
         private const val TICK_MS = 1_000L
         private const val IDLE_CHECK_MS = 60_000L
+        private const val PUBLISH_DELAY_MS = 150L
 
         // Guarda so o contexto do aplicativo.
         @SuppressLint("StaticFieldLeak")

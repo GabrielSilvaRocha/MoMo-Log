@@ -42,6 +42,18 @@
             android:name=".Mo2TrainingService"
             android:exported="false"
             android:foregroundServiceType="health" />
+        <!-- Toques do relogio. So apps com a mesma assinatura chegam aqui, pelo Google Play Services. -->
+        <service
+            android:name=".Mo2WatchCommandService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:path="/mo2log/command"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
         <activity
             android:name=".sync.Mo2HealthPrivacyActivity"
             android:exported="false"

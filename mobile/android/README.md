@@ -42,6 +42,14 @@ O treino nao depende da tela. Tudo roda na thread principal, no processo do app:
 - `Mo2TrainingHost`: unica por processo; anda o cronometro a cada segundo, liga a voz e o servico e avisa a tela que estiver aberta. Chamar `refresh()` depois de mudar o treino.
 - `Mo2TrainingService`: servico em primeiro plano com a notificacao fixa. A trava de energia so fica ligada enquanto uma corrida ou um descanso conta.
 
+## Relogio
+
+- `shared/java`: estado e toques trocados entre os dois apps, compilados em ambos. `Mo2WatchState` e sempre montado pelo celular; `Mo2WatchCommand` e um toque, com identificador, dia e treino.
+- No celular, `Mo2WatchBridge` monta o estado e aplica os toques em `Mo2TrainingSession`; `Mo2WatchLink` envia pelo Data Layer e `Mo2WatchCommandService` recebe, mesmo com o app fechado.
+- No relogio (`wear`), `WatchRules` decide a tela, `WatchActivity` desenha em uma grade de 225 unidades, `RestAlarm` vibra no fim do descanso e `WorkoutNotice` cria o atalho no mostrador. O estado guardado serve so para redesenhar.
+- Os dois apps precisam do mesmo applicationId e da mesma assinatura. Com chaves diferentes o relogio mostra "Celular fora de alcance".
+- Se o Android recusar o servico com o app do celular fechado, as series sao salvas do mesmo jeito; so a voz do celular pode faltar.
+
 ## Build
 
 Requisitos:
@@ -420,6 +428,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v13.3.2
+
+- Novo app para o Galaxy Watch, em `mobile/android/wear`: abre o treino do dia, ajusta carga e repeticoes, marca series, conta o descanso com vibracao, pergunta quantas ainda dava e conclui o treino.
+- O relogio e so um controle. O celular registra pelas mesmas regras, e a tela do relogio muda quando ele confirma. Um toque repetido nao cria outra serie.
+- Com o celular longe, os botoes param; o descanso ja iniciado continua e vibra no fim.
+- A corrida no relogio fica para a proxima versao.
+- Android usa versionCode 1332 e versionName 13.3.2, no celular e no relogio.
 
 ## v13.3.1
 

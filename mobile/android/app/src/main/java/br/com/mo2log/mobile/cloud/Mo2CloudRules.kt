@@ -32,6 +32,7 @@ object Mo2CloudRules {
         "running_session_started_at", "running_countdown_end_at", "running_detail_open", "running_full_plan_open",
         "running_settings_open", "running_plan_expanded_week",
         "strength_session_identity", "strength_session_started_at_ms", "strength_last_action_at_ms",
+        "strength_effort_pending",
         "catalog_query", "catalog_muscle", "catalog_selected", "catalog_compact_result_limit", "catalog_source_version",
     )
     private val localPrefixes = listOf(
