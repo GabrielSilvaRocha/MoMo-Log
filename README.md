@@ -4,7 +4,7 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 ## Estado atual
 
-- Android nativo pessoal: v13.1.0.
+- Android nativo pessoal: v13.2.0.
 - Dados no Google Drive de cada pessoa, com copia no celular para uso sem internet; sem PC ou backend.
 - Musculacao, corrida guiada, catalogo, historico editavel, estatisticas, metas, coach e backup JSON ativos.
 - Redesign do Figma consolidado no Android nativo e mantido na branch `main`.
@@ -13,7 +13,6 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 A ordem, os motivos e os problemas conhecidos estao em [`docs/product/roadmap.md`](docs/product/roadmap.md).
 
-- v13.2.0 - Semanas leves e semana da prova para qualquer plano.
 - v13.3.0 - Corridas importadas do Strava, Google Health e Samsung Health, e plano de prova.
 - v13.4.0 - Criacao do proximo ciclo.
 
@@ -764,6 +763,16 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v13.2.0 - Semanas leves, semana da prova e check-in
+
+- Na semana da prova, qualquer plano cai para 2 series por exercicio, com carga cerca de 10% menor. A semana sao os 6 dias anteriores e o dia da prova, pela data em Metas.
+- Metas > Semanas leves marca as semanas em que a musculacao diminui. A lista mostra os quilometros de corrida e avisa quando a corrida da semana ja e mais leve. Se a data da prova mudar, as marcas acompanham.
+- O check-in volta a aparecer em Treino e Corrida e ajusta o treino do dia: Cansado tira uma serie e deixa a corrida 5% mais lenta; Esgotado deixa 2 series com carga 20% menor e a corrida 40% menor e 10% mais lenta. A prova nunca muda.
+- O app mostra o que mudou e permite fazer o treino completo com um toque. O plano salvo nao muda.
+- Series feitas em dia reduzido nao contam para a sugestao de carga dos treinos normais.
+- As regras de musculacao presas ao plano de 5 km de agosto de 2026 foram trocadas por esta.
+- Android usa versionCode 1320 e versionName 13.2.0.
 
 ## v13.1.0 - Carga que progride
 
