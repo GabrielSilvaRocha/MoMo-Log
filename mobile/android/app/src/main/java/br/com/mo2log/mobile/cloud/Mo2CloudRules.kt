@@ -35,7 +35,7 @@ object Mo2CloudRules {
         "catalog_query", "catalog_muscle", "catalog_selected", "catalog_compact_result_limit", "catalog_source_version",
     )
     private val localPrefixes = listOf(
-        "selected_", "editor_", "history_", "running_active_", "rest_timer_", "sport_x20_",
+        "selected_", "editor_", "history_", "running_active_", "rest_timer_", "sport_x20_", "health_local_",
     )
 
     private val recordKeys = listOf("set_logs", "strength_session_logs", "run_logs")

@@ -4,7 +4,7 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 ## Estado atual
 
-- Android nativo pessoal: v13.2.0.
+- Android nativo pessoal: v13.3.0.
 - Dados no Google Drive de cada pessoa, com copia no celular para uso sem internet; sem PC ou backend.
 - Musculacao, corrida guiada, catalogo, historico editavel, estatisticas, metas, coach e backup JSON ativos.
 - Redesign do Figma consolidado no Android nativo e mantido na branch `main`.
@@ -13,7 +13,6 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 A ordem, os motivos e os problemas conhecidos estao em [`docs/product/roadmap.md`](docs/product/roadmap.md).
 
-- v13.3.0 - Corridas importadas do Strava, Google Health e Samsung Health, e plano de prova.
 - v13.4.0 - Criacao do proximo ciclo.
 
 ## v8.1.2 - Android Offline Auto Login
@@ -763,6 +762,15 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v13.3.0 - Corridas importadas e plano de prova
+
+- Corrida > Importar corridas le o Conexao Saude do Android 14 ou mais novo: distancia, tempo e horario das corridas do Strava, Samsung Health, Google Health e outros. Le os 30 dias anteriores a conexao.
+- A busca acontece ao abrir o app e pelo botao Buscar corridas. A corrida e ligada ao treino planejado do mesmo dia quando tem pelo menos metade da distancia; em Historico > Trocar treino ligado da para corrigir.
+- A mesma corrida gravada por dois apps, ou ja feita pelo guia da esteira, conta uma vez. O Strava tem preferencia. Um treino so marcado como feito recebe os numeros reais, e uma corrida excluida nao volta.
+- A corrida guiada mantem tempo e voz com a tela bloqueada, com uma notificacao enquanto dura.
+- Corrida > Plano da prova traz aquecimento, ritmo por quilometro e tempo acumulado para a meta.
+- Android usa versionCode 1330 e versionName 13.3.0.
 
 ## v13.2.0 - Semanas leves, semana da prova e check-in
 
