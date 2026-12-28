@@ -11,8 +11,8 @@ android {
         applicationId "br.com.mo2log.mobile"
         minSdk 26
         targetSdk 35
-        versionCode 1331
-        versionName "13.3.1"
+        versionCode 1332
+        versionName "13.3.2"
     }
 
     compileOptions {
@@ -24,6 +24,9 @@ android {
         jvmTarget = "17"
     }
 
+    // Mensagens trocadas com o relogio, compiladas nos dois apps.
+    sourceSets.main.java.srcDirs += "../shared/java"
+
     buildFeatures {
         buildConfig true
     }
@@ -33,6 +36,7 @@ android {
 
 dependencies {
     implementation "com.google.android.gms:play-services-auth:22.0.0"
+    implementation "com.google.android.gms:play-services-wearable:20.0.1"
     testImplementation "junit:junit:4.13.2"
     testImplementation "org.json:json:20240303"
 }

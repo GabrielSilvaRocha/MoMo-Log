@@ -2268,8 +2268,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             .filterNot { (index, plan) -> isRaceEve(dayFormat.format(currentWeekDay(training.workoutPlanDayIndex(plan, index)).time)) }
     }
 
-    private fun isRaceEve(day: String): Boolean =
-        training.hasRaceCycle() && Mo2PersonalPlanRules.isRaceEve(day, training.goalRaceDay())
+    private fun isRaceEve(day: String): Boolean = training.isRaceEve(day)
 
     private fun raceEveRestPanel(): View {
         val box = card(surface3)

@@ -1,6 +1,6 @@
 # Roadmap do Mo² LOG
 
-Revisado em 26/12/2026, na versão 13.0.0, e atualizado com a 13.3.1. Este é o único lugar com as próximas entregas; o que já foi publicado, versão por versão, está no [README](../../README.md).
+Revisado em 26/12/2026, na versão 13.0.0, e atualizado com a 13.3.2. Este é o único lugar com as próximas entregas; o que já foi publicado, versão por versão, está no [README](../../README.md).
 
 **Meta que ordena as prioridades:** prova de 13 km em 27/03/2027, em 80 minutos. Primeiro vem o que melhora o treino até lá; depois, o que o ciclo seguinte precisa.
 
@@ -39,7 +39,7 @@ As datas são sugestões, contadas de trás para a frente a partir da prova.
 O relógio espelha e comanda o treino; o progresso fica só no celular. Uma versão por vez:
 
 1. Base no celular: treino e corrida sem depender da tela do app. Entregue na 13.3.1.
-2. Musculação no relógio: séries, descanso com vibração e aviso de celular longe.
+2. Musculação no relógio: séries, descanso com vibração e aviso de celular longe. Pronta na 13.3.2, falta um treino real.
 3. Corrida no relógio: etapa, velocidade, pausa e encerramento. Batimentos ficam para depois.
 
 Pronto quando: um treino e uma corrida comandados pelo relógio gerarem os mesmos registros que no celular.

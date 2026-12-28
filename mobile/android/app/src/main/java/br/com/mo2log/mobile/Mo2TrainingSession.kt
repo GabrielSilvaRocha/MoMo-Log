@@ -545,7 +545,9 @@ class Mo2TrainingSession(
             .put("log_id", logId)
         sets.put(index, item)
         savePlannedSets(sets)
-        return if (countDonePlannedSets(sets) >= sets.length()) Mo2SetResult.ExerciseDone else Mo2SetResult.SetDone
+        if (countDonePlannedSets(sets) < sets.length()) return Mo2SetResult.SetDone
+        prefs.edit().putString(EFFORT_PENDING_KEY, plannedSetKey()).apply()
+        return Mo2SetResult.ExerciseDone
     }
 
     fun uncompletePlannedSet(index: Int, loadRaw: String, repsRaw: String) {
@@ -565,8 +567,44 @@ class Mo2TrainingSession(
         markStrengthAction()
     }
 
+    /** O treino do dia foi aberto, no celular ou no relogio. */
+    fun isStrengthSessionOpen(): Boolean =
+        prefs.getString("strength_session_identity", "") == dayKey() + "::" + currentPlan().id &&
+            prefs.getLong("strength_session_started_at_ms", 0L) > 0L
+
+    fun openStrengthPlan(planId: String): Boolean {
+        val index = plans.indexOfFirst { it.id == planId }
+        if (index < 0 || plans[index].exercises.isEmpty()) return false
+        val keepExercise = index == selectedPlanIndex && isStrengthSessionOpen()
+        selectedPlanIndex = index
+        if (!keepExercise) selectedExerciseIndex = 0
+        prefs.edit().putInt("selected_plan", index).putInt("selected_exercise", selectedExerciseIndex).apply()
+        if (currentStrengthSessionCompletion() != null) return true
+        ensureStrengthSessionStarted()
+        if (!keepExercise) selectNextPendingExercise()
+        markStrengthAction()
+        return true
+    }
+
+    fun selectExercise(index: Int): Boolean {
+        if (index !in currentPlan().exercises.indices) return false
+        selectedExerciseIndex = index
+        prefs.edit().putInt("selected_exercise", index).apply()
+        return true
+    }
+
+    /** Restaura o treino e o exercicio escolhidos quando o processo nasce sem a tela, por um toque no relogio. */
+    fun restoreSelection() {
+        selectedPlanIndex = prefs.getInt("selected_plan", todayPlanIndex()).coerceIn(plans.indices)
+        selectedExerciseIndex = prefs.getInt("selected_exercise", 0).coerceAtLeast(0)
+    }
+
+    /** A ultima serie do exercicio aberto foi marcada e ninguem respondeu quantas repeticoes ainda dava. */
+    fun isEffortPending(): Boolean = prefs.getString(EFFORT_PENDING_KEY, "") == plannedSetKey() && isExerciseCompleted(selectedExerciseIndex)
+
     /** Abre o primeiro exercicio pendente. Devolve false quando nao falta nenhum. */
     fun selectNextPendingExercise(): Boolean {
+        prefs.edit().remove(EFFORT_PENDING_KEY).apply()
         selectedExerciseIndex = firstIncompleteExerciseIndex() ?: return false
         prefs.edit().putInt("selected_exercise", selectedExerciseIndex).apply()
         return true
@@ -580,6 +618,7 @@ class Mo2TrainingSession(
             .remove("strength_session_started_at_ms")
             .remove("strength_session_identity")
             .remove(LAST_ACTION_KEY)
+            .remove(EFFORT_PENDING_KEY)
             .remove("rest_timer_end_at")
             .remove("rest_timer_duration_secs")
             .remove("rest_timer_exercise")
@@ -816,6 +855,7 @@ class Mo2TrainingSession(
 
     private companion object {
         const val LAST_ACTION_KEY = "strength_last_action_at_ms"
+        const val EFFORT_PENDING_KEY = "strength_effort_pending"
         const val STRENGTH_IDLE_MS = 30L * 60L * 1000L
         const val LATE_REST_MS = 60_000L
         const val INTERRUPTED_RUN_MS = 60_000L

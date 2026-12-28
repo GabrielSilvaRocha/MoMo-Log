@@ -1,0 +1,39 @@
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+}
+
+android {
+    namespace "br.com.mo2log.mobile.wear"
+    // 36: no Wear OS 6 mantem o treino visivel com o braco abaixado.
+    compileSdk 36
+
+    defaultConfig {
+        // Igual ao app do celular, com a mesma assinatura: o Wear OS so conecta os dois assim.
+        applicationId "br.com.mo2log.mobile"
+        minSdk 30
+        targetSdk 36
+        versionCode 1332
+        versionName "13.3.2"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    // Mensagens trocadas com o celular, compiladas nos dois apps.
+    sourceSets.main.java.srcDirs += "../shared/java"
+}
+
+dependencies {
+    implementation "com.google.android.gms:play-services-wearable:20.0.1"
+    implementation "androidx.wear:wear:1.3.0"
+    implementation "androidx.wear:wear-ongoing:1.0.0"
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20240303"
+}

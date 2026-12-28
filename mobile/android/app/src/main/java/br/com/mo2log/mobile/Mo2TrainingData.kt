@@ -889,8 +889,19 @@ open class Mo2TrainingData(
 
     fun defaultWorkoutPlans(): List<WorkoutPlan> = Mo2FiveKmPlan.strengthPlans()
 
+    /** 1 e segunda, 7 e domingo. */
+    fun todayWeekday(): Int = SimpleDateFormat("u", Locale.US).format(Date(now())).toIntOrNull() ?: 1
+
+    fun isRaceEve(day: String): Boolean = hasRaceCycle() && Mo2PersonalPlanRules.isRaceEve(day, goalRaceDay())
+
+    fun isPlanCompletedToday(plan: WorkoutPlan): Boolean {
+        val sessions = strengthSessionLogs()
+        val index = findStrengthSessionIndex(sessions, dayKey(), plan.id, plan.title)
+        return index >= 0 && sessions.getJSONObject(index).optString("status", "completed") == "completed"
+    }
+
     fun todayPlanIndex(): Int {
-        val day = SimpleDateFormat("u", Locale.US).format(Date(now())).toIntOrNull() ?: 1
+        val day = todayWeekday()
         val exact = plans.indices.firstOrNull { index -> workoutPlanDayIndex(plans[index], index) == day }
         if (exact != null) return exact
         return plans.indices.minByOrNull { index ->
