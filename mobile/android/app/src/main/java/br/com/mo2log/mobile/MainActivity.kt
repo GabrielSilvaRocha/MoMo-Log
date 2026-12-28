@@ -15809,10 +15809,9 @@ class MainActivity : Activity() {
     private fun isThisWeek(item: JSONObject): Boolean = item.optString("day") in currentWeekDays()
 
     private fun currentWeekDays(): ClosedRange<String> {
-        val sunday = Calendar.getInstance()
-        sunday.add(Calendar.DAY_OF_YEAR, Calendar.SUNDAY - sunday.get(Calendar.DAY_OF_WEEK))
-        val first = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(sunday.time)
-        return first..addDays(first, 6)
+        val sunday = java.time.LocalDate.now()
+            .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.SUNDAY))
+        return sunday.toString()..sunday.plusDays(6L).toString()
     }
 
     private fun weekKey() = SimpleDateFormat("YYYY-ww", Locale.US).format(Date())
