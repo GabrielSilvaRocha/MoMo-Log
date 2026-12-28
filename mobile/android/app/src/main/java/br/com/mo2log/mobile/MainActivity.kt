@@ -92,6 +92,9 @@ import br.com.mo2log.mobile.cloud.Mo2TokenResult
 import br.com.mo2log.mobile.ui.Mo2ActionIcon
 import br.com.mo2log.mobile.ui.Mo2ApproximateBadgeView
 import br.com.mo2log.mobile.ui.Mo2ActionIconView
+import br.com.mo2log.mobile.sync.Mo2HealthAccess
+import br.com.mo2log.mobile.sync.Mo2HealthConnect
+import br.com.mo2log.mobile.sync.Mo2HealthPrivacyActivity
 import br.com.mo2log.mobile.ui.Mo2Colors
 import br.com.mo2log.mobile.ui.Mo2Components
 import br.com.mo2log.mobile.ui.Mo2DragHandleView
@@ -477,6 +480,9 @@ class MainActivity : Activity() {
         const val BACKUP_FILE_REQUEST_CODE = 2401
         const val GOOGLE_ACCOUNT_REQUEST_CODE = 2402
         const val GOOGLE_CONSENT_REQUEST_CODE = 2403
+        const val HEALTH_REQUEST_CODE = 2404
+        const val NOTIFICATION_REQUEST_CODE = 2405
+        const val MAX_IGNORED_RUNS = 100
         const val CLOUD_SAVE_DELAY_MS = 20_000L
         const val CLOUD_SAVE_AFTER_WORKOUT_MS = 2_000L
         const val MAX_BACKUP_FILE_BYTES = 8L * 1024L * 1024L
@@ -596,6 +602,11 @@ class MainActivity : Activity() {
     private var runningPauseButton: LinearLayout? = null
     private var runningPauseIcon: Mo2ActionIconView? = null
     private var pendingRunSummary: JSONObject? = null
+    private val healthExecutor = Executors.newSingleThreadExecutor()
+    private var healthSyncing = false
+
+    /** Ao abrir, a busca espera o Drive responder: importar antes faria os dois lados mudarem ao mesmo tempo. */
+    private var healthSyncPending = false
     private var requestedSection = ""
     private var pageScrollTarget: View? = null
     private var pageScrollView: ScrollView? = null
@@ -766,6 +777,7 @@ class MainActivity : Activity() {
         sportX20Monitor?.start()
         getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(cloudNetworkCallback)
         cloudConflictDeferred = false
+        healthSyncPending = true
         if (cloudConflictSheet == null && (cloudGate == CloudGate.Open || cloudGate == CloudGate.Loading)) cloud.sync()
     }
 
@@ -783,6 +795,7 @@ class MainActivity : Activity() {
         cloudHandler.removeCallbacks(cloudSaveRunnable)
         cloud.close()
         cloudExecutor.shutdown()
+        healthExecutor.shutdownNow()
         cancelWorkoutSwapRequest()
         workoutSwapExecutor.shutdownNow()
         sportX20Monitor?.removeListener(sportX20StateListener)
@@ -808,6 +821,12 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == BluetoothPermissionController.REQUEST_CODE) {
             sportX20Monitor?.onPermissionResult()
+        }
+        if (requestCode == HEALTH_REQUEST_CODE) onHealthPermissionResult(grantResults)
+        if (requestCode == NOTIFICATION_REQUEST_CODE) {
+            val waiting = prefs.getString("running_active_waiting_id", "").orEmpty()
+            prefs.edit().remove("running_active_waiting_id").apply()
+            todayOrPlannedRun(waiting)?.let(::beginRunningWorkout)
         }
     }
 
@@ -1080,6 +1099,7 @@ class MainActivity : Activity() {
         earbudBatteryFade = null
         earbudReservesPage = false
         cloudSection = null
+        updateRunSessionService()
         if (cloudGate != CloudGate.Open) {
             renderCloudGate()
             return
@@ -1222,6 +1242,25 @@ class MainActivity : Activity() {
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
+    }
+
+    /** Com a tela bloqueada, e o servico que mantem o cronometro e a voz desta tela funcionando. */
+    private fun updateRunSessionService() {
+        val workout = activeRunningWorkout()
+        val finished = pendingRunSummary
+        when {
+            workout != null -> Mo2RunSessionService.show(this, runSessionNotice(workout))
+            finished != null -> Mo2RunSessionService.finish(
+                formatKm(finished.optDouble("distance")) + " em " + finished.optString("duration"),
+            )
+            else -> Mo2RunSessionService.stop()
+        }
+    }
+
+    private fun runSessionNotice(workout: RunningWorkout): String {
+        val index = prefs.getInt("running_active_stage", 0).coerceIn(workout.stages.indices)
+        return (if (isActiveRunPaused()) "Pausada · " else "") + "Etapa " + (index + 1) + " de " + workout.stages.size +
+            " · " + workout.stages[index].title + " a " + formatSpeed(currentActiveRunSpeed(workout))
     }
 
     private fun header(): View {
@@ -2236,7 +2275,7 @@ class MainActivity : Activity() {
         var total = 0.0
         for (i in 0 until runs.length()) {
             val item = runs.getJSONObject(i)
-            if (item.optString("week") == weekKey()) total += item.optDouble("distance")
+            if (isThisWeek(item)) total += item.optDouble("distance")
         }
         return roundKm(total)
     }
@@ -2297,14 +2336,14 @@ class MainActivity : Activity() {
         val sessions = strengthSessionLogs()
         for (i in 0 until sessions.length()) {
             val item = sessions.getJSONObject(i)
-            if (item.optString("week") == weekKey() &&
+            if (isThisWeek(item) &&
                 item.optString("status", "completed") == "completed" &&
                 dayIndexFor(item.optString("day")) == dayIndex) return true
         }
         val logs = allLogs()
         for (i in 0 until logs.length()) {
             val item = logs.getJSONObject(i)
-            if (item.optString("week") == weekKey() && dayIndexFor(item.optString("day")) == dayIndex) return true
+            if (isThisWeek(item) && dayIndexFor(item.optString("day")) == dayIndex) return true
         }
         return false
     }
@@ -2313,13 +2352,13 @@ class MainActivity : Activity() {
         val sessions = strengthSessionLogs()
         for (index in 0 until sessions.length()) {
             val item = sessions.getJSONObject(index)
-            if (item.optString("week") != weekKey() || item.optString("status", "completed") != "completed") continue
+            if (!isThisWeek(item) || item.optString("status", "completed") != "completed") continue
             if (item.optString("plan_id") == plan.id || item.optString("plan_title") == plan.title) return true
         }
         val logs = allLogs()
         for (index in 0 until logs.length()) {
             val item = logs.getJSONObject(index)
-            if (item.optString("week") == weekKey() && item.optString("plan") == plan.title) return true
+            if (isThisWeek(item) && item.optString("plan") == plan.title) return true
         }
         val plansOnDay = plans.indices.count { index -> workoutPlanDayIndex(plans[index], index) == dayIndex }
         return plansOnDay == 1 && isStrengthWeekDayCompleted(dayIndex)
@@ -3089,6 +3128,7 @@ class MainActivity : Activity() {
         if (isRaceCycleCompleted()) {
             root.addView(runningCycleHeaderPanel())
             root.addView(runningCycleCompletedPanel())
+            root.addView(healthRunsPanel())
             root.addView(runningFullPlanButton())
             return
         }
@@ -3430,11 +3470,13 @@ class MainActivity : Activity() {
             },
         )
 
+        box.addView(healthRunsPanel())
         box.addView(sectionTitle("Prova"))
         val group = LinearLayout(this)
         group.orientation = LinearLayout.VERTICAL
         group.addView(runningCycleHeaderPanel())
         group.addView(runningCompactForecastPanel())
+        group.addView(runningLink("Plano da prova", "Aquecimento e ritmo por quilômetro", Mo2ActionIcon.Target) { showRacePacePlan() })
         group.addView(runningLink("Planejamento completo", "Semana " + currentRunningPlanWeek() + " de " + runningPlanWeekCount(), Mo2ActionIcon.Calendar) {
             prefs.edit().putBoolean("running_full_plan_open", true).apply()
             render()
@@ -3455,6 +3497,295 @@ class MainActivity : Activity() {
         row.isFocusable = true
         row.setOnClickListener { onClick() }
         return row
+    }
+
+    // --- Corridas do Conexao Saude ---
+
+    private fun isImportedRun(log: JSONObject): Boolean = log.optString("source") == Mo2RunImport.Source
+
+    private fun importedRunOrigin(log: JSONObject): String = Mo2RunImport.originName(log.optString("external_origin"))
+
+    private fun healthRunsPanel(): View {
+        val last = prefs.getLong("health_local_last_sync_ms", 0L)
+        val connected = Mo2HealthAccess.granted(this)
+        val subtitle = when {
+            !Mo2HealthAccess.supported -> "Precisa do Android 14 ou mais novo"
+            !connected -> "Do Strava, Google Health ou Samsung Health"
+            healthSyncing -> "Buscando corridas…"
+            last <= 0L -> "Toque para buscar"
+            else -> "Última busca: " + (if (dayOf(last) == dayKey()) "hoje" else formatDayForDisplay(dayOf(last))) +
+                " às " + SimpleDateFormat("HH:mm", Locale.US).format(Date(last))
+        }
+        val row = lineRow(
+            if (connected) "Buscar corridas" else "Importar corridas", subtitle,
+            iconCircle(Mo2ActionIcon.Import, Mo2Tone.Running), Mo2Components.chevron(this),
+        ) { if (connected) importHealthRuns(asked = true) else showHealthConnectSheet() }
+        return lineGroup(listOf(row), surface).apply { layoutParams = matchWrap(top = Mo2Spacing.Lg) }
+    }
+
+    private fun dayOf(millis: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(millis))
+
+    private fun showHealthConnectSheet() {
+        val sheet = sheet(Mo2ActionIcon.Import, "Importar corridas", "Pelo Conexão Saúde do Android", Mo2Tone.Running)
+        if (!Mo2HealthAccess.supported) {
+            sheet.add(label("A importação usa o Conexão Saúde, que faz parte do Android 14 em diante. Neste celular, registre a corrida pelo histórico.", muted, 16f, false))
+            sheet.actions(primaryAction("Entendi") { sheet.dismiss() })
+            sheet.show()
+            return
+        }
+        sheet.add(label("O app lê distância e tempo das corridas gravadas por outros apps e liga cada uma ao treino do dia.", muted, 16f, false))
+        sheet.add(stravaSteps(), Mo2Spacing.Md)
+        sheet.add(lineGroup(listOf(lineRow("Privacidade", "O que é lido e onde fica", null, Mo2Components.chevron(this)) {
+            startActivity(Intent(this, Mo2HealthPrivacyActivity::class.java))
+        })), Mo2Spacing.Sm)
+        sheet.actions(primaryAction("Conectar") {
+            sheet.dismiss()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                requestPermissions(Mo2HealthAccess.permissions, HEALTH_REQUEST_CODE)
+            }
+        }, tonalAction("Agora não") { sheet.dismiss() })
+        sheet.show()
+    }
+
+    private fun stravaSteps(): View = lineGroup(listOf(
+        lineRow("1. Ligue o Strava ao Conexão Saúde", "No Strava: Você, Configurações, Gerenciar aplicativos e dispositivos, Conexão Saúde"),
+        lineRow("2. Corra e salve no Strava", "Ele envia só atividades com GPS"),
+        lineRow("3. Abra o Mo² LOG", "A corrida entra sozinha ou pelo botão Buscar corridas"),
+    ))
+
+    private fun onHealthPermissionResult(results: IntArray) {
+        if (Mo2HealthAccess.granted(this)) {
+            importHealthRuns(asked = true)
+            return
+        }
+        // Uma lista vazia e um pedido interrompido, como ao girar a tela: nao houve resposta.
+        if (results.isEmpty()) return
+        val sheet = sheet(Mo2ActionIcon.Warning, "Sem permissão", "O app não consegue ler as corridas", Mo2Tone.Warning)
+        sheet.add(label("Libere Exercício e Distância para o Mo² LOG no Conexão Saúde. Depois de duas recusas o Android não pergunta mais, e a liberação é feita por lá.", muted, 16f, false))
+        sheet.actions(primaryAction("Abrir Conexão Saúde") {
+            sheet.dismiss()
+            openHealthSettings()
+        }, tonalAction("Fechar") { sheet.dismiss() })
+        sheet.show()
+    }
+
+    private fun openHealthSettings() {
+        try {
+            startActivity(Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Abra Configurações e procure por Conexão Saúde.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** @param asked a pessoa tocou no botao; sem isso, a busca so aparece quando traz uma corrida nova. */
+    private fun importHealthRuns(asked: Boolean) {
+        if (isDestroyed || cloudGate != CloudGate.Open || healthSyncing || !Mo2HealthAccess.granted(this)) return
+        // Durante a corrida guiada, uma importacao poderia tomar o lugar do treino em andamento.
+        if (activeRunningWorkout() != null) return
+        healthSyncPending = false
+        healthSyncing = true
+        if (asked) render()
+        healthExecutor.execute {
+            val runs = runCatching { Mo2HealthConnect(applicationContext).recentRuns() }
+            cloudHandler.post {
+                if (isDestroyed) return@post
+                healthSyncing = false
+                runs.onSuccess { onHealthRunsRead(it, asked) }.onFailure { error ->
+                    Log.w("Mo2Health", "Falha ao ler o Conexao Saude", error)
+                    if (asked) {
+                        render()
+                        Toast.makeText(this, "Não foi possível ler o Conexão Saúde agora. Tente de novo.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun onHealthRunsRead(runs: List<Mo2HealthRun>, asked: Boolean) {
+        if (activeRunningWorkout() != null) return
+        prefs.edit().putLong("health_local_last_sync_ms", System.currentTimeMillis()).apply()
+        val imported = saveHealthRuns(runs)
+        val quiet = !asked && currentTab in setOf("workout", "plan_editor")
+        if (asked || (imported.isNotEmpty() && !quiet)) render()
+        when {
+            imported.isEmpty() -> if (asked) showNoNewRuns(runs.isEmpty())
+            quiet -> Toast.makeText(this, if (imported.size == 1) "1 corrida importada." else "${imported.size} corridas importadas.", Toast.LENGTH_LONG).show()
+            imported.size == 1 -> showRunningWorkoutSummary(imported.first())
+            else -> showImportedRuns(imported)
+        }
+    }
+
+    /** Devolve as corridas que passaram a existir ou a ter numeros reais, da mais nova para a mais antiga. */
+    private fun saveHealthRuns(runs: List<Mo2HealthRun>): List<JSONObject> {
+        val logs = runLogs()
+        val planned = runningPlan.map { workout -> Mo2PlannedRun(workout.id, scheduledDayFor(workout), totalRunDistance(dayRun(workout))) }
+        val steps = Mo2RunImport.steps(logs, runs, planned, ignoredRuns())
+        if (steps.isEmpty()) return emptyList()
+        val items = (0 until logs.length()).map(logs::getJSONObject).toMutableList()
+        val imported = mutableListOf<JSONObject>()
+        steps.forEach { step ->
+            val run = step.run
+            when (step) {
+                is Mo2RunImportStep.Update -> {
+                    val log = items[step.logIndex]
+                    Mo2RunImport.writeMeasures(log, run, weekKeyForDay(run.day))
+                    if (log.optString("notes") == "Marcado como concluído sem iniciar pelo app.") log.put("notes", "")
+                    if (step.measured) imported += log
+                }
+                is Mo2RunImportStep.Add -> {
+                    val log = JSONObject().put("id", UUID.randomUUID().toString()).put("notes", "")
+                    Mo2RunImport.writeMeasures(log, run, weekKeyForDay(run.day))
+                    linkRun(log, step.workoutId?.let(::runningWorkoutById))
+                    items += log
+                    imported += log
+                }
+            }
+        }
+        // Previsao e coach leem as ultimas da lista como as mais recentes.
+        val sorted = JSONArray()
+        items.sortedBy { it.optString("day") + it.optString("time") }.forEach(sorted::put)
+        prefs.edit().putString("run_logs", sorted.toString()).apply()
+        return imported.sortedByDescending { it.optString("day") + it.optString("time") }
+    }
+
+    private fun linkRun(log: JSONObject, workout: RunningWorkout?) {
+        if (workout != null) {
+            putPlannedRun(log, workout)
+            return
+        }
+        listOf("run_workout_id", "cycle_id", "plan_week", "scheduled_day", "is_race", "race_day", "target_distance_km").forEach(log::remove)
+        log.put("workout_title", log.optString("external_title").ifBlank { "Corrida livre" })
+    }
+
+    private fun ignoredRuns(): List<LongRange> {
+        val saved = safeArray("health_ignored_runs")
+        return (0 until saved.length()).mapNotNull { index ->
+            saved.optJSONObject(index)?.let { it.optLong("start")..it.optLong("end") }
+        }
+    }
+
+    /** Sem isto, a corrida excluida voltaria na proxima busca. */
+    private fun ignoreDeletedRun(log: JSONObject) {
+        val interval = Mo2RunImport.interval(log) ?: return
+        val kept = JSONArray()
+        (ignoredRuns() + listOf(interval)).takeLast(MAX_IGNORED_RUNS).forEach { range ->
+            kept.put(JSONObject().put("start", range.first).put("end", range.last))
+        }
+        prefs.edit().putString("health_ignored_runs", kept.toString()).apply()
+    }
+
+    private fun showNoNewRuns(nothingRead: Boolean) {
+        val sheet = sheet(
+            Mo2ActionIcon.Import, "Nenhuma corrida nova",
+            if (nothingRead) "O Conexão Saúde não tem corridas recentes" else "O histórico já está em dia", Mo2Tone.Running,
+        )
+        sheet.add(label("Se falta uma corrida do Strava, confira se ele está ligado ao Conexão Saúde e abra o Strava uma vez para ele enviar.", muted, 16f, false))
+        sheet.add(stravaSteps(), Mo2Spacing.Md)
+        sheet.actions(primaryAction("Fechar") { sheet.dismiss() }, tonalAction("Conexão Saúde") {
+            sheet.dismiss()
+            openHealthSettings()
+        })
+        sheet.show()
+    }
+
+    private fun showImportedRuns(logs: List<JSONObject>) {
+        val sheet = sheet(Mo2ActionIcon.Check, "${logs.size} corridas importadas", "Toque para ver ou trocar o treino", Mo2Tone.Running)
+        sheet.add(lineGroup(logs.map { log ->
+            lineRow(
+                formatKm(log.optDouble("distance")) + " em " + log.optString("duration"),
+                historyDateTime(log.optString("day"), log.optString("time")) + "\n" +
+                    if (log.optString("run_workout_id").isBlank()) "Corrida livre" else "Treino: " + runLogTitle(log),
+                null, Mo2Components.chevron(this),
+            ) {
+                sheet.dismiss()
+                showRunningWorkoutSummary(log)
+            }
+        }))
+        sheet.actions(primaryAction("Pronto") { sheet.dismiss() })
+        sheet.show()
+    }
+
+    private fun showRunLinkSheet(log: JSONObject) {
+        val day = log.optString("day")
+        val current = log.optString("run_workout_id")
+        val options = runningPlan
+            .map { workout -> workout to (signedDaysBetween(day, scheduledDayFor(workout)) ?: Long.MAX_VALUE) }
+            .filter { (workout, days) -> workout.id == current || (days in -7L..7L && !isRunWorkoutCompleted(workout)) }
+            .sortedBy { (_, days) -> kotlin.math.abs(days) }
+            .map { it.first }
+        val sheet = sheet(
+            Mo2ActionIcon.Swap, "Qual treino foi este?",
+            formatKm(log.optDouble("distance")) + " · " + historyDateTime(day, log.optString("time")), Mo2Tone.Running,
+        )
+        fun option(title: String, subtitle: String, selected: Boolean, workout: RunningWorkout?): View = lineRow(
+            title, subtitle, null,
+            if (selected) Mo2ActionIconView(this, Mo2ActionIcon.Check, Mo2Colors.Running).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
+            } else null,
+        ) {
+            sheet.dismiss()
+            updateRunLink(log.optString("id"), workout)
+        }
+        sheet.add(lineGroup(options.map { workout ->
+            option(workout.title, runningDayLabel(workout) + " · " + formatKm(totalRunDistance(workout)), workout.id == current, workout)
+        } + option("Corrida livre", "Entra no histórico sem marcar treino do plano", current.isBlank(), null)))
+        sheet.actions(tonalAction("Cancelar") { sheet.dismiss() })
+        sheet.show()
+    }
+
+    private fun updateRunLink(logId: String, workout: RunningWorkout?) {
+        val logs = runLogs()
+        val log = (0 until logs.length()).map(logs::getJSONObject).firstOrNull { it.optString("id") == logId }
+        if (log == null) {
+            Toast.makeText(this, "Corrida não encontrada no histórico.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        linkRun(log, workout)
+        prefs.edit().putString("run_logs", logs.toString()).apply()
+        Toast.makeText(this, if (workout == null) "Corrida livre." else "Ligada a " + workout.title + ".", Toast.LENGTH_SHORT).show()
+        render()
+    }
+
+    // --- Plano da prova ---
+
+    private fun showRacePacePlan() {
+        val distance = goalTargetDistanceKm()
+        val target = goalTargetSeconds()
+        val splits = Mo2RacePacePlan.splits(distance, target)
+        val average = Mo2RaceForecastRules.paceSeconds(target, distance)
+        val sheet = sheet(Mo2ActionIcon.Target, "Plano da prova", goalTitle() + " · " + goalRaceDayMonth(), Mo2Tone.Running)
+        val hero = heroBox(Mo2Colors.RunningSoft)
+        hero.addView(statTiles(listOf(
+            goalDistanceLabel().removeSuffix(" km") to "km",
+            formatDuration(target) to "meta",
+            formatPaceSeconds(average).removeSuffix("/km") to "min/km",
+        )))
+        sheet.add(hero)
+        val forecast = runningRaceForecast()
+        if (forecast.usesMeasuredRuns && forecast.predictedSeconds > target) {
+            val pace = formatPaceSeconds(Mo2RaceForecastRules.paceSeconds(forecast.predictedSeconds, distance))
+            sheet.add(label(
+                "Hoje a sua projeção é " + formatDuration(forecast.predictedSeconds) + ", ou " + pace +
+                    ". Se ela não chegar perto da meta até a prova, largue nesse ritmo.",
+                Mo2Colors.Warning, 14f, false,
+            ), Mo2Spacing.Sm)
+        }
+        sheet.section("Aquecimento")
+        sheet.add(lineGroup(listOf(
+            lineRow("25 min antes", "10 min de trote bem leve"),
+            lineRow("15 min antes", "3 acelerações de 20 s, andando 1 min entre elas"),
+            lineRow("5 min antes", "Pare de correr e vá para a largada"),
+        )), Mo2Spacing.Sm)
+        sheet.section("Ritmo por quilômetro")
+        sheet.add(label("Segure o começo, assente no meio e acelere no fim. O tempo à direita é o do relógio ao completar o trecho.", muted, 14f, false), Mo2Spacing.Xs)
+        sheet.add(lineGroup(splits.map { split ->
+            lineRow(
+                "Km " + Mo2RaceForecastRules.distanceLabel(split.endKm).removeSuffix(" km"),
+                formatPaceSeconds(split.paceSecondsPerKm), null, lineValue(formatDuration(split.elapsedSeconds)),
+            )
+        }), Mo2Spacing.Sm)
+        sheet.actions(primaryAction("Fechar") { sheet.dismiss() })
+        sheet.show()
     }
 
     private fun runningNextWorkoutCard(workout: RunningWorkout): View {
@@ -3543,6 +3874,10 @@ class MainActivity : Activity() {
         }
         screen.addView(lineGroup(listOf(goal), surface))
 
+        if (workout.isRace) screen.addView(lineGroup(listOf(lineRow(
+            "Plano da prova", "Aquecimento e ritmo por quilômetro",
+            iconCircle(Mo2ActionIcon.Chart, Mo2Tone.Running), Mo2Components.chevron(this),
+        ) { showRacePacePlan() }), surface), matchWrap(top = Mo2Spacing.Sm))
         screen.addView(runningStructuredStagesPanel(workout))
 
         val edit = workoutIconButton(Mo2ActionIcon.Edit, white, surface2, "Reagendar corrida")
@@ -4069,7 +4404,7 @@ class MainActivity : Activity() {
         for (i in runs.length() - 1 downTo max(0, runs.length() - 6)) {
             val item = runs.getJSONObject(i)
             val title = item.optString("workout_title", "Corrida")
-            val source = if (item.optBoolean("manual", false)) "manual" else "app"
+            val source = if (isImportedRun(item)) importedRunOrigin(item) else if (item.optBoolean("manual", false)) "manual" else "app"
             history.addView(label(item.optString("day") + " " + item.optString("time") + " · " + title + " · " + item.optDouble("distance") + " km · " + item.optString("duration") + " · " + source, white, 14f, false))
         }
         return history
@@ -4432,6 +4767,7 @@ class MainActivity : Activity() {
         runningNextText?.text = nextStage?.let { "Próxima: " + it.title + " · " + formatSpeed(it.speedKmh) }.orEmpty()
         runningNextText?.visibility = if (nextStage == null) View.GONE else View.VISIBLE
         if (!paused) announceRunTransitionIfNeeded(workout, stageIndex, remainingSeconds)
+        updateRunSessionService()
     }
 
     private fun renderPlanEditor(root: LinearLayout) {
@@ -7108,6 +7444,7 @@ class MainActivity : Activity() {
         if (!expanded) lines += (formatKm(item.optDouble("distance")) + " · " + item.optString("duration", "-") +
             if (paceSeconds > 0L) " · " + formatPaceSeconds(paceSeconds) else "") to white
         if (item.optBoolean("is_race", false)) lines += "Prova" to green
+        if (isImportedRun(item)) lines += ("Importada: " + importedRunOrigin(item)) to muted
         if (stages.length() > 0) {
             val completedStages = item.optInt("completed_stages", stages.length()).coerceIn(0, stages.length())
             if (completedStages < stages.length()) lines += "Incompleta: $completedStages de ${stages.length()} etapas" to amber
@@ -7116,6 +7453,7 @@ class MainActivity : Activity() {
         val actions = mutableListOf<Pair<String, () -> Unit>>()
         if (stages.length() > 0) actions += (if (expanded) "Ocultar etapas" else "Ver e editar etapas") to toggle
         actions += "Editar corrida" to { showEditRunHistoryDialog(item) }
+        if (isImportedRun(item)) actions += "Trocar treino ligado" to { showRunLinkSheet(item) }
         actions += "Excluir corrida" to { showDeleteHistoryActivityDialog(activity) }
 
         val box = LinearLayout(this)
@@ -7571,6 +7909,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Atividade não encontrada.", Toast.LENGTH_SHORT).show()
             return
         }
+        if (isRun) ignoreDeletedRun(logs.getJSONObject(index))
         logs.remove(index)
         prefs.edit().putString(if (isRun) "run_logs" else "set_logs", logs.toString()).apply()
         if (!isRun) refreshStrengthSessionSummary(strengthDay, strengthPlan)
@@ -7613,7 +7952,7 @@ class MainActivity : Activity() {
     private fun weekKeyForDay(day: String): String {
         return try {
             val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day) ?: return weekKey()
-            SimpleDateFormat("yyyy-ww", Locale.US).format(parsed)
+            SimpleDateFormat("YYYY-ww", Locale.US).format(parsed)
         } catch (_: Exception) {
             weekKey()
         }
@@ -9718,6 +10057,10 @@ class MainActivity : Activity() {
                 }
             }
             refreshCloudSection()
+            if (healthSyncPending && status != Mo2CloudStatus.Working && cloudGate == CloudGate.Open) cloudHandler.post {
+                // Se o Drive pediu uma escolha de versao, a busca fica para a proxima abertura ou para o botao.
+                if (healthSyncPending && cloudConflictSheet == null && !cloudConflictDeferred) importHealthRuns(asked = false)
+            }
         }
 
         override fun onNewUser() = showCloudGate(CloudGate.Starter)
@@ -12841,6 +13184,21 @@ class MainActivity : Activity() {
     }
 
     private fun startRunningWorkout(workout: RunningWorkout) {
+        val askNotification = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+            !prefs.getBoolean("health_local_notification_asked", false)
+        if (!askNotification) return beginRunningWorkout(workout)
+        // Pergunta uma vez, antes da contagem; a corrida comeca com qualquer resposta.
+        prefs.edit()
+            .putBoolean("health_local_notification_asked", true)
+            .putString("running_active_waiting_id", workout.id)
+            .apply()
+        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_REQUEST_CODE)
+    }
+
+    private fun todayOrPlannedRun(id: String): RunningWorkout? = runningWorkoutById(id)?.let(::dayRun)
+
+    private fun beginRunningWorkout(workout: RunningWorkout) {
         val firstStage = workout.stages.firstOrNull() ?: return
         val countdownEndAt = System.currentTimeMillis() + 5000L
         selectedRunId = workout.id
@@ -13140,14 +13498,6 @@ class MainActivity : Activity() {
             .put("day", dayKey())
             .put("week", weekKey())
             .put("time", timeKey())
-            .put("run_workout_id", workout.id)
-            .put("cycle_id", workout.cycleId)
-            .put("plan_week", workout.week)
-            .put("scheduled_day", scheduledDayFor(workout))
-            .put("workout_title", workout.dayName + " - " + workout.title)
-            .put("is_race", workout.isRace)
-            .put("race_day", if (workout.isRace) scheduledDayFor(workout) else "")
-            .put("target_distance_km", totalRunDistance(workout))
             .put("distance", roundKm(distance))
             .put("speed", roundSpeed(avgSpeed))
             .put("duration", formatDuration(seconds))
@@ -13159,6 +13509,9 @@ class MainActivity : Activity() {
             .put("manual", manual)
             .put("source", if (manual) "manual" else "guided")
             .put("notes", if (manual) "Marcado como concluído sem iniciar pelo app." else "Treino guiado pelo app.")
+        putPlannedRun(log, workout)
+        val startedAt = prefs.getLong("running_active_started_at_ms", 0L)
+        if (!manual && startedAt > 0L) log.put("started_at_ms", startedAt).put("ended_at_ms", System.currentTimeMillis())
         val logs = runLogs()
         logs.put(log)
         val nextRunId = if (hasFiveKmCycle()) {
@@ -13180,14 +13533,27 @@ class MainActivity : Activity() {
         return log
     }
 
+    private fun putPlannedRun(log: JSONObject, workout: RunningWorkout) {
+        log.put("run_workout_id", workout.id)
+            .put("cycle_id", workout.cycleId)
+            .put("plan_week", workout.week)
+            .put("scheduled_day", scheduledDayFor(workout))
+            .put("workout_title", workout.dayName + " - " + workout.title)
+            .put("is_race", workout.isRace)
+            .put("race_day", if (workout.isRace) scheduledDayFor(workout) else "")
+            .put("target_distance_km", totalRunDistance(workout))
+    }
+
     private fun showRunningWorkoutSummary(log: JSONObject) {
+        val imported = isImportedRun(log)
         val workout = runningWorkoutById(log.optString("run_workout_id"))
         val seconds = log.optLong("duration_seconds", workout?.let { estimatedWorkoutSeconds(it) } ?: 0L)
         val paceSeconds = historyRunPaceSeconds(log)
         val completedStages = log.optInt("completed_stages", workout?.stages?.size ?: 0)
         val totalStages = log.optInt("total_stages", workout?.stages?.size ?: completedStages)
 
-        val sheet = sheet(Mo2ActionIcon.Check, "Corrida salva", runLogTitle(log), Mo2Tone.Running)
+        val sheet = sheet(Mo2ActionIcon.Check, if (imported) "Corrida importada" else "Corrida salva",
+            (if (imported) historyDateTime(log.optString("day"), log.optString("time")) + " · " else "") + runLogTitle(log), Mo2Tone.Running)
         val onSoft = Mo2Colors.OnRunningSoft
         val hero = heroBox(Mo2Colors.RunningSoft)
         hero.addView(label("Distância", onSoft, 14f, true))
@@ -13195,9 +13561,17 @@ class MainActivity : Activity() {
         hero.addView(statTiles(listOf(
             formatDuration(seconds) to "duração",
             (if (paceSeconds > 0L) formatPaceSeconds(paceSeconds).removeSuffix("/km") else "–") to "min/km",
-            "$completedStages de $totalStages" to "etapas",
+            if (imported) importedRunOrigin(log) to "origem" else "$completedStages de $totalStages" to "etapas",
         )), matchWrap(top = Mo2Spacing.Lg))
         sheet.add(hero)
+        if (imported) sheet.add(lineGroup(listOf(lineRow(
+            if (log.optString("run_workout_id").isBlank()) "Corrida livre" else "Conta como o treino do plano",
+            if (log.optString("run_workout_id").isBlank()) "Toque para ligar a um treino do plano" else runLogTitle(log) + ". Toque para trocar",
+            iconCircle(Mo2ActionIcon.Swap, Mo2Tone.Running), Mo2Components.chevron(this),
+        ) {
+            sheet.dismiss()
+            showRunLinkSheet(log)
+        })), Mo2Spacing.Sm)
         val effort = Mo2EffortPicker(this, ::label, log.optInt("rpe", -1).takeIf { it in 1..10 }?.toString().orEmpty(), Mo2Tone.Running)
         sheet.add(effort)
         val notes = noteField("Como foi a corrida?", log.optString("feedback_notes", ""))
@@ -15431,7 +15805,16 @@ class MainActivity : Activity() {
     }
 
     private fun dayKey() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-    private fun weekKey() = SimpleDateFormat("yyyy-ww", Locale.US).format(Date())
+    /** Pelo dia, e nao pela semana gravada: registros antigos do fim de dezembro foram gravados com o ano errado. */
+    private fun isThisWeek(item: JSONObject): Boolean = item.optString("day") in currentWeekDays()
+
+    private fun currentWeekDays(): ClosedRange<String> {
+        val sunday = java.time.LocalDate.now()
+            .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.SUNDAY))
+        return sunday.toString()..sunday.plusDays(6L).toString()
+    }
+
+    private fun weekKey() = SimpleDateFormat("YYYY-ww", Locale.US).format(Date())
     private fun timeKey() = SimpleDateFormat("HH:mm", Locale("pt", "BR")).format(Date())
     private fun timestamp() = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())
     private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()

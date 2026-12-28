@@ -26,6 +26,17 @@ Use Perfil > Copiar backup JSON antes de uma limpeza ou troca de aparelho.
 - O login depende de um cliente OAuth Android no Google Cloud com o pacote `br.com.mo2log.mobile` e o SHA-1 da chave que assina o APK. Assinar com outra chave quebra o login.
 - No emulador, sem conta Google: `adb shell am start -n br.com.mo2log.mobile/.MainActivity --ez cloud_fake true` usa um Drive de mentira (`--ez cloud_offline true` simula falta de internet).
 
+## Corridas do Conexao Saude
+
+- `sync/Mo2HealthConnect` le as corridas pela API do proprio Android (14 ou mais novo), somente leitura. `Mo2RunImport` decide se cada uma e nova, atualiza um registro ou ja existe; as regras tem testes.
+- A busca automatica espera o Drive responder, para nao criar conflito de versoes.
+- O Strava envia so atividades com GPS. O caminho nele: Voce, Configuracoes, Gerenciar aplicativos e dispositivos, Conexao Saude.
+- Para testar no emulador, grave sessoes com o Health Connect Toolbox do Google; o app nao pede permissao de escrita.
+
+## Corrida com a tela bloqueada
+
+`Mo2RunSessionService` e um servico em primeiro plano com trava de energia parcial. Ele so mantem o app acordado: o cronometro e a voz continuam na `MainActivity`.
+
 ## Build
 
 Requisitos:
@@ -65,7 +76,9 @@ app/src/main/java/br/com/mo2log/mobile/
 |   |-- SportX20BatteryState.kt
 |   |-- SportX20Monitor.kt
 |   `-- fontes, permissoes, locator e persistencia
-|-- sync/HealthConnectSyncContract.kt
+|-- Mo2RunImport.kt
+|-- Mo2RunSessionService.kt
+|-- sync/Mo2HealthConnect.kt
 `-- ui/
     |-- Mo2Components.kt
     |-- Mo2DesignTokens.kt
@@ -401,6 +414,16 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v13.3.0
+
+- Corrida > Importar corridas le o Conexao Saude do Android 14 ou mais novo: distancia, tempo e horario das corridas do Strava, Samsung Health, Google Health e outros. Le os 30 dias anteriores a conexao.
+- A busca acontece ao abrir o app e pelo botao Buscar corridas. A corrida e ligada ao treino planejado do mesmo dia quando tem pelo menos metade da distancia; em Historico > Trocar treino ligado da para corrigir.
+- A mesma corrida gravada por dois apps, ou ja feita pelo guia da esteira, conta uma vez. O Strava tem preferencia. Um treino so marcado como feito recebe os numeros reais, e uma corrida excluida nao volta.
+- A corrida guiada mantem tempo e voz com a tela bloqueada, com uma notificacao enquanto dura.
+- Corrida > Plano da prova traz aquecimento, ritmo por quilometro e tempo acumulado para a meta.
+- Na virada do ano, treinos e corridas da mesma semana continuam contando juntos.
+- Android usa versionCode 1330 e versionName 13.3.0.
 
 ## v13.2.0
 
