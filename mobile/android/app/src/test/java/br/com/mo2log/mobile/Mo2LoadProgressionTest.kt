@@ -73,4 +73,31 @@ class Mo2LoadProgressionTest {
         assertEquals(8.0, Mo2LoadProgression.reportedRpe("Catálogo: agachamento", 2, 8.0, informed = false)!!, 0.0)
         assertNull(Mo2LoadProgression.reportedRpe(note, null, null, informed = false))
     }
+
+    private fun last(vararg reps: Int, rpe: Double?) = reps.map { Mo2LoadSet(20.0, it, rpe) }
+
+    @Test
+    fun repGoalsStartFromTheLastWorkout() {
+        assertEquals(listOf(11, 11, 9), Mo2LoadProgression.repGoals(last(10, 10, 8, rpe = 8.0), 20.0, 3, 8, 12))
+        // Sem folga informada, ou com uma so, repete.
+        assertEquals(listOf(10, 10, 8), Mo2LoadProgression.repGoals(last(10, 10, 8, rpe = null), 20.0, 3, 8, 12))
+        assertEquals(listOf(10, 10, 8), Mo2LoadProgression.repGoals(last(10, 10, 8, rpe = 9.0), 20.0, 3, 8, 12))
+    }
+
+    @Test
+    fun repGoalsStayInsideTheRangeAndFollowTheLoad() {
+        assertEquals(listOf(12, 8), Mo2LoadProgression.repGoals(last(12, 5, rpe = 7.0), 20.0, 2, 8, 12))
+        assertEquals(listOf(8, 8), Mo2LoadProgression.repGoals(last(12, 12, rpe = 7.0), 22.0, 2, 8, 12))
+        assertEquals(listOf(12, 11), Mo2LoadProgression.repGoals(last(12, 11, rpe = 10.0), 18.0, 2, 8, 12))
+        assertEquals(listOf(10, 10, 10), Mo2LoadProgression.repGoals(last(10, rpe = null), 20.0, 3, 8, 12))
+        assertEquals(listOf(8, 8), Mo2LoadProgression.repGoals(emptyList(), 0.0, 2, 8, 12))
+    }
+
+    @Test
+    fun setsAreDescribedWithTheLoadOnlyOnce() {
+        val kg = { value: Double -> value.toInt().toString() + " kg" }
+        assertEquals("10, 10 e 8 com 20 kg", Mo2LoadProgression.setsLabel(last(10, 10, 8, rpe = null), kg))
+        assertEquals("12 com 10 kg e 8 com 20 kg", Mo2LoadProgression.setsLabel(listOf(Mo2LoadSet(10.0, 12, null), Mo2LoadSet(20.0, 8, null)), kg))
+        assertEquals("15 repetições", Mo2LoadProgression.setsLabel(listOf(Mo2LoadSet(0.0, 15, null)), kg))
+    }
 }

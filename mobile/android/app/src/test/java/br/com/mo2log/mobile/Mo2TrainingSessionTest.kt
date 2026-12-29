@@ -204,4 +204,24 @@ class Mo2TrainingSessionTest {
     private companion object {
         val catalogJson by lazy { File("src/main/assets/exercise_catalog.json").readText() }
     }
+
+    @Test
+    fun plannedSetsBringTheRepsOfTheLastWorkout() {
+        val exercise = session.currentExercise()
+        val (low, high) = session.targetRepBounds(exercise.target)
+        fun set(day: String, reps: Int, load: Double, reduced: Boolean = false) = org.json.JSONObject()
+            .put("exercise", exercise.name).put("day", day).put("load", load).put("reps", reps)
+            .put("rir", 0).put("rpe", 10.0).put("effort_informed", true).put("reduced_day", reduced)
+        prefs.edit().putString("set_logs", JSONArray()
+            .put(set("2026-12-14", low, 30.0))
+            .put(set("2026-12-21", high, 20.0)).put(set("2026-12-21", low, 20.0))
+            .put(set("2026-12-24", low, 10.0, reduced = true)).toString()).apply()
+
+        val sets = session.plannedSetsForCurrentExercise()
+
+        assertEquals(listOf(high, low), session.previousSetsFor(exercise.name).map { it.reps })
+        assertEquals(high.toString(), sets.getJSONObject(0).getString("reps"))
+        assertEquals(low.toString(), sets.getJSONObject(1).getString("reps"))
+        assertEquals("20", sets.getJSONObject(0).getString("load"))
+    }
 }
