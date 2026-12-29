@@ -35,6 +35,7 @@ object Mo2Theme {
     private const val PrefsName = "mo2log_ui"
     private const val ModeKey = "theme_mode"
     private const val WallpaperKey = "wallpaper_colors"
+    private const val AccentKey = "accent_color"
 
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PrefsName, Context.MODE_PRIVATE)
@@ -53,6 +54,19 @@ object Mo2Theme {
     fun usesWallpaperColors(context: Context): Boolean =
         supportsWallpaperColors() && prefs(context).getBoolean(WallpaperKey, false)
 
+    /** Cor escolhida, mesmo que o papel de parede esteja em uso no momento. */
+    fun savedAccent(context: Context): Mo2Accent = Mo2Accent.resolve(prefs(context).getString(AccentKey, null))
+
+    /** Cor de marca em uso. Com as cores do papel de parede, a base continua verde. */
+    fun accent(context: Context): Mo2Accent =
+        if (usesWallpaperColors(context)) Mo2Accent.Green else savedAccent(context)
+
+    fun brandPalette(context: Context, dark: Boolean): Mo2Palette = Mo2Palettes.of(accent(context), dark)
+
+    fun setAccent(context: Context, accent: Mo2Accent) {
+        prefs(context).edit().putString(AccentKey, accent.key).apply()
+    }
+
     fun setMode(context: Context, mode: Mo2ThemeMode) {
         prefs(context).edit().putString(ModeKey, mode.key).apply()
     }
@@ -66,11 +80,26 @@ object Mo2Theme {
         val mode = mode(activity)
         syncSystemNightMode(activity, mode)
         val dark = mode.isDark(systemIsDark(activity, mode))
-        val brand = if (dark) Mo2Palettes.Dark else Mo2Palettes.Light
+        val brand = brandPalette(activity, dark)
         Mo2Colors.palette = if (usesWallpaperColors(activity)) wallpaperPalette(activity, brand) else brand
-        activity.setTheme(if (dark) R.style.AppTheme_Dark else R.style.AppTheme_Light)
+        val base = if (dark) R.style.AppTheme_Dark else R.style.AppTheme_Light
+        activity.setTheme(base)
+        // setTheme ignora um tema repetido; reaplicar remove as cores do destaque anterior.
+        activity.theme.applyStyle(base, true)
+        accentOverlay(accent(activity), dark)?.let { activity.theme.applyStyle(it, true) }
         activity.window.setBackgroundDrawable(ColorDrawable(Mo2Colors.Background))
         applySystemBars(activity, dark)
+    }
+
+    private fun accentOverlay(accent: Mo2Accent, dark: Boolean): Int? = when (accent) {
+        Mo2Accent.Green -> null
+        Mo2Accent.Lime -> if (dark) R.style.Mo2_Accent_Lime_Dark else R.style.Mo2_Accent_Lime_Light
+        Mo2Accent.Teal -> if (dark) R.style.Mo2_Accent_Teal_Dark else R.style.Mo2_Accent_Teal_Light
+        Mo2Accent.Blue -> if (dark) R.style.Mo2_Accent_Blue_Dark else R.style.Mo2_Accent_Blue_Light
+        Mo2Accent.Violet -> if (dark) R.style.Mo2_Accent_Violet_Dark else R.style.Mo2_Accent_Violet_Light
+        Mo2Accent.Pink -> if (dark) R.style.Mo2_Accent_Pink_Dark else R.style.Mo2_Accent_Pink_Light
+        Mo2Accent.Orange -> if (dark) R.style.Mo2_Accent_Orange_Dark else R.style.Mo2_Accent_Orange_Light
+        Mo2Accent.Graphite -> if (dark) R.style.Mo2_Accent_Graphite_Dark else R.style.Mo2_Accent_Graphite_Light
     }
 
     private fun systemIsDark(context: Context, mode: Mo2ThemeMode): Boolean {

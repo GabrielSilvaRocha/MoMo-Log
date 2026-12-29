@@ -230,7 +230,7 @@ class Mo2ThemePreviewView(
         clip.addRoundRect(area, radius, radius, Path.Direction.CW)
         canvas.save()
         canvas.clipPath(clip)
-        drawApp(canvas, if (mode == Mo2ThemeMode.Dark) Mo2Palettes.Dark else Mo2Palettes.Light)
+        drawApp(canvas, Mo2Theme.brandPalette(context, dark = mode == Mo2ThemeMode.Dark))
         if (mode == Mo2ThemeMode.System) {
             val half = Path().apply {
                 moveTo(width.toFloat(), 0f)
@@ -239,7 +239,7 @@ class Mo2ThemePreviewView(
                 close()
             }
             canvas.clipPath(half)
-            drawApp(canvas, Mo2Palettes.Dark)
+            drawApp(canvas, Mo2Theme.brandPalette(context, dark = true))
         }
         canvas.restore()
         paint.style = Paint.Style.STROKE
@@ -279,6 +279,36 @@ class Mo2ThemePreviewView(
         block(right, 30, palette.primaryContainer)
         block(right, 14, palette.surfaceAlt)
         block(right, 14, palette.surfaceAlt)
+    }
+}
+
+/** Amostra redonda de uma cor de destaque, com anel e marca quando esta em uso. */
+@SuppressLint("ViewConstructor")
+class Mo2AccentSwatchView(
+    context: Context,
+    private val palette: Mo2Palette,
+    private val active: Boolean,
+) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val cx = width / 2f
+        val cy = height / 2f
+        val outer = min(width, height) / 2f
+        val ring = context.mo2Dp(3).toFloat()
+        val r = outer - ring * 2f
+        paint.style = Paint.Style.FILL
+        paint.color = palette.primary
+        canvas.drawCircle(cx, cy, r, paint)
+        if (!active) return
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = ring
+        canvas.drawCircle(cx, cy, outer - ring / 2f, paint)
+        paint.color = palette.onPrimary
+        paint.strokeCap = Paint.Cap.ROUND
+        canvas.drawLine(cx - r * 0.36f, cy, cx - r * 0.08f, cy + r * 0.28f, paint)
+        canvas.drawLine(cx - r * 0.08f, cy + r * 0.28f, cx + r * 0.38f, cy - r * 0.26f, paint)
     }
 }
 

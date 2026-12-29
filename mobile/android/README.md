@@ -429,6 +429,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.4.0
+
+- Perfil e dados > Aparencia ganhou Cor de destaque: Verde (padrao), Lima, Turquesa, Azul, Violeta, Rosa, Laranja e Grafite, nos temas claro e escuro.
+- Fundos, botoes, barras, menus e avisos do Android acompanham a cor. Avisos e erros nao mudam. Com o Azul, a corrida passa para o verde para nao se confundir com a musculacao.
+- Escolher uma cor desliga as cores do papel de parede. A escolha acompanha a conta Google.
+- Quem nao mexer continua no verde.
+- Android usa versionCode 1340 e versionName 13.4.0 no celular; o relogio segue na 13.3.3.
+
 ## v13.3.4
 
 - O app fica sempre na vertical, em todas as telas. Girar o celular nao refaz mais a tela nem fecha paineis abertos.

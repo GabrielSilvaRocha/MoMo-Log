@@ -184,7 +184,7 @@ class Mo2WeeklyWorkoutCarouselView(
         val pad = context.mo2Dp(20).toFloat()
         val room = area.width() - pad * 2f
         val button = RectF(area.left + pad, area.bottom - pad - context.mo2Dp(56), area.right - pad, area.bottom - pad)
-        fillPaint.color = if (activity.completed) PhotoNeutral else PhotoPrimary
+        fillPaint.color = if (activity.completed) photoNeutral else photoPrimary
         canvas.drawRoundRect(button, button.height() / 2f, button.height() / 2f, fillPaint)
         val action = when {
             activity.completed -> "Ver treino"
@@ -193,7 +193,7 @@ class Mo2WeeklyWorkoutCarouselView(
         }
         drawText(
             canvas, action, button.centerX(), button.centerY() + sp(6f), 16f,
-            if (activity.completed) OnPhoto else OnPhotoPrimary, Mo2Fonts.Medium, Paint.Align.CENTER,
+            if (activity.completed) OnPhoto else onPhotoPrimary, Mo2Fonts.Medium, Paint.Align.CENTER,
         )
 
         var baseline = button.top - context.mo2Dp(18)
@@ -223,11 +223,11 @@ class Mo2WeeklyWorkoutCarouselView(
             area.left + pad, chipBottom - chipHeight,
             minOf(area.left + pad + textPaint.measureText(chipText) + context.mo2Dp(24), area.right - pad), chipBottom,
         )
-        fillPaint.color = if (running) PhotoRunning else PhotoStrength
+        fillPaint.color = if (running) photoRunning else photoStrength
         canvas.drawRoundRect(chip, context.mo2Dp(10).toFloat(), context.mo2Dp(10).toFloat(), fillPaint)
         drawText(
             canvas, chipText, chip.left + context.mo2Dp(12), chip.centerY() + sp(4.5f), 13f,
-            if (running) OnPhotoRunning else OnPhotoStrength, Mo2Fonts.Medium, Paint.Align.LEFT,
+            if (running) onPhotoRunning else onPhotoStrength, Mo2Fonts.Medium, Paint.Align.LEFT,
         )
     }
 
@@ -464,15 +464,19 @@ class Mo2WeeklyWorkoutCarouselView(
         resources.displayMetrics,
     )
 
-    /** Cores sobre foto: iguais nos dois temas, porque a foto e sempre escurecida. */
+    /** Cores sobre foto: iguais no claro e no escuro, porque a foto e sempre escurecida. */
+    private val accent = Mo2Theme.accent(context)
+    private val onDark = Mo2Palettes.of(accent, dark = true)
+    private val chips = Mo2Palettes.of(accent, dark = false)
+    private val photoPrimary = onDark.primary
+    private val onPhotoPrimary = onDark.onPrimary
+    private val photoNeutral = if (accent == Mo2Accent.Green) 0xFF3A4A3E.toInt() else onDark.border
+    private val photoRunning = if (accent == Mo2Accent.Blue) chips.runningContainer else 0xFFCBE6FF.toInt()
+    private val onPhotoRunning = chips.onRunningContainer
+    private val photoStrength = chips.primaryContainer
+    private val onPhotoStrength = chips.onPrimaryContainer
+
     private companion object {
         const val OnPhoto = -0x1
-        val PhotoPrimary = 0xFF4BE277.toInt()
-        val OnPhotoPrimary = 0xFF003915.toInt()
-        val PhotoNeutral = 0xFF3A4A3E.toInt()
-        val PhotoRunning = 0xFFCBE6FF.toInt()
-        val OnPhotoRunning = 0xFF003F5C.toInt()
-        val PhotoStrength = 0xFFCBF0CE.toInt()
-        val OnPhotoStrength = 0xFF00461C.toInt()
     }
 }

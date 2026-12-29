@@ -103,6 +103,8 @@ import br.com.mo2log.mobile.ui.Mo2HistoryChartView
 import br.com.mo2log.mobile.ui.Mo2Palettes
 import br.com.mo2log.mobile.ui.Mo2ProgressMemory
 import br.com.mo2log.mobile.ui.Mo2ProgressRingView
+import br.com.mo2log.mobile.ui.Mo2Accent
+import br.com.mo2log.mobile.ui.Mo2AccentSwatchView
 import br.com.mo2log.mobile.ui.Mo2ThemePreviewView
 import br.com.mo2log.mobile.ui.Mo2WaveProgressView
 import br.com.mo2log.mobile.ui.Mo2HistoryPoint
@@ -9775,7 +9777,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     /** Tema fica em outro arquivo no aparelho, mas acompanha a conta. */
     private fun cloudValues(): Map<String, Any?> = prefs.all +
-        mapOf("ui_theme_mode" to Mo2Theme.mode(this).key, "ui_wallpaper_colors" to Mo2Theme.usesWallpaperColors(this))
+        mapOf("ui_theme_mode" to Mo2Theme.mode(this).key, "ui_wallpaper_colors" to Mo2Theme.usesWallpaperColors(this)) +
+        // O verde fica de fora para quem nunca trocou a cor nao parecer ter mudancas a salvar.
+        Mo2Theme.savedAccent(this).takeIf { it != Mo2Accent.Green }?.let { mapOf("ui_accent_color" to it.key) }.orEmpty()
 
     private fun cloudPayload(): JSONObject {
         val payload = backupPayload()
@@ -9787,7 +9791,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         return payload.put("appearance", JSONObject()
             .put("theme_mode", Mo2Theme.mode(this).key)
-            .put("wallpaper_colors", Mo2Theme.usesWallpaperColors(this)))
+            .put("wallpaper_colors", Mo2Theme.usesWallpaperColors(this))
+            .put("accent_color", Mo2Theme.savedAccent(this).key))
     }
 
     private fun applyCloudPayload(content: String) {
@@ -9806,6 +9811,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         payload.optJSONObject("appearance")?.let { appearance ->
             Mo2ThemeMode.values().firstOrNull { it.key == appearance.optString("theme_mode") }?.let { Mo2Theme.setMode(this, it) }
             Mo2Theme.setWallpaperColors(this, appearance.optBoolean("wallpaper_colors", false))
+            Mo2Theme.setAccent(this, Mo2Accent.resolve(appearance.optString("accent_color")))
             Mo2Theme.apply(this)
         }
         reloadAfterDataChange()
@@ -10227,6 +10233,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             })
         }
         group.addView(options)
+        group.addView(accentPicker())
 
         if (Mo2Theme.supportsWallpaperColors()) {
             val enabled = Mo2Theme.usesWallpaperColors(this)
@@ -10240,7 +10247,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             val text = LinearLayout(this)
             text.orientation = LinearLayout.VERTICAL
             text.addView(label("Cores do papel de parede", white, 16f, true))
-            text.addView(label("Usa as cores do Android no lugar do verde", muted, 14f, false))
+            text.addView(label("Usa as cores do Android no lugar da cor de destaque", muted, 14f, false))
             row.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             val toggle = Switch(this)
             toggle.isChecked = enabled
@@ -10261,6 +10268,48 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         section.addView(styleSegments(group))
         return section
+    }
+
+    /** Escolher uma cor desliga o papel de parede; ao liga-lo, a cor escolhida fica guardada. */
+    private fun accentPicker(): View {
+        val selected = if (Mo2Theme.usesWallpaperColors(this)) null else Mo2Theme.savedAccent(this)
+        val picker = LinearLayout(this)
+        picker.orientation = LinearLayout.VERTICAL
+        picker.addView(label("Cor de destaque", white, 16f, true))
+        Mo2Accent.values().toList().chunked(4).forEach { accents ->
+            val row = LinearLayout(this)
+            row.orientation = LinearLayout.HORIZONTAL
+            accents.forEach { accent ->
+                val active = accent == selected
+                val option = LinearLayout(this)
+                option.orientation = LinearLayout.VERTICAL
+                option.gravity = Gravity.CENTER_HORIZONTAL
+                option.isClickable = true
+                option.isFocusable = true
+                option.isSelected = active
+                option.contentDescription = "Cor de destaque ${accent.title}" + if (active) ", selecionada" else ""
+                option.addView(
+                    Mo2AccentSwatchView(this, Mo2Palettes.of(accent, Mo2Colors.palette.isDark), active),
+                    LinearLayout.LayoutParams(dp(52), dp(52)),
+                )
+                option.addView(label(accent.title, if (active) white else muted, 14f, active).apply {
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, matchWrap(top = Mo2Spacing.Xs))
+                option.setOnClickListener {
+                    if (!active) {
+                        Mo2Theme.setAccent(this, accent)
+                        Mo2Theme.setWallpaperColors(this, false)
+                        scheduleCloudSave()
+                        applyVisualTheme(force = true)
+                    }
+                }
+                row.addView(option, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }
+            picker.addView(row, matchWrap(top = Mo2Spacing.Md))
+        }
+        return picker
     }
 
     private fun profileSectionLabel(text: String): View {
@@ -11317,7 +11366,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         bar.background = rounded(white, dp(Mo2Radius.Md))
         bar.elevation = dp(6).toFloat()
         bar.addView(label(message, bg, 14f, false), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val inverse = if (Mo2Colors.palette.isDark) Mo2Palettes.Light.primary else Mo2Palettes.Dark.primary
+        val inverse = Mo2Theme.brandPalette(this, dark = !Mo2Colors.palette.isDark).primary
         val undo = label("Desfazer", inverse, 16f, true)
         undo.gravity = Gravity.CENTER
         undo.setPadding(dp(Mo2Spacing.Lg), 0, dp(Mo2Spacing.Lg), 0)

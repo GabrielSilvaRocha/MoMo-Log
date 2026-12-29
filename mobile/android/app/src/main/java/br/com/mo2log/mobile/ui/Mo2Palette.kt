@@ -100,6 +100,17 @@ object Mo2Palettes {
         ripple = 0x29DFE6DA,
     )
 
+    fun of(accent: Mo2Accent, dark: Boolean): Mo2Palette = when (accent) {
+        Mo2Accent.Green -> if (dark) Dark else Light
+        Mo2Accent.Lime -> if (dark) Mo2AccentPalettes.LimeDark else Mo2AccentPalettes.LimeLight
+        Mo2Accent.Teal -> if (dark) Mo2AccentPalettes.TealDark else Mo2AccentPalettes.TealLight
+        Mo2Accent.Blue -> if (dark) Mo2AccentPalettes.BlueDark else Mo2AccentPalettes.BlueLight
+        Mo2Accent.Violet -> if (dark) Mo2AccentPalettes.VioletDark else Mo2AccentPalettes.VioletLight
+        Mo2Accent.Pink -> if (dark) Mo2AccentPalettes.PinkDark else Mo2AccentPalettes.PinkLight
+        Mo2Accent.Orange -> if (dark) Mo2AccentPalettes.OrangeDark else Mo2AccentPalettes.OrangeLight
+        Mo2Accent.Graphite -> if (dark) Mo2AccentPalettes.GraphiteDark else Mo2AccentPalettes.GraphiteLight
+    }
+
     fun blend(from: Int, to: Int, amount: Float): Int {
         fun mix(shift: Int): Int {
             val a = from shr shift and 0xFF
