@@ -21,6 +21,7 @@
         <item name="android:colorBackgroundFloating">#EAF0E6</item>
         <item name="android:alertDialogTheme">@style/Mo2.Alert.Light</item>
         <item name="android:popupMenuStyle">@style/Mo2.Popup.Light</item>
+        <item name="mo2PopupColor">#DBE4D7</item>
     </style>
 
     <style name="AppTheme.Dark" parent="android:style/Theme.Material.NoActionBar">
@@ -33,6 +34,7 @@
         <item name="android:colorBackgroundFloating">#1C231C</item>
         <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark</item>
         <item name="android:popupMenuStyle">@style/Mo2.Popup.Dark</item>
+        <item name="mo2PopupColor">#313831</item>
         <item name="android:datePickerStyle">@style/Mo2.DatePicker.Dark</item>
     </style>
 
@@ -67,6 +69,6 @@
     </style>
 
     <style name="Mo2.DatePicker.Dark" parent="android:style/Widget.Material.DatePicker">
-        <item name="android:headerBackground">#313831</item>
+        <item name="android:headerBackground">?attr/mo2PopupColor</item>
     </style>
 </resources>

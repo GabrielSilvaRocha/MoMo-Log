@@ -2,7 +2,7 @@
     android:insetLeft="8dp"
     android:insetRight="8dp">
     <shape android:shape="rectangle">
-        <solid android:color="#DBE4D7" />
+        <solid android:color="?attr/mo2PopupColor" />
         <corners android:radius="20dp" />
         <padding
             android:bottom="8dp"

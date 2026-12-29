@@ -1,0 +1,536 @@
+<resources>
+    <!-- Cores do Android (cursor, avisos e menus) para cada cor de destaque. Mesmos valores de ui/Mo2Accent.kt. -->
+    <attr name="mo2PopupColor" format="color" />
+
+    <style name="Mo2.Accent.Emerald.Light" parent="">
+        <item name="android:colorAccent">#006C4E</item>
+        <item name="android:colorControlActivated">#006C4E</item>
+        <item name="android:colorBackgroundFloating">#E8F0EA</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Emerald</item>
+        <item name="mo2PopupColor">#D8E4DC</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Emerald">
+        <item name="android:colorAccent">#006C4E</item>
+        <item name="android:colorControlActivated">#006C4E</item>
+        <item name="android:colorBackgroundFloating">#E8F0EA</item>
+    </style>
+
+    <style name="Mo2.Accent.Emerald.Dark" parent="">
+        <item name="android:colorAccent">#00E2A7</item>
+        <item name="android:colorControlActivated">#00E2A7</item>
+        <item name="android:colorBackgroundFloating">#1A231F</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Emerald</item>
+        <item name="mo2PopupColor">#303833</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Emerald">
+        <item name="android:colorAccent">#00E2A7</item>
+        <item name="android:colorControlActivated">#00E2A7</item>
+        <item name="android:colorBackgroundFloating">#1A231F</item>
+    </style>
+
+    <style name="Mo2.Accent.Teal.Light" parent="">
+        <item name="android:colorAccent">#006B65</item>
+        <item name="android:colorControlActivated">#006B65</item>
+        <item name="android:colorBackgroundFloating">#E7F0EE</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Teal</item>
+        <item name="mo2PopupColor">#D7E4E2</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Teal">
+        <item name="android:colorAccent">#006B65</item>
+        <item name="android:colorControlActivated">#006B65</item>
+        <item name="android:colorBackgroundFloating">#E7F0EE</item>
+    </style>
+
+    <style name="Mo2.Accent.Teal.Dark" parent="">
+        <item name="android:colorAccent">#00DFD3</item>
+        <item name="android:colorControlActivated">#00DFD3</item>
+        <item name="android:colorBackgroundFloating">#192322</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Teal</item>
+        <item name="mo2PopupColor">#2F3837</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Teal">
+        <item name="android:colorAccent">#00DFD3</item>
+        <item name="android:colorControlActivated">#00DFD3</item>
+        <item name="android:colorBackgroundFloating">#192322</item>
+    </style>
+
+    <style name="Mo2.Accent.Cyan.Light" parent="">
+        <item name="android:colorAccent">#006975</item>
+        <item name="android:colorControlActivated">#006975</item>
+        <item name="android:colorBackgroundFloating">#E8F0F1</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Cyan</item>
+        <item name="mo2PopupColor">#D8E3E6</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Cyan">
+        <item name="android:colorAccent">#006975</item>
+        <item name="android:colorControlActivated">#006975</item>
+        <item name="android:colorBackgroundFloating">#E8F0F1</item>
+    </style>
+
+    <style name="Mo2.Accent.Cyan.Dark" parent="">
+        <item name="android:colorAccent">#00DBF3</item>
+        <item name="android:colorControlActivated">#00DBF3</item>
+        <item name="android:colorBackgroundFloating">#1A2324</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Cyan</item>
+        <item name="mo2PopupColor">#2F3839</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Cyan">
+        <item name="android:colorAccent">#00DBF3</item>
+        <item name="android:colorControlActivated">#00DBF3</item>
+        <item name="android:colorBackgroundFloating">#1A2324</item>
+    </style>
+
+    <style name="Mo2.Accent.Sky.Light" parent="">
+        <item name="android:colorAccent">#006688</item>
+        <item name="android:colorControlActivated">#006688</item>
+        <item name="android:colorBackgroundFloating">#E9EFF4</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Sky</item>
+        <item name="mo2PopupColor">#DAE3E9</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Sky">
+        <item name="android:colorAccent">#006688</item>
+        <item name="android:colorControlActivated">#006688</item>
+        <item name="android:colorBackgroundFloating">#E9EFF4</item>
+    </style>
+
+    <style name="Mo2.Accent.Sky.Dark" parent="">
+        <item name="android:colorAccent">#76D2FF</item>
+        <item name="android:colorControlActivated">#76D2FF</item>
+        <item name="android:colorBackgroundFloating">#1B2227</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Sky</item>
+        <item name="mo2PopupColor">#30373C</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Sky">
+        <item name="android:colorAccent">#76D2FF</item>
+        <item name="android:colorControlActivated">#76D2FF</item>
+        <item name="android:colorBackgroundFloating">#1B2227</item>
+    </style>
+
+    <style name="Mo2.Accent.Blue.Light" parent="">
+        <item name="android:colorAccent">#1A5EAF</item>
+        <item name="android:colorControlActivated">#1A5EAF</item>
+        <item name="android:colorBackgroundFloating">#ECEEF6</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Blue</item>
+        <item name="mo2PopupColor">#DEE1EC</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Blue">
+        <item name="android:colorAccent">#1A5EAF</item>
+        <item name="android:colorControlActivated">#1A5EAF</item>
+        <item name="android:colorBackgroundFloating">#ECEEF6</item>
+    </style>
+
+    <style name="Mo2.Accent.Blue.Dark" parent="">
+        <item name="android:colorAccent">#AAC8FF</item>
+        <item name="android:colorControlActivated">#AAC8FF</item>
+        <item name="android:colorBackgroundFloating">#1E2128</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Blue</item>
+        <item name="mo2PopupColor">#33363D</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Blue">
+        <item name="android:colorAccent">#AAC8FF</item>
+        <item name="android:colorControlActivated">#AAC8FF</item>
+        <item name="android:colorBackgroundFloating">#1E2128</item>
+    </style>
+
+    <style name="Mo2.Accent.Indigo.Light" parent="">
+        <item name="android:colorAccent">#4653C3</item>
+        <item name="android:colorControlActivated">#4653C3</item>
+        <item name="android:colorBackgroundFloating">#EFEDF6</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Indigo</item>
+        <item name="mo2PopupColor">#E2E0ED</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Indigo">
+        <item name="android:colorAccent">#4653C3</item>
+        <item name="android:colorControlActivated">#4653C3</item>
+        <item name="android:colorBackgroundFloating">#EFEDF6</item>
+    </style>
+
+    <style name="Mo2.Accent.Indigo.Dark" parent="">
+        <item name="android:colorAccent">#A8B0FF</item>
+        <item name="android:colorControlActivated">#A8B0FF</item>
+        <item name="android:colorBackgroundFloating">#202129</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Indigo</item>
+        <item name="mo2PopupColor">#35363E</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Indigo">
+        <item name="android:colorAccent">#A8B0FF</item>
+        <item name="android:colorControlActivated">#A8B0FF</item>
+        <item name="android:colorBackgroundFloating">#202129</item>
+    </style>
+
+    <style name="Mo2.Accent.Violet.Light" parent="">
+        <item name="android:colorAccent">#694EAB</item>
+        <item name="android:colorControlActivated">#694EAB</item>
+        <item name="android:colorBackgroundFloating">#F3ECF6</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Violet</item>
+        <item name="mo2PopupColor">#E6DFEC</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Violet">
+        <item name="android:colorAccent">#694EAB</item>
+        <item name="android:colorControlActivated">#694EAB</item>
+        <item name="android:colorBackgroundFloating">#F3ECF6</item>
+    </style>
+
+    <style name="Mo2.Accent.Violet.Dark" parent="">
+        <item name="android:colorAccent">#D1BDFF</item>
+        <item name="android:colorControlActivated">#D1BDFF</item>
+        <item name="android:colorBackgroundFloating">#232028</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Violet</item>
+        <item name="mo2PopupColor">#38353D</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Violet">
+        <item name="android:colorAccent">#D1BDFF</item>
+        <item name="android:colorControlActivated">#D1BDFF</item>
+        <item name="android:colorBackgroundFloating">#232028</item>
+    </style>
+
+    <style name="Mo2.Accent.Purple.Light" parent="">
+        <item name="android:colorAccent">#843DAE</item>
+        <item name="android:colorControlActivated">#843DAE</item>
+        <item name="android:colorBackgroundFloating">#F6EBF5</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Purple</item>
+        <item name="mo2PopupColor">#EADEEA</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Purple">
+        <item name="android:colorAccent">#843DAE</item>
+        <item name="android:colorControlActivated">#843DAE</item>
+        <item name="android:colorBackgroundFloating">#F6EBF5</item>
+    </style>
+
+    <style name="Mo2.Accent.Purple.Dark" parent="">
+        <item name="android:colorAccent">#DD9DFF</item>
+        <item name="android:colorControlActivated">#DD9DFF</item>
+        <item name="android:colorBackgroundFloating">#251F27</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Purple</item>
+        <item name="mo2PopupColor">#3A343C</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Purple">
+        <item name="android:colorAccent">#DD9DFF</item>
+        <item name="android:colorControlActivated">#DD9DFF</item>
+        <item name="android:colorBackgroundFloating">#251F27</item>
+    </style>
+
+    <style name="Mo2.Accent.Magenta.Light" parent="">
+        <item name="android:colorAccent">#9B3099</item>
+        <item name="android:colorControlActivated">#9B3099</item>
+        <item name="android:colorBackgroundFloating">#F9EAF2</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Magenta</item>
+        <item name="mo2PopupColor">#EEDDE7</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Magenta">
+        <item name="android:colorAccent">#9B3099</item>
+        <item name="android:colorControlActivated">#9B3099</item>
+        <item name="android:colorBackgroundFloating">#F9EAF2</item>
+    </style>
+
+    <style name="Mo2.Accent.Magenta.Dark" parent="">
+        <item name="android:colorAccent">#FF8CF6</item>
+        <item name="android:colorControlActivated">#FF8CF6</item>
+        <item name="android:colorBackgroundFloating">#271F25</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Magenta</item>
+        <item name="mo2PopupColor">#3D343A</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Magenta">
+        <item name="android:colorAccent">#FF8CF6</item>
+        <item name="android:colorControlActivated">#FF8CF6</item>
+        <item name="android:colorBackgroundFloating">#271F25</item>
+    </style>
+
+    <style name="Mo2.Accent.Pink.Light" parent="">
+        <item name="android:colorAccent">#983E72</item>
+        <item name="android:colorControlActivated">#983E72</item>
+        <item name="android:colorBackgroundFloating">#FBEAEF</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Pink</item>
+        <item name="mo2PopupColor">#F1DCE3</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Pink">
+        <item name="android:colorAccent">#983E72</item>
+        <item name="android:colorControlActivated">#983E72</item>
+        <item name="android:colorBackgroundFloating">#FBEAEF</item>
+    </style>
+
+    <style name="Mo2.Accent.Pink.Dark" parent="">
+        <item name="android:colorAccent">#FFB0D6</item>
+        <item name="android:colorControlActivated">#FFB0D6</item>
+        <item name="android:colorBackgroundFloating">#291E23</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Pink</item>
+        <item name="mo2PopupColor">#3E3338</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Pink">
+        <item name="android:colorAccent">#FFB0D6</item>
+        <item name="android:colorControlActivated">#FFB0D6</item>
+        <item name="android:colorBackgroundFloating">#291E23</item>
+    </style>
+
+    <style name="Mo2.Accent.Crimson.Light" parent="">
+        <item name="android:colorAccent">#AD2C51</item>
+        <item name="android:colorControlActivated">#AD2C51</item>
+        <item name="android:colorBackgroundFloating">#FEE9EB</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Crimson</item>
+        <item name="mo2PopupColor">#F4DBDE</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Crimson">
+        <item name="android:colorAccent">#AD2C51</item>
+        <item name="android:colorControlActivated">#AD2C51</item>
+        <item name="android:colorBackgroundFloating">#FEE9EB</item>
+    </style>
+
+    <style name="Mo2.Accent.Crimson.Dark" parent="">
+        <item name="android:colorAccent">#FF7C98</item>
+        <item name="android:colorControlActivated">#FF7C98</item>
+        <item name="android:colorBackgroundFloating">#2A1E20</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Crimson</item>
+        <item name="mo2PopupColor">#403335</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Crimson">
+        <item name="android:colorAccent">#FF7C98</item>
+        <item name="android:colorControlActivated">#FF7C98</item>
+        <item name="android:colorBackgroundFloating">#2A1E20</item>
+    </style>
+
+    <style name="Mo2.Accent.Red.Light" parent="">
+        <item name="android:colorAccent">#B22C25</item>
+        <item name="android:colorControlActivated">#B22C25</item>
+        <item name="android:colorBackgroundFloating">#FFE9E7</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Red</item>
+        <item name="mo2PopupColor">#F6DCD8</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Red">
+        <item name="android:colorAccent">#B22C25</item>
+        <item name="android:colorControlActivated">#B22C25</item>
+        <item name="android:colorBackgroundFloating">#FFE9E7</item>
+    </style>
+
+    <style name="Mo2.Accent.Red.Dark" parent="">
+        <item name="android:colorAccent">#FF7669</item>
+        <item name="android:colorControlActivated">#FF7669</item>
+        <item name="android:colorBackgroundFloating">#2B1E1D</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Red</item>
+        <item name="mo2PopupColor">#413331</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Red">
+        <item name="android:colorAccent">#FF7669</item>
+        <item name="android:colorControlActivated">#FF7669</item>
+        <item name="android:colorBackgroundFloating">#2B1E1D</item>
+    </style>
+
+    <style name="Mo2.Accent.Coral.Light" parent="">
+        <item name="android:colorAccent">#A23F16</item>
+        <item name="android:colorControlActivated">#A23F16</item>
+        <item name="android:colorBackgroundFloating">#FFEAE3</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Coral</item>
+        <item name="mo2PopupColor">#F6DCD4</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Coral">
+        <item name="android:colorAccent">#A23F16</item>
+        <item name="android:colorControlActivated">#A23F16</item>
+        <item name="android:colorBackgroundFloating">#FFEAE3</item>
+    </style>
+
+    <style name="Mo2.Accent.Coral.Dark" parent="">
+        <item name="android:colorAccent">#FF9D7A</item>
+        <item name="android:colorControlActivated">#FF9D7A</item>
+        <item name="android:colorBackgroundFloating">#2B1E1A</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Coral</item>
+        <item name="mo2PopupColor">#41332F</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Coral">
+        <item name="android:colorAccent">#FF9D7A</item>
+        <item name="android:colorControlActivated">#FF9D7A</item>
+        <item name="android:colorBackgroundFloating">#2B1E1A</item>
+    </style>
+
+    <style name="Mo2.Accent.Orange.Light" parent="">
+        <item name="android:colorAccent">#974900</item>
+        <item name="android:colorControlActivated">#974900</item>
+        <item name="android:colorBackgroundFloating">#FEEAE0</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Orange</item>
+        <item name="mo2PopupColor">#F5DDD0</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Orange">
+        <item name="android:colorAccent">#974900</item>
+        <item name="android:colorControlActivated">#974900</item>
+        <item name="android:colorBackgroundFloating">#FEEAE0</item>
+    </style>
+
+    <style name="Mo2.Accent.Orange.Dark" parent="">
+        <item name="android:colorAccent">#FFB88A</item>
+        <item name="android:colorControlActivated">#FFB88A</item>
+        <item name="android:colorBackgroundFloating">#2A1F18</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Orange</item>
+        <item name="mo2PopupColor">#40342C</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Orange">
+        <item name="android:colorAccent">#FFB88A</item>
+        <item name="android:colorControlActivated">#FFB88A</item>
+        <item name="android:colorBackgroundFloating">#2A1F18</item>
+    </style>
+
+    <style name="Mo2.Accent.Amber.Light" parent="">
+        <item name="android:colorAccent">#835500</item>
+        <item name="android:colorControlActivated">#835500</item>
+        <item name="android:colorBackgroundFloating">#FBECDD</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Amber</item>
+        <item name="mo2PopupColor">#F0DFCC</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Amber">
+        <item name="android:colorAccent">#835500</item>
+        <item name="android:colorControlActivated">#835500</item>
+        <item name="android:colorBackgroundFloating">#FBECDD</item>
+    </style>
+
+    <style name="Mo2.Accent.Amber.Dark" parent="">
+        <item name="android:colorAccent">#FFC169</item>
+        <item name="android:colorControlActivated">#FFC169</item>
+        <item name="android:colorBackgroundFloating">#282015</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Amber</item>
+        <item name="mo2PopupColor">#3E352A</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Amber">
+        <item name="android:colorAccent">#FFC169</item>
+        <item name="android:colorControlActivated">#FFC169</item>
+        <item name="android:colorBackgroundFloating">#282015</item>
+    </style>
+
+    <style name="Mo2.Accent.Yellow.Light" parent="">
+        <item name="android:colorAccent">#6F5E00</item>
+        <item name="android:colorControlActivated">#6F5E00</item>
+        <item name="android:colorBackgroundFloating">#F5EEDD</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Yellow</item>
+        <item name="mo2PopupColor">#E9E1CC</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Yellow">
+        <item name="android:colorAccent">#6F5E00</item>
+        <item name="android:colorControlActivated">#6F5E00</item>
+        <item name="android:colorBackgroundFloating">#F5EEDD</item>
+    </style>
+
+    <style name="Mo2.Accent.Yellow.Dark" parent="">
+        <item name="android:colorAccent">#FFDB20</item>
+        <item name="android:colorControlActivated">#FFDB20</item>
+        <item name="android:colorBackgroundFloating">#242115</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Yellow</item>
+        <item name="mo2PopupColor">#3A362A</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Yellow">
+        <item name="android:colorAccent">#FFDB20</item>
+        <item name="android:colorControlActivated">#FFDB20</item>
+        <item name="android:colorBackgroundFloating">#242115</item>
+    </style>
+
+    <style name="Mo2.Accent.Lime.Light" parent="">
+        <item name="android:colorAccent">#5A6400</item>
+        <item name="android:colorControlActivated">#5A6400</item>
+        <item name="android:colorBackgroundFloating">#F0EFDF</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Lime</item>
+        <item name="mo2PopupColor">#E3E2CF</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Lime">
+        <item name="android:colorAccent">#5A6400</item>
+        <item name="android:colorControlActivated">#5A6400</item>
+        <item name="android:colorBackgroundFloating">#F0EFDF</item>
+    </style>
+
+    <style name="Mo2.Accent.Lime.Dark" parent="">
+        <item name="android:colorAccent">#BDD300</item>
+        <item name="android:colorControlActivated">#BDD300</item>
+        <item name="android:colorBackgroundFloating">#212217</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Lime</item>
+        <item name="mo2PopupColor">#36372C</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Lime">
+        <item name="android:colorAccent">#BDD300</item>
+        <item name="android:colorControlActivated">#BDD300</item>
+        <item name="android:colorBackgroundFloating">#212217</item>
+    </style>
+
+    <style name="Mo2.Accent.Leaf.Light" parent="">
+        <item name="android:colorAccent">#3D6A0F</item>
+        <item name="android:colorControlActivated">#3D6A0F</item>
+        <item name="android:colorBackgroundFloating">#EDF0E2</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Leaf</item>
+        <item name="mo2PopupColor">#DEE3D3</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Leaf">
+        <item name="android:colorAccent">#3D6A0F</item>
+        <item name="android:colorControlActivated">#3D6A0F</item>
+        <item name="android:colorBackgroundFloating">#EDF0E2</item>
+    </style>
+
+    <style name="Mo2.Accent.Leaf.Dark" parent="">
+        <item name="android:colorAccent">#90DB48</item>
+        <item name="android:colorControlActivated">#90DB48</item>
+        <item name="android:colorBackgroundFloating">#1E2319</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Leaf</item>
+        <item name="mo2PopupColor">#33382E</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Leaf">
+        <item name="android:colorAccent">#90DB48</item>
+        <item name="android:colorControlActivated">#90DB48</item>
+        <item name="android:colorBackgroundFloating">#1E2319</item>
+    </style>
+
+    <style name="Mo2.Accent.Graphite.Light" parent="">
+        <item name="android:colorAccent">#5F5F5F</item>
+        <item name="android:colorControlActivated">#5F5F5F</item>
+        <item name="android:colorBackgroundFloating">#EEEEEE</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Light.Graphite</item>
+        <item name="mo2PopupColor">#E1E1E1</item>
+    </style>
+
+    <style name="Mo2.Alert.Light.Graphite">
+        <item name="android:colorAccent">#5F5F5F</item>
+        <item name="android:colorControlActivated">#5F5F5F</item>
+        <item name="android:colorBackgroundFloating">#EEEEEE</item>
+    </style>
+
+    <style name="Mo2.Accent.Graphite.Dark" parent="">
+        <item name="android:colorAccent">#C7C7C7</item>
+        <item name="android:colorControlActivated">#C7C7C7</item>
+        <item name="android:colorBackgroundFloating">#212121</item>
+        <item name="android:alertDialogTheme">@style/Mo2.Alert.Dark.Graphite</item>
+        <item name="mo2PopupColor">#363636</item>
+    </style>
+
+    <style name="Mo2.Alert.Dark.Graphite">
+        <item name="android:colorAccent">#C7C7C7</item>
+        <item name="android:colorControlActivated">#C7C7C7</item>
+        <item name="android:colorBackgroundFloating">#212121</item>
+    </style>
+</resources>

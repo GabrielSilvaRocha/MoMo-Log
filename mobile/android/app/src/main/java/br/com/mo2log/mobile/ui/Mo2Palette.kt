@@ -100,6 +100,29 @@ object Mo2Palettes {
         ripple = 0x29DFE6DA,
     )
 
+    fun of(accent: Mo2Accent, dark: Boolean): Mo2Palette = when (accent) {
+        Mo2Accent.Green -> if (dark) Dark else Light
+        Mo2Accent.Emerald -> if (dark) Mo2AccentPalettes.EmeraldDark else Mo2AccentPalettes.EmeraldLight
+        Mo2Accent.Teal -> if (dark) Mo2AccentPalettes.TealDark else Mo2AccentPalettes.TealLight
+        Mo2Accent.Cyan -> if (dark) Mo2AccentPalettes.CyanDark else Mo2AccentPalettes.CyanLight
+        Mo2Accent.Sky -> if (dark) Mo2AccentPalettes.SkyDark else Mo2AccentPalettes.SkyLight
+        Mo2Accent.Blue -> if (dark) Mo2AccentPalettes.BlueDark else Mo2AccentPalettes.BlueLight
+        Mo2Accent.Indigo -> if (dark) Mo2AccentPalettes.IndigoDark else Mo2AccentPalettes.IndigoLight
+        Mo2Accent.Violet -> if (dark) Mo2AccentPalettes.VioletDark else Mo2AccentPalettes.VioletLight
+        Mo2Accent.Purple -> if (dark) Mo2AccentPalettes.PurpleDark else Mo2AccentPalettes.PurpleLight
+        Mo2Accent.Magenta -> if (dark) Mo2AccentPalettes.MagentaDark else Mo2AccentPalettes.MagentaLight
+        Mo2Accent.Pink -> if (dark) Mo2AccentPalettes.PinkDark else Mo2AccentPalettes.PinkLight
+        Mo2Accent.Crimson -> if (dark) Mo2AccentPalettes.CrimsonDark else Mo2AccentPalettes.CrimsonLight
+        Mo2Accent.Red -> if (dark) Mo2AccentPalettes.RedDark else Mo2AccentPalettes.RedLight
+        Mo2Accent.Coral -> if (dark) Mo2AccentPalettes.CoralDark else Mo2AccentPalettes.CoralLight
+        Mo2Accent.Orange -> if (dark) Mo2AccentPalettes.OrangeDark else Mo2AccentPalettes.OrangeLight
+        Mo2Accent.Amber -> if (dark) Mo2AccentPalettes.AmberDark else Mo2AccentPalettes.AmberLight
+        Mo2Accent.Yellow -> if (dark) Mo2AccentPalettes.YellowDark else Mo2AccentPalettes.YellowLight
+        Mo2Accent.Lime -> if (dark) Mo2AccentPalettes.LimeDark else Mo2AccentPalettes.LimeLight
+        Mo2Accent.Leaf -> if (dark) Mo2AccentPalettes.LeafDark else Mo2AccentPalettes.LeafLight
+        Mo2Accent.Graphite -> if (dark) Mo2AccentPalettes.GraphiteDark else Mo2AccentPalettes.GraphiteLight
+    }
+
     fun blend(from: Int, to: Int, amount: Float): Int {
         fun mix(shift: Int): Int {
             val a = from shr shift and 0xFF

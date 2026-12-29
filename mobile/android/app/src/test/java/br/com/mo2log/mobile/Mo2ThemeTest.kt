@@ -1,5 +1,6 @@
 package br.com.mo2log.mobile
 
+import br.com.mo2log.mobile.ui.Mo2Accent
 import br.com.mo2log.mobile.ui.Mo2Palettes
 import br.com.mo2log.mobile.ui.Mo2ThemeMode
 import org.junit.Assert.assertEquals
@@ -32,6 +33,36 @@ class Mo2ThemeTest {
     fun bothThemesMeetContrast() {
         assertTrue(Mo2Palettes.isReadable(Mo2Palettes.Light))
         assertTrue(Mo2Palettes.isReadable(Mo2Palettes.Dark))
+    }
+
+    @Test
+    fun everyAccentMeetsContrast() {
+        Mo2Accent.values().forEach { accent ->
+            listOf(true, false).forEach { dark ->
+                val palette = Mo2Palettes.of(accent, dark)
+                assertEquals(dark, palette.isDark)
+                assertTrue("$accent escuro=$dark", Mo2Palettes.isReadable(palette))
+            }
+        }
+    }
+
+    @Test
+    fun greenStaysTheDefaultAccent() {
+        assertEquals(Mo2Accent.Green, Mo2Accent.resolve(null))
+        assertEquals(Mo2Accent.Green, Mo2Accent.resolve("valor-invalido"))
+        assertEquals(Mo2Accent.Violet, Mo2Accent.resolve("violet"))
+        assertEquals(Mo2Palettes.Dark, Mo2Palettes.of(Mo2Accent.Green, dark = true))
+        assertEquals(Mo2Palettes.Light, Mo2Palettes.of(Mo2Accent.Green, dark = false))
+    }
+
+    @Test
+    fun runningNeverSharesTheAccentColor() {
+        Mo2Accent.values().forEach { accent ->
+            listOf(true, false).forEach { dark ->
+                val palette = Mo2Palettes.of(accent, dark)
+                assertFalse("$accent", palette.running == palette.primary || palette.runningContainer == palette.primaryContainer)
+            }
+        }
     }
 
     @Test
