@@ -246,4 +246,60 @@ class Mo2TrainingSessionTest {
         assertEquals("45", sets[0].getString("load"))
         assertEquals("50", sets[3].getString("load"))
     }
+
+    @Test
+    fun anExerciseComesBackLighterAfterThreeWeeks() {
+        val exercise = session.currentExercise()
+        val (low, high) = session.targetRepBounds(exercise.target)
+        fun history(day: String) = prefs.edit().putString("set_logs", JSONArray().apply {
+            repeat(3) {
+                put(org.json.JSONObject().put("exercise", exercise.name).put("day", day).put("load", 50.0)
+                    .put("reps", high).put("rir", 2).put("rpe", 8.0).put("effort_informed", true))
+            }
+        }.toString()).apply()
+
+        history("2026-12-08")
+        assertNull(session.comebackLevelFor(exercise.name))
+        assertEquals("50", session.startLoadFor(exercise, 0))
+
+        history("2026-12-07")
+        val sets = session.plannedSetsForCurrentExercise()
+        val planned = session.defaultSetCountFor(exercise.target)
+        assertEquals(maxOf(minOf(2, planned), planned - 1), sets.length())
+        assertEquals("45", sets.getJSONObject(0).getString("load"))
+        assertEquals(low.toString(), sets.getJSONObject(0).getString("reps"))
+
+        history("2026-11-01")
+        assertEquals("40", session.startLoadFor(exercise, 0))
+    }
+
+    @Test
+    fun onlyRunsOfThisWeekAreShortenedAfterMissedRuns() {
+        fun long(id: String, day: String, km: Double) = org.json.JSONObject()
+            .put("id", id).put("week", 1).put("dayIndex", 1).put("title", "Longão leve — ${km.toInt()} km")
+            .put("scheduledDate", day).put("description", "Ritmo fácil")
+            .put("stages", JSONArray().put(org.json.JSONObject().put("title", "Longão").put("distanceKm", km).put("speedKmh", 8.4)))
+        prefs.edit()
+            .putString("custom_running_plan", JSONArray().put(long("a", "2026-12-28", 11.0)).put(long("b", "2027-01-04", 12.0)).toString())
+            .putString("running_plan_start_day", "2026-12-28").apply()
+        val today = session.runningWorkoutById("a")!!
+        val next = session.runningWorkoutById("b")!!
+        // Sem nenhum registro o app nao sabe de faltas.
+        assertEquals(11.0, session.totalRunDistance(session.dayRun(today)), 0.001)
+
+        prefs.edit().putString("run_logs", JSONArray()
+            .put(org.json.JSONObject().put("day", "2026-11-20").put("distance", 12.0))
+            .put(org.json.JSONObject().put("day", "2026-12-10").put("distance", 8.0)).toString()).apply()
+        val shorter = session.dayRun(today)
+
+        assertEquals(8.8, session.totalRunDistance(shorter), 0.001)
+        assertEquals("Longão leve — 8,8 km", shorter.title)
+        assertTrue(shorter.description.startsWith("Mais curta que os 11"))
+        assertEquals(8.8, session.totalRunDistance(session.dayRun(shorter)), 0.001)
+        assertEquals(12.0, session.totalRunDistance(session.dayRun(next)), 0.001)
+
+        session.beginRunningWorkout(shorter)
+        assertEquals(8.8, session.totalRunDistance(session.activeRunningWorkout()!!), 0.001)
+        assertEquals(11.0, session.totalRunDistance(session.runningWorkoutById("a")!!), 0.001)
+    }
 }

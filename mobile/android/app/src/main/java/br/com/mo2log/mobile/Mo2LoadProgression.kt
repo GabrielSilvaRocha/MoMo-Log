@@ -36,6 +36,13 @@ object Mo2LoadProgression {
     private const val BigJump = 0.10
     private const val ExtraReps = 3
 
+    /** Depois de tres semanas a carga volta uns 10% menor; depois de seis, uns 20%. Nulo quando nao houve pausa. */
+    fun comebackLevel(daysAway: Long?): Mo2LoadLevel? = when {
+        daysAway == null || daysAway < 21L -> null
+        daysAway < 42L -> Mo2LoadLevel.LightWeek
+        else -> Mo2LoadLevel.Exhausted
+    }
+
     fun rpeForReserve(reserveReps: Int): Double = 10.0 - reserveReps.coerceIn(0, MaxReserveReps)
 
     /**

@@ -11075,6 +11075,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             }
             box.addView(label("Última: " + Mo2LoadProgression.setsLabel(previous, ::formatLoad), muted, 14f, false))
             box.addView(label("Hoje: " + Mo2LoadProgression.setsLabel(today, ::formatLoad), white, 14f, true), matchWrap(bottom = Mo2Spacing.Sm))
+            if (training.comebackLevelFor(exercise.name) != null) {
+                box.addView(label(comebackText(exercise.name) + " Hoje é para voltar aos poucos.", Mo2Colors.Warning, 14f, false), matchWrap(bottom = Mo2Spacing.Sm))
+            }
         }
         for (index in 0 until sets.length()) {
             box.addView(plannedSetRow(index, sets.length(), sets.getJSONObject(index)))
@@ -11634,6 +11637,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         return nextIncomplete?.let { index -> plan.exercises[index].name } ?: "concluir treino"
     }
 
+    private fun comebackText(exercise: String): String =
+        "Você ficou " + ((training.daysAwayFrom(exercise) ?: 0L) / 7L) + " semanas sem este exercício."
+
     private fun strengthAdjustmentFor(exercise: ExercisePlan): StrengthAdjustment {
         val recent = training.recentSetsForExercise(exercise.name, 8)
         val targetSets = training.defaultSetCountFor(exercise.target)
@@ -11641,7 +11647,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val completedSets = training.countDonePlannedSets(plannedSets)
         val level = training.todayLoadLevel()
         if (level != Mo2LoadLevel.Normal && recent.isNotEmpty()) {
-            val base = Mo2ProgressEngine.finiteOrZero(recent.first().optDouble("load"))
+            val comeback = recent.first().optString("day") != training.dayKey() && training.comebackLevelFor(exercise.name) != null
+            val base = if (comeback) training.startLoadFor(exercise, 0).toDoubleOrNull() ?: 0.0
+                else Mo2ProgressEngine.finiteOrZero(recent.first().optDouble("load"))
             return StrengthAdjustment(
                 nextLoad = training.reducedLoad(exercise, base, level),
                 suggestedSetCount = targetSets.coerceAtLeast(completedSets),
@@ -11664,6 +11672,14 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val repBounds = training.targetRepBounds(exercise.target)
         // No meio do exercicio vale o treino anterior: as series de hoje ainda estao incompletas.
         val unfinished = lastDay == training.dayKey() && completedSets < plannedSets.length()
+        if (training.comebackLevelFor(exercise.name) != null && (unfinished || lastDay != training.dayKey())) {
+            return StrengthAdjustment(
+                nextLoad = training.startLoadFor(exercise, 0).toDoubleOrNull() ?: 0.0,
+                suggestedSetCount = training.startSetCountFor(exercise).coerceAtLeast(completedSets),
+                loadReason = comebackText(exercise.name) + " Recomece mais leve e suba de novo pelas repetições.",
+                volumeReason = "Hoje basta voltar sem dor. O próximo treino já traz as séries do plano.",
+            )
+        }
         val lastSets = training.previousSetsFor(exercise.name).takeIf { unfinished && it.isNotEmpty() }
             ?: recent.filter { it.optString("day") == lastDay }.reversed()
                 .map { Mo2LoadSet(Mo2ProgressEngine.finiteOrZero(it.optDouble("load")), it.optInt("reps"), training.reportedRpe(it)) }

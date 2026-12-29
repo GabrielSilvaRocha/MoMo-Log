@@ -295,6 +295,7 @@ class Mo2TrainingSession(
         editor
             .remove("running_active_id")
             .remove("running_active_readiness")
+            .remove("running_active_share")
             .remove("running_active_stage")
             .remove("running_active_distance_done")
             .remove("running_active_speed")
@@ -315,7 +316,8 @@ class Mo2TrainingSession(
         val id = prefs.getString("running_active_id", "") ?: ""
         if (id.isBlank()) return null
         // O ajuste vale ate o fim da corrida, mesmo que o dia vire.
-        return runningWorkoutById(id)?.let { Mo2TrainingLoad.run(it, prefs.getString("running_active_readiness", "").orEmpty()) }
+        val share = prefs.getString("running_active_share", null)?.toDoubleOrNull() ?: 1.0
+        return runningWorkoutById(id)?.let { Mo2TrainingLoad.run(Mo2TrainingLoad.shorten(it, share), prefs.getString("running_active_readiness", "").orEmpty()) }
     }
 
     fun activeRunCountdownSeconds(): Long {
@@ -647,6 +649,7 @@ class Mo2TrainingSession(
             .putString("selected_run_id", workout.id)
             .putString("running_active_id", workout.id)
             .putString("running_active_readiness", if (scheduledDayFor(workout) == dayKey()) runReadiness() else "")
+            .putString("running_active_share", (runningWorkoutById(workout.id)?.let(::returnShareFor) ?: 1.0).toString())
             .putInt("running_active_stage", 0)
             .putString("running_active_distance_done", "0.0")
             .putString("running_active_speed", firstStage.speedKmh.toString())
