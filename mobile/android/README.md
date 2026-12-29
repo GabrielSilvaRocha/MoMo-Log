@@ -429,6 +429,15 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.4.5
+
+- Quando o proximo peso e mais de 10% maior, o app pede ate 3 repeticoes alem da faixa antes de subir. Depois sobe so a primeira serie, e mais uma a cada treino que for bem.
+- Se a primeira serie pesada ficar abaixo da faixa, todas voltam ao peso anterior.
+- O app nao sugere mais uma serie extra quando sobram repeticoes. A folga vira repeticao ou carga.
+- No meio do exercicio, a sugestao continua baseada no treino anterior.
+- Trocar o treino reduzido pelo completo recalcula as repeticoes das series abertas. O que foi digitado fica.
+- Android usa versionCode 1345 e versionName 13.4.5 no celular; o relogio segue na 13.3.3.
+
 ## v13.4.4
 
 - As repeticoes de cada serie ja vem preenchidas pela ultima vez, e nao mais pelo minimo da faixa. Com pelo menos duas de sobra, o app pede uma a mais, ate o topo da faixa.

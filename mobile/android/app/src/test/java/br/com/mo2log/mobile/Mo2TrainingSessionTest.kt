@@ -224,4 +224,26 @@ class Mo2TrainingSessionTest {
         assertEquals(low.toString(), sets.getJSONObject(1).getString("reps"))
         assertEquals("20", sets.getJSONObject(0).getString("load"))
     }
+
+    @Test
+    fun changingTheDayLevelRecalculatesOnlyUntouchedReps() {
+        val exercise = session.currentExercise().copy(target = "4 x 8-12")
+        prefs.edit().putString("set_logs", JSONArray().apply {
+            listOf(10, 10, 8, 10).forEach { reps ->
+                put(org.json.JSONObject().put("exercise", exercise.name).put("day", "2026-12-21").put("load", 50.0)
+                    .put("reps", reps).put("rir", 2).put("rpe", 8.0).put("effort_informed", true))
+            }
+        }.toString()).apply()
+        val sets = List(4) { session.newPlannedSet("50", "8").put("done", it == 3) }
+        sets[1].put("reps", "6")
+        fun reps() = sets.map { it.getString("reps") }
+
+        session.changeOpenSetsLevel(exercise, sets, Mo2LoadLevel.LightWeek, Mo2LoadLevel.Normal)
+        assertEquals(listOf("11", "6", "9", "8"), reps())
+
+        session.changeOpenSetsLevel(exercise, sets, Mo2LoadLevel.Normal, Mo2LoadLevel.LightWeek)
+        assertEquals(listOf("8", "6", "8", "8"), reps())
+        assertEquals("45", sets[0].getString("load"))
+        assertEquals("50", sets[3].getString("load"))
+    }
 }
