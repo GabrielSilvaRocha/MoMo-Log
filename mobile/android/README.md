@@ -429,6 +429,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.4.2
+
+- Treinos escritos como um bloco so, como "4 x 5 min; recuperacao 2 min leve", viram etapas separadas: cada tiro, bloco, subida ou aceleracao e cada recuperacao. A voz e o relogio avisam cada troca.
+- A duracao de cada repeticao e a da pausa vem do texto do plano. Sem pausa escrita, o app usa um trote curto. As pausas somam distancia, entao o total do treino sobe um pouco.
+- O plano salvo so muda se a pessoa editar uma corrida. A prova nao e separada.
+- O painel de etapas agrupa as repeticoes tambem quando o nome tem acento e mostra a orientacao de cada uma.
+- Android usa versionCode 1342 e versionName 13.4.2 no celular; o relogio segue na 13.3.3.
+
 ## v13.4.1
 
 - A sugestao de ritmo da corrida sai uma vez por semana, pela ultima semana completa. Cada corrida e comparada com o proprio treino planejado, entao um longao lento nao conta mais como piora.

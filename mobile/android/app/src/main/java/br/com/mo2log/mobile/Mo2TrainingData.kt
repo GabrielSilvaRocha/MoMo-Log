@@ -535,7 +535,7 @@ open class Mo2TrainingData(
 
     fun buildRunningPlan(): List<RunningWorkout> {
         val basePlan = customRunningPlan() ?: buildDefaultRunningPlan()
-        return basePlan.map { workout ->
+        return basePlan.map(Mo2RunIntervals::split).map { workout ->
             // A prova tem distancia e ritmo proprios; o ajuste do ciclo vale so para os treinos.
             if (workout.isRace) workout else workout.copy(stages = workout.stages.map(::personalizedRunningStage))
         }
