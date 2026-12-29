@@ -37,10 +37,15 @@ object WatchColors {
     const val OnPrimary = 0xFF003915.toInt()
     const val PrimarySoft = 0xFF1E4A2B.toInt()
     const val OnPrimarySoft = 0xFFBDF3C6.toInt()
+    const val Running = 0xFF89CEFF.toInt()
+    const val OnRunning = 0xFF003F5C.toInt()
     const val RunningSoft = 0xFF1D4259.toInt()
     const val OnRunningSoft = 0xFFCDE7FD.toInt()
+    const val Warning = 0xFFF2BF48.toInt()
     const val WarningSoft = 0xFF4F401A.toInt()
     const val OnWarningSoft = 0xFFFFE09F.toInt()
+    const val ErrorSoft = 0xFF5E1F1D.toInt()
+    const val OnErrorSoft = 0xFFFFDAD6.toInt()
 }
 
 /**
@@ -139,7 +144,14 @@ class WatchCanvas(context: Context, private val onSwipe: (toRight: Boolean) -> U
         addView(circle, LinearLayout.LayoutParams(px(34f), px(34f)))
         val texts = LinearLayout(context)
         texts.orientation = LinearLayout.VERTICAL
-        texts.addView(text(title, 15f, color, strong = true).apply { gravity = Gravity.START })
+        val name = text(title, 15f, color, strong = true)
+        name.gravity = Gravity.START
+        // Um nome comprido usa duas linhas menores.
+        if (name.paint.measureText(title) > px(ROW_TEXT)) {
+            name.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12.5f * unit)
+            name.maxLines = 2
+        }
+        texts.addView(name)
         texts.addView(text(detail, 13f, WatchColors.Muted).apply { gravity = Gravity.START })
         addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = px(10f) })
         contentDescription = "$title, $detail"
@@ -170,11 +182,20 @@ class WatchCanvas(context: Context, private val onSwipe: (toRight: Boolean) -> U
     companion object {
         const val GRID = 225f
         const val CENTER = 112.5f
+
+        /** Largura do texto de uma linha da lista. */
+        private const val ROW_TEXT = 121f
     }
 }
 
-/** Anel do descanso: a parte que falta e ondulada, como no app do celular. */
-class RestRingView(context: Context) : View(context) {
+/** Anel do tempo: a parte que falta e ondulada, como no app do celular. */
+@SuppressLint("ViewConstructor")
+class TimeRingView(
+    context: Context,
+    private val color: Int = WatchColors.Primary,
+    private val track: Int = WatchColors.PrimarySoft,
+    private val wave: Float = 1.7f,
+) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -199,17 +220,17 @@ class RestRingView(context: Context) : View(context) {
         val center = width / 2f
         paint.strokeWidth = 6f * unit
         oval.set(center - radius, center - radius, center + radius, center + radius)
-        paint.color = WatchColors.PrimarySoft
+        paint.color = track
         val sweep = 360f * fraction
         if (fraction <= 0f) canvas.drawArc(oval, 0f, 360f, false, paint)
         else if (sweep < 350f) canvas.drawArc(oval, -90f + sweep + 5f, 350f - sweep, false, paint)
         if (fraction <= 0f) return
-        paint.color = WatchColors.Primary
+        paint.color = color
         path.reset()
         val steps = (240 * fraction).roundToInt().coerceAtLeast(2)
         for (step in 0..steps) {
             val angle = 2.0 * PI * fraction * step / steps
-            val r = radius + 1.7f * unit * sin(34.0 * angle).toFloat()
+            val r = radius + wave * unit * sin(34.0 * angle).toFloat()
             val x = center + r * sin(angle).toFloat()
             val y = center - r * cos(angle).toFloat()
             if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)

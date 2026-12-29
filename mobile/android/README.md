@@ -46,7 +46,7 @@ O treino nao depende da tela. Tudo roda na thread principal, no processo do app:
 
 - `shared/java`: estado e toques trocados entre os dois apps, compilados em ambos. `Mo2WatchState` e sempre montado pelo celular; `Mo2WatchCommand` e um toque, com identificador, dia e treino.
 - No celular, `Mo2WatchBridge` monta o estado e aplica os toques em `Mo2TrainingSession`; `Mo2WatchLink` envia pelo Data Layer e `Mo2WatchCommandService` recebe, mesmo com o app fechado.
-- No relogio (`wear`), `WatchRules` decide a tela, `WatchActivity` desenha em uma grade de 225 unidades, `RestAlarm` vibra no fim do descanso e `WorkoutNotice` cria o atalho no mostrador. O estado guardado serve so para redesenhar.
+- No relogio (`wear`), `WatchRules` decide a tela, `WatchActivity` desenha em uma grade de 225 unidades, `WatchCues` vibra no fim do descanso e nas trocas de etapa e `WorkoutNotice` cria o atalho no mostrador. O estado guardado serve so para redesenhar.
 - Os dois apps precisam do mesmo applicationId e da mesma assinatura. Com chaves diferentes o relogio mostra "Celular fora de alcance".
 - Se o Android recusar o servico com o app do celular fechado, as series sao salvas do mesmo jeito; so a voz do celular pode faltar.
 
@@ -428,6 +428,16 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v13.3.3
+
+- Corrida no relogio: prepara, conta cinco segundos, mostra o tempo da etapa, a velocidade e o ritmo, avisa a troca de etapa com vibracao, ajusta a velocidade, pausa, passa de etapa e encerra.
+- O celular conduz e salva a corrida. Entre um envio e outro o relogio conta pelos horarios recebidos, entao segue certo com o celular longe.
+- Com o app do celular fechado, o Android pode recusar o servico do treino; ele liga por um alarme exato cinco segundos depois.
+- Em "Hoje", a distancia da corrida saiu do nome, que aparecia cortado. O fim do descanso vibra mesmo se o celular avisar primeiro.
+- O relogio desconta a diferenca de hora entre os dois aparelhos e pergunta de tempos em tempos se o celular segue por perto. O botao voltar leva a "Hoje", e nomes compridos usam duas linhas.
+- Uma corrida iniciada no relogio aparece na tela aberta do celular, e "Iniciar treino" nao recomeca uma corrida em andamento.
+- Android usa versionCode 1333 e versionName 13.3.3, no celular e no relogio.
 
 ## v13.3.2
 

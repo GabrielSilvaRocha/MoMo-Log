@@ -1,10 +1,12 @@
 package br.com.mo2log.mobile
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -12,6 +14,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 
 /**
@@ -33,7 +36,7 @@ class Mo2TrainingService : Service() {
             // Sem a notificacao fixa o treino continua com a tela ligada, como antes.
             Log.w(LOG_TAG, "Servico do treino recusado", error)
             wanted = false
-            refused = true
+            onRefused(this)
         }
         if (!wanted) {
             stopSelf()
@@ -75,18 +78,41 @@ class Mo2TrainingService : Service() {
 
         /** Tempo para a voz terminar de falar o resumo com a tela apagada. */
         private const val FAREWELL_MS = 15_000L
+        private const val ALARM_DELAY_MS = 5_000L
         private var instance: Mo2TrainingService? = null
         private var wanted = false
         private var keepAwake = false
 
-        /** O Android recusou; so vale tentar de novo com o app visivel. */
+        /** O Android recusou; so vale tentar de novo com o app visivel, com outro toque do relogio ou pelo alarme. */
         private var refused = false
+        private var alarmTried = false
         private var notice = Mo2SessionNotice("", "")
 
         val isRunning: Boolean get() = instance != null || wanted
 
-        fun allowRetry() {
+        fun allowRetry(fromAlarm: Boolean = false) {
             refused = false
+            if (!fromAlarm) alarmTried = false
+        }
+
+        /**
+         * Um treino iniciado no relogio com o app do celular fechado nao pode ligar o servico na hora.
+         * O Android aceita que um alarme exato conclua o que a pessoa pediu; o prazo minimo dele e o da contagem da corrida.
+         */
+        private fun onRefused(context: Context) {
+            refused = true
+            if (alarmTried) return
+            alarmTried = true
+            val intent = PendingIntent.getBroadcast(
+                context, 0, Intent(context, Mo2ServiceAlarmReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            try {
+                context.getSystemService(AlarmManager::class.java)
+                    .setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + ALARM_DELAY_MS, intent)
+            } catch (error: SecurityException) {
+                Log.w(LOG_TAG, "Alarme do treino recusado", error)
+            }
         }
 
         /** Liga o servico, se o Android permitir, ou troca o texto da notificacao. */
@@ -109,7 +135,7 @@ class Mo2TrainingService : Service() {
                 } catch (error: RuntimeException) {
                     Log.w(LOG_TAG, "Servico do treino nao iniciou", error)
                     wanted = false
-                    refused = true
+                    onRefused(context)
                 }
             }
         }
@@ -159,4 +185,8 @@ class Mo2TrainingService : Service() {
                 .build()
         }
     }
+}
+
+class Mo2ServiceAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = Mo2TrainingHost.get(context).onServiceAlarm()
 }

@@ -39,7 +39,7 @@ class WatchLink(
                 onReachable(false)
             }
         data.getDataItems(Uri.parse("wear://*" + Mo2WatchChannel.STATE_PATH)).addOnSuccessListener { items ->
-            items.mapNotNull(::stateOf).lastOrNull()?.let(store::accept)
+            items.mapNotNull(::stateOf).lastOrNull()?.let { (text, sentAt) -> store.accept(text, sentAt) }
             items.release()
         }
     }
@@ -51,6 +51,7 @@ class WatchLink(
 
     fun send(command: Mo2WatchCommand, onFailure: () -> Unit) {
         val node = phoneNode ?: return onFailure()
+        store.clock.asked(command.id, System.currentTimeMillis())
         Wearable.getMessageClient(context)
             .sendMessage(node, Mo2WatchChannel.COMMAND_PATH, command.toJson().toByteArray(Charsets.UTF_8))
             .addOnFailureListener {
@@ -67,14 +68,17 @@ class WatchLink(
     companion object {
         const val LOG_TAG = "Mo2Watch"
 
-        private fun stateOf(item: DataItem): String? = DataMapItem.fromDataItem(item).dataMap.getString(Mo2WatchChannel.STATE_KEY)
+        private fun stateOf(item: DataItem): Pair<String, Long>? = DataMapItem.fromDataItem(item).dataMap.let { map ->
+            map.getString(Mo2WatchChannel.STATE_KEY)?.let { it to map.getLong(Mo2WatchChannel.SENT_AT_KEY) }
+        }
 
         /** Os eventos so valem durante a chamada, entao o texto e lido antes de mudar de thread. */
         fun receiveState(context: Context, events: DataEventBuffer) {
             val latest = events.filter { it.type == DataEvent.TYPE_CHANGED && it.dataItem.uri.path == Mo2WatchChannel.STATE_PATH }
                 .mapNotNull { stateOf(it.dataItem) }
                 .lastOrNull() ?: return
-            Handler(Looper.getMainLooper()).post { WatchStore.get(context).accept(latest) }
+            val receivedAt = System.currentTimeMillis()
+            Handler(Looper.getMainLooper()).post { WatchStore.get(context).accept(latest.first, latest.second, receivedAt) }
         }
     }
 }

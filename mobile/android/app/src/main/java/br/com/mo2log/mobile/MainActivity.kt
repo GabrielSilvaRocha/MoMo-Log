@@ -668,6 +668,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         trainingHost.screenCreated()
     }
 
+    private var shownRunId: String? = null
+
     override fun onTrainingTick() {
         restTimerText?.text = training.restTimerDisplay()
         refreshRunningSessionViews()
@@ -678,6 +680,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         when {
             training.pendingRunSummary != null || training.notice != null -> render()
             currentTab == "workout" -> renderWorkoutInPlace()
+            // A corrida comecou ou foi cancelada pelo relogio.
+            shownRunId != training.activeRunningWorkout()?.id -> if (currentTab == "running" || currentTab == "home") render()
+            currentTab == "running" -> refreshRunningSessionViews()
         }
     }
 
@@ -1114,6 +1119,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             }
         }
 
+        shownRunId = training.activeRunningWorkout()?.id
         training.notice?.let { text ->
             training.notice = null
             Toast.makeText(this, text, Toast.LENGTH_LONG).show()
@@ -12515,6 +12521,12 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun todayOrPlannedRun(id: String): RunningWorkout? = training.runningWorkoutById(id)?.let(training::dayRun)
 
     private fun beginRunningWorkout(workout: RunningWorkout) {
+        if (training.activeRunningWorkout() != null) {
+            // Ja comecou pelo relogio: recomecar apagaria o que foi corrido.
+            Toast.makeText(this, "Corrida já está em andamento.", Toast.LENGTH_SHORT).show()
+            render()
+            return
+        }
         training.beginRunningWorkout(workout)
         Toast.makeText(this, "Timer de 5 segundos iniciado.", Toast.LENGTH_SHORT).show()
         render()

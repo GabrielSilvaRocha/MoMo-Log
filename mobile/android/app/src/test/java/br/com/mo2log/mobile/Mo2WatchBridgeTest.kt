@@ -148,6 +148,101 @@ class Mo2WatchBridgeTest {
         assertTrue(reborn.workout!!.exercises[0].sets[0].done)
     }
 
+    /** Poe o relogio no dia de uma corrida com pelo menos duas etapas. */
+    private fun goToRunDay(): RunningWorkout {
+        val workout = session.runningPlan.first { it.stages.size >= 2 }
+        val (year, month, date) = session.scheduledDayFor(workout).split("-").map(String::toInt)
+        clock = Calendar.getInstance().apply { clear(); set(year, month - 1, date, 12, 0, 0) }.timeInMillis
+        return workout
+    }
+
+    private fun runLogs() = JSONArray(prefs.getString("run_logs", "[]"))
+
+    private fun startRun(): RunningWorkout {
+        val workout = goToRunDay()
+        assertEquals(workout.id, bridge.state().run!!.id)
+        assertTrue(send(Type.StartRun, plan = workout.id))
+        return workout
+    }
+
+    private fun advance(seconds: Int) = repeat(seconds) {
+        clock += 1_000L
+        session.tick()
+    }
+
+    @Test
+    fun runStartsFromTheWatchWithTheSameCountdown() {
+        val workout = startRun()
+        val run = bridge.state().activeRun!!
+        assertEquals(clock + 5_000L, run.startAt)
+        assertEquals((run.startAt + run.stages[0].millis).toDouble(), run.stageEndAt.toDouble(), 500.0)
+        assertEquals(workout.stages.size, run.stages.size)
+        assertEquals(bridge.state(), Mo2WatchState.fromJson(bridge.state().toJson()))
+        assertFalse(send(Type.StartRun, plan = workout.id))
+        assertFalse(send(Type.PauseRun, plan = workout.id))
+        assertFalse(send(Type.NextStage, plan = workout.id, exercise = 0))
+    }
+
+    @Test
+    fun theStateStaysTheSameWithinAStage() {
+        startRun()
+        advance(10)
+        val state = bridge.state().toJson()
+        repeat(20) {
+            advance(1)
+            assertEquals(state, bridge.state().toJson())
+        }
+    }
+
+    @Test
+    fun pauseSpeedAndStageTouchesApplyOnce() {
+        val workout = startRun()
+        advance(20)
+        assertTrue(send(Type.PauseRun, plan = workout.id, exercise = 0))
+        assertFalse(send(Type.PauseRun, plan = workout.id, exercise = 0))
+        val left = bridge.state().activeRun!!.leftMillis
+        assertTrue(bridge.state().activeRun!!.paused)
+        advance(60)
+        assertEquals(left, bridge.state().activeRun!!.leftMillis)
+        assertTrue(send(Type.ResumeRun, plan = workout.id, exercise = 0))
+        assertFalse(send(Type.ResumeRun, plan = workout.id, exercise = 0))
+
+        assertTrue(send(Type.SetRunSpeed, plan = workout.id, exercise = 0, value = 93))
+        assertEquals(9.3, bridge.state().activeRun!!.stages[0].speed, 0.001)
+        assertTrue(send(Type.NextStage, plan = workout.id, exercise = 0))
+        assertFalse(send(Type.NextStage, plan = workout.id, exercise = 0))
+        assertFalse(send(Type.SetRunSpeed, plan = workout.id, exercise = 0, value = 120))
+        assertEquals(1, bridge.state().activeRun!!.stage)
+        assertEquals(workout.stages[1].speedKmh, bridge.state().activeRun!!.stages[1].speed, 0.001)
+        assertFalse(send(Type.FinishRun, plan = "outra"))
+        assertEquals(0, runLogs().length())
+    }
+
+    @Test
+    fun endingTheRunSavesItOnceAndShowsTheSummary() {
+        val workout = startRun()
+        advance(125)
+        assertTrue(send(Type.FinishRun, plan = workout.id, exercise = 0))
+        assertFalse(send(Type.FinishRun, plan = workout.id, exercise = 0))
+        val state = bridge.state()
+        assertNull(state.activeRun)
+        assertEquals(1, runLogs().length())
+        assertEquals("guided", runLogs().getJSONObject(0).getString("source"))
+        assertEquals(120L, state.runSummary!!.seconds)
+        assertEquals(workout.id, state.run!!.id)
+        assertTrue(state.run!!.done)
+        assertFalse(send(Type.StartRun, plan = workout.id))
+    }
+
+    @Test
+    fun theRunEndsByItselfWithTheWatchOpen() {
+        val workout = startRun()
+        advance(6 + workout.stages.sumOf { it.distanceKm / it.speedKmh * 3600.0 }.toInt() + 5)
+        assertNull(bridge.state().activeRun)
+        assertEquals(session.totalRunDistance(workout), bridge.state().runSummary!!.km, 0.01)
+        assertEquals(1, runLogs().length())
+    }
+
     private companion object {
         val catalogJson by lazy { File("src/main/assets/exercise_catalog.json").readText() }
     }

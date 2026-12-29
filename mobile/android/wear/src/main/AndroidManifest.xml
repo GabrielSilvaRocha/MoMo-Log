@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- O fim do descanso vibra na hora certa mesmo com o braco abaixado. -->
+    <!-- O fim do descanso e a troca de etapa vibram na hora certa mesmo com o braco abaixado. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
@@ -12,6 +12,7 @@
 
     <application
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="Mo² LOG"
         android:theme="@style/WatchTheme">
@@ -48,7 +49,7 @@
         </service>
 
         <receiver
-            android:name=".RestAlarmReceiver"
+            android:name=".WatchCueReceiver"
             android:exported="false" />
     </application>
 </manifest>

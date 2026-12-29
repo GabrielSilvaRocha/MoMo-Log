@@ -17,6 +17,11 @@
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Treino iniciado no relogio com este app fechado: um alarme exato liga a notificacao e a voz. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
 
     <uses-feature
         android:name="android.hardware.bluetooth"
@@ -42,6 +47,9 @@
             android:name=".Mo2TrainingService"
             android:exported="false"
             android:foregroundServiceType="health" />
+        <receiver
+            android:name=".Mo2ServiceAlarmReceiver"
+            android:exported="false" />
         <!-- Toques do relogio. So apps com a mesma assinatura chegam aqui, pelo Google Play Services. -->
         <service
             android:name=".Mo2WatchCommandService"
