@@ -5388,7 +5388,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun showPlanRunningGlobalAdjustmentSheet() {
-        val sheet = sheet(Mo2ActionIcon.Filter, "Ajuste do ciclo", "Vale para todas as corridas", Mo2Tone.Running)
+        val sheet = sheet(Mo2ActionIcon.Filter, "Ajuste do ciclo", "Vale para os treinos; a prova não muda", Mo2Tone.Running)
         val storedScale = prefs.getString("running_distance_scale", "1.00") ?: "1.00"
         val speed = stepper("Velocidade (km/h)", prefs.getString("running_speed_offset", "0.0") ?: "0.0", 0.1, -2.0, 2.0, 1, Mo2Tone.Running, start = 0.0)
         val scale = stepper("Distância (%)", ((storedScale.toDoubleOrNull() ?: 1.0) * 100.0).roundToInt().toString(), 1.0, 60.0, 140.0, tone = Mo2Tone.Running, start = 100.0)
@@ -5945,7 +5945,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val calibration = card()
         calibration.orientation = LinearLayout.VERTICAL
         calibration.addView(label("Ajustes da corrida", green, 13f, true))
-        calibration.addView(label("Calibre o ciclo inteiro; as edições individuais abaixo continuam preservadas.", muted, 14f, false))
+        calibration.addView(label("Calibre os treinos do ciclo; a prova não muda e as edições individuais abaixo continuam preservadas.", muted, 14f, false))
         val speed = input("Ajuste de velocidade km/h", prefs.getString("running_speed_offset", "0.0") ?: "0.0")
         val scale = input("Multiplicador de distância", prefs.getString("running_distance_scale", "1.00") ?: "1.00")
         val start = input("Início do ciclo aaaa-mm-dd", prefs.getString("running_plan_start_day", training.dayKey()) ?: training.dayKey())
@@ -13356,11 +13356,14 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val array = JSONArray()
         effectivePlan.sortedWith(compareBy<RunningWorkout> { it.week }.thenBy { it.dayIndex }).forEach { workout ->
             val stages = JSONArray()
+            // A prova nao recebe o ajuste do ciclo, entao tambem nao ha o que desfazer ao gravar.
+            val stageScale = if (workout.isRace) 1.0 else distanceScale
+            val stageOffset = if (workout.isRace) 0.0 else speedOffset
             workout.stages.forEach { stage ->
                 stages.put(JSONObject()
                     .put("title", stage.title)
-                    .put("distanceKm", Mo2PersonalPlanRules.baseRunningDistance(stage.distanceKm, distanceScale))
-                    .put("speedKmh", Mo2PersonalPlanRules.baseRunningSpeed(stage.speedKmh, speedOffset))
+                    .put("distanceKm", Mo2PersonalPlanRules.baseRunningDistance(stage.distanceKm, stageScale))
+                    .put("speedKmh", Mo2PersonalPlanRules.baseRunningSpeed(stage.speedKmh, stageOffset))
                     .put("note", stage.note))
             }
             array.put(JSONObject()
@@ -13439,89 +13442,35 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         return if (sorted.size % 2 == 1) sorted[middle] else (sorted[middle - 1] + sorted[middle]) / 2L
     }
 
-    private fun validRecentRunItems(limit: Int): List<JSONObject> {
-        return recentRunLogItems(max(limit * 3, limit))
-            .filterNot { it.optBoolean("manual", false) }
-            .filter { projectedRaceSeconds(it) != null }
-            .take(limit)
-    }
-
     private fun smartRunningAdjustment(): RunningAdjustment {
-        val currentOffset = prefs.getString("running_speed_offset", "0.0")?.toDoubleOrNull() ?: 0.0
-        val currentScale = prefs.getString("running_distance_scale", "1.0")?.toDoubleOrNull() ?: 1.0
-        val recent = validRecentRunItems(6)
-        val weekWorkouts = training.currentRunningWeekWorkouts()
-        val completedThisWeek = validCompletedRunCount(weekWorkouts)
-        val plannedAvgSpeed = plannedAverageSpeed(weekWorkouts)
-        val forecast = runningRaceForecast()
-        val worseningTrend = Mo2RaceForecastRules.scaledTolerance(45L, goalTargetDistanceKm())
-        val stableTrend = Mo2RaceForecastRules.scaledTolerance(10L, goalTargetDistanceKm())
-        val recentSpeeds = recent.mapNotNull { item ->
-            historyRunPaceSeconds(item).takeIf { it > 0L }?.let { 3600.0 / it.toDouble() }
-        }
-        val avgRecentSpeed = recentSpeeds.takeIf { it.isNotEmpty() }?.average()
-        val recentRpe = recent.map { it.optInt("rpe", 0) }.filter { it in 1..10 }
-        val avgRpe = recentRpe.takeIf { it.isNotEmpty() }?.average()
-        val readiness = training.readinessStatus()
-        var suggestedOffset = currentOffset
-        var suggestedScale = currentScale
-        val headline: String
-        val reason: String
-
-        when {
-            readiness == "red" || (avgRpe != null && avgRpe >= 9.0) -> {
-                suggestedOffset = (currentOffset - 0.2).coerceIn(-2.0, 2.0)
-                suggestedScale = (currentScale - 0.04).coerceIn(0.60, 1.40)
-                headline = "Reduzir e recuperar"
-                reason = "Prontidão ou RPE recente pede cautela. Reduza velocidade e distância antes de voltar a progredir."
-            }
-            readiness == "yellow" || (avgRpe != null && avgRpe >= 8.0) || (forecast.trendSeconds ?: 0L) >= worseningTrend -> {
-                suggestedOffset = (currentOffset - 0.1).coerceIn(-2.0, 2.0)
-                suggestedScale = (currentScale - 0.02).coerceIn(0.60, 1.40)
-                headline = "Consolidar esta semana"
-                reason = "O esforço ou a tendência de " + goalDistanceLabel() + " subiu. Um ajuste pequeno ajuda a recuperar consistência sem abandonar o ciclo."
-            }
-            completedThisWeek >= 4 && avgRecentSpeed != null && avgRecentSpeed >= plannedAvgSpeed - 0.2 &&
-                (avgRpe == null || avgRpe <= 7.5) && (forecast.trendSeconds == null || forecast.trendSeconds <= stableTrend) -> {
-                suggestedOffset = (currentOffset + 0.1).coerceIn(-2.0, 2.0)
-                suggestedScale = (currentScale + 0.02).coerceIn(0.60, 1.40)
-                headline = "Subir levemente"
-                reason = "Consistência, RPE e previsão de " + goalDistanceLabel() + " estão controlados. Próximo passo: +0,1 km/h e um pequeno aumento de distância."
-            }
-            completedThisWeek >= 2 && avgRecentSpeed != null && avgRecentSpeed >= plannedAvgSpeed &&
-                (avgRpe == null || avgRpe <= 7.5) -> {
-                suggestedOffset = (currentOffset + 0.1).coerceIn(-2.0, 2.0)
-                headline = "Acelerar um pouco"
-                reason = "Ritmo válido está igual ou acima do planejado com esforço controlado. Aumente somente 0,1 km/h."
-            }
-            recent.isEmpty() -> {
-                headline = "Base atual mantida"
-                reason = "Ainda não há corrida com ritmo plausível para adaptar o plano. Registros incompletos ou de teste são ignorados."
-            }
-            completedThisWeek <= 1 && training.currentRunningPlanWeek() > 1 -> {
-                suggestedOffset = (currentOffset - 0.1).coerceIn(-2.0, 2.0)
-                suggestedScale = (currentScale - 0.02).coerceIn(0.60, 1.40)
-                headline = "Consolidar antes de subir"
-                reason = "Poucos treinos concluídos nesta semana. Reduza levemente para voltar à consistência."
-            }
-            else -> {
-                headline = "Manter ritmo"
-                reason = "Consistência e previsão estão estáveis. Mantenha o ajuste atual e registre a próxima corrida com RPE."
-            }
-        }
-
-        return RunningAdjustment(
-            speedOffset = training.roundSpeed(suggestedOffset),
-            distanceScale = roundScale(suggestedScale),
-            headline = headline,
-            reason = reason,
+        val monday = currentMonday()
+        val decision = Mo2RunAdjustment.decide(
+            monday = monday,
+            lastWeek = training.plannedRunResults(training.addDays(monday, -7)),
+            speedOffset = prefs.getString("running_speed_offset", "0.0")?.toDoubleOrNull() ?: 0.0,
+            distanceScale = prefs.getString("running_distance_scale", "1.0")?.toDoubleOrNull() ?: 1.0,
+            adjustedWeek = prefs.getString("running_adjusted_week", null),
+            daysToRace = if (training.hasRaceCycle()) training.goalDaysUntilRace() else null,
         )
+        val (headline, reason) = when (decision.move) {
+            Mo2RunMove.AlreadyAdjusted -> "Ajuste da semana feito" to "Corra com o novo ritmo. A próxima avaliação sai na segunda-feira."
+            Mo2RunMove.RaceNear -> "Manter até a prova" to "Falta pouco. Agora vale chegar descansado, sem mexer no ritmo."
+            Mo2RunMove.NoWeek -> "Seguir o plano" to "O ritmo é avaliado depois da primeira semana completa."
+            Mo2RunMove.MissedWeek -> "Retomar o plano" to "Você fez menos da metade das corridas da semana passada. O ritmo não muda por causa disso."
+            Mo2RunMove.Reduce -> "Aliviar um pouco" to "Duas corridas da semana passada foram mais pesadas, lentas ou curtas que o planejado."
+            Mo2RunMove.ReduceMore -> "Aliviar o plano" to "Três ou mais corridas da semana passada foram mais pesadas, lentas ou curtas que o planejado."
+            Mo2RunMove.NoEffort -> "Manter ritmo" to "Anote o esforço ao terminar as corridas. É isso que libera uma sugestão de ritmo."
+            Mo2RunMove.Hold -> "Manter ritmo" to "A semana passada ficou perto do planejado."
+            Mo2RunMove.Faster -> "Acelerar um pouco" to "Você cumpriu a semana passada no ritmo e com folga. O próximo passo é só 0,1 km/h."
+        }
+        return RunningAdjustment(decision.speedOffset, decision.distanceScale, headline, reason)
     }
 
     private fun applySmartRunningAdjustment(adjustment: RunningAdjustment) {
         prefs.edit()
             .putString("running_speed_offset", adjustment.speedOffset.toString())
             .putString("running_distance_scale", adjustment.distanceScale.toString())
+            .putString("running_adjusted_week", currentMonday())
             .remove("selected_run_id")
             .apply()
         training.clearActiveRun()
@@ -13537,26 +13486,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             if (result.size >= limit) break
         }
         return result
-    }
-
-    private fun plannedAverageSpeed(workouts: List<RunningWorkout>): Double {
-        val distance = workouts.sumOf { training.totalRunDistance(it) }
-        val seconds = workouts.sumOf { training.estimatedWorkoutSeconds(it) }
-        return if (distance <= 0.0 || seconds <= 0L) 0.0 else distance / (seconds.toDouble() / 3600.0)
-    }
-
-    private fun validCompletedRunCount(workouts: List<RunningWorkout>): Int {
-        val workoutIds = workouts.map { it.id }.toSet()
-        val completedIds = mutableSetOf<String>()
-        val logs = training.runLogs()
-        for (index in 0 until logs.length()) {
-            val item = logs.getJSONObject(index)
-            val workoutId = item.optString("run_workout_id")
-            if (workoutId in workoutIds && !item.optBoolean("manual", false) && projectedRaceSeconds(item) != null) {
-                completedIds.add(workoutId)
-            }
-        }
-        return completedIds.size
     }
 
     private fun completedRunningDistance(workouts: List<RunningWorkout>): Double {
@@ -13575,8 +13504,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val sign = if (rounded > 0.0) "+" else ""
         return sign + String.format(Locale("pt", "BR"), "%.1f km/h", rounded)
     }
-
-    private fun roundScale(value: Double): Double = (value * 100.0).roundToInt().toDouble() / 100.0
 
     private fun treadmillSpeedPlan(workout: RunningWorkout): String {
         val parts = workout.stages
