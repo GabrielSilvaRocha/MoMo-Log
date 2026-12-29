@@ -38,7 +38,8 @@ class Mo2ProgressRingView(
     private val trackColor: Int,
     strokeDp: Int,
     private val wavy: Boolean = false,
-) : View(context) {
+    memoryKey: String? = null,
+) : Mo2ProgressMotionView(context, memoryKey, wavy) {
     private val stroke = context.mo2Dp(strokeDp).toFloat()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -48,14 +49,6 @@ class Mo2ProgressRingView(
     }
     private val path = Path()
     private val oval = RectF()
-
-    var fraction: Float = 0f
-        set(value) {
-            val next = value.coerceIn(0f, 1f)
-            if (next == field) return
-            field = next
-            invalidate()
-        }
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -70,25 +63,27 @@ class Mo2ProgressRingView(
         val cy = height / 2f
         oval.set(cx - radius, cy - radius, cx + radius, cy + radius)
         val gap = (stroke * 1.6f / radius) * 180f / PI.toFloat()
-        val sweep = 360f * fraction
+        val sweep = 360f * shown
         paint.color = trackColor
         when {
-            fraction <= 0f -> canvas.drawArc(oval, 0f, 360f, false, paint)
+            shown <= 0f -> canvas.drawArc(oval, 0f, 360f, false, paint)
             360f - sweep - 2f * gap > 0f ->
                 canvas.drawArc(oval, -90f + sweep + gap, 360f - sweep - 2f * gap, false, paint)
         }
-        if (fraction <= 0f) return
+        if (shown <= 0f) return
         paint.color = activeColor
         if (!wavy) {
             canvas.drawArc(oval, -90f, sweep, false, paint)
             return
         }
+        val phase = phase
+        val crest = wave * waveLevel
         val waves = (2f * PI.toFloat() * radius / context.mo2Dp(30)).roundToInt().coerceAtLeast(6)
-        val steps = (240 * fraction).roundToInt().coerceAtLeast(2)
+        val steps = (240 * shown).roundToInt().coerceAtLeast(2)
         path.reset()
         for (step in 0..steps) {
-            val angle = 2.0 * PI * fraction * step / steps
-            val r = radius + wave * sin(waves * angle).toFloat()
+            val angle = 2.0 * PI * shown * step / steps
+            val r = radius + crest * sin(waves * angle - phase).toFloat()
             val x = cx + r * sin(angle).toFloat()
             val y = cy - r * cos(angle).toFloat()
             if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
@@ -104,8 +99,8 @@ class Mo2WaveProgressView(
     percent: Int,
     private val activeColor: Int,
     private val trackColor: Int,
-) : View(context) {
-    private val fraction = percent.coerceIn(0, 100) / 100f
+    memoryKey: String? = null,
+) : Mo2ProgressMotionView(context, memoryKey, wavy = true) {
     private val stroke = context.mo2Dp(4).toFloat()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -115,6 +110,7 @@ class Mo2WaveProgressView(
     private val path = Path()
 
     init {
+        fraction = percent.coerceIn(0, 100) / 100f
         contentDescription = "${percent.coerceIn(0, 100)}% concluído"
     }
 
@@ -130,24 +126,53 @@ class Mo2WaveProgressView(
         val start = stroke / 2f
         val end = width - stroke / 2f
         val y = height / 2f
-        val split = start + (end - start) * fraction
-        val gap = if (fraction <= 0f) 0f else stroke * 2f
+        val split = start + (end - start) * shown
+        val gap = if (shown <= 0f) 0f else stroke * 2f
         paint.color = trackColor
         if (split + gap < end) canvas.drawLine(split + gap, y, end, y, paint)
         paint.color = activeColor
-        if (fraction > 0f) {
-            val amplitude = min(height / 2f - stroke / 2f, context.mo2Dp(3).toFloat()).coerceAtLeast(0f)
+        if (shown > 0f) {
+            val amplitude = min(height / 2f - stroke / 2f, context.mo2Dp(3).toFloat()).coerceAtLeast(0f) * waveLevel
             val length = context.mo2Dp(22).toFloat()
+            val phase = phase
+            val step = context.mo2Dp(3) / 2f
             path.reset()
-            path.moveTo(start, y)
+            path.moveTo(start, y - sin(phase) * amplitude)
             var x = start
             while (x < split) {
-                x = min(x + 2f, split)
-                path.lineTo(x, y + sin((x - start) / length * 2f * PI.toFloat()) * amplitude)
+                x = min(x + step, split)
+                path.lineTo(x, y + sin((x - start) / length * 2f * PI.toFloat() - phase) * amplitude)
             }
             canvas.drawPath(path, paint)
         }
-        if (fraction < 1f) canvas.drawPoint(end, y, paint)
+        if (shown < 1f) canvas.drawPoint(end, y, paint)
+    }
+}
+
+/** Barra reta de comparacao: o preenchimento cresce ate o valor. */
+@SuppressLint("ViewConstructor")
+class Mo2BarProgressView(
+    context: Context,
+    percent: Int,
+    private val activeColor: Int,
+    private val trackColor: Int,
+    memoryKey: String? = null,
+) : Mo2ProgressMotionView(context, memoryKey, wavy = false) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    init {
+        fraction = percent.coerceIn(0, 100) / 100f
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val radius = height / 2f
+        paint.color = trackColor
+        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), radius, radius, paint)
+        if (shown <= 0f) return
+        paint.color = activeColor
+        val end = (width * shown).coerceAtLeast(min(height, width).toFloat())
+        canvas.drawRoundRect(0f, 0f, end, height.toFloat(), radius, radius, paint)
     }
 }
 

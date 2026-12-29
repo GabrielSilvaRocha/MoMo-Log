@@ -37,7 +37,8 @@
         <activity
             android:name=".MainActivity"
             android:configChanges="uiMode"
-            android:exported="true">
+            android:exported="true"
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -65,7 +66,8 @@
         <activity
             android:name=".sync.Mo2HealthPrivacyActivity"
             android:exported="false"
-            android:label="Privacidade das corridas" />
+            android:label="Privacidade das corridas"
+            android:screenOrientation="portrait" />
         <!-- O Conexao Saude so libera a leitura para apps que explicam o uso dos dados. -->
         <activity-alias
             android:name=".HealthPermissionUsage"

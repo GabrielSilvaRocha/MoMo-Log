@@ -4,6 +4,7 @@
             android:name="br.com.mo2log.mobile.bluetooth.diagnostics.SportX20DiagnosticsActivity"
             android:exported="false"
             android:label="Diagnostico Soundcore"
+            android:screenOrientation="portrait"
             android:theme="@style/AppTheme" />
     </application>
 </manifest>
