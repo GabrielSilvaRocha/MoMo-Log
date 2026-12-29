@@ -282,7 +282,7 @@ class Mo2ThemePreviewView(
     }
 }
 
-/** Amostra redonda de uma cor de destaque, com anel e marca quando esta em uso. */
+/** Amostra redonda de uma cor de destaque: botao e cartao lado a lado, com anel e marca quando esta em uso. */
 @SuppressLint("ViewConstructor")
 class Mo2AccentSwatchView(
     context: Context,
@@ -299,16 +299,19 @@ class Mo2AccentSwatchView(
         val ring = context.mo2Dp(3).toFloat()
         val r = outer - ring * 2f
         paint.style = Paint.Style.FILL
-        paint.color = palette.primary
+        paint.color = palette.primaryContainer
         canvas.drawCircle(cx, cy, r, paint)
+        paint.color = palette.primary
+        canvas.drawArc(cx - r, cy - r, cx + r, cy + r, 135f, 180f, true, paint)
         if (!active) return
+        canvas.drawCircle(cx, cy, r * 0.62f, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = ring
         canvas.drawCircle(cx, cy, outer - ring / 2f, paint)
         paint.color = palette.onPrimary
         paint.strokeCap = Paint.Cap.ROUND
-        canvas.drawLine(cx - r * 0.36f, cy, cx - r * 0.08f, cy + r * 0.28f, paint)
-        canvas.drawLine(cx - r * 0.08f, cy + r * 0.28f, cx + r * 0.38f, cy - r * 0.26f, paint)
+        canvas.drawLine(cx - r * 0.28f, cy, cx - r * 0.06f, cy + r * 0.22f, paint)
+        canvas.drawLine(cx - r * 0.06f, cy + r * 0.22f, cx + r * 0.3f, cy - r * 0.2f, paint)
     }
 }
 

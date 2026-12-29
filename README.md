@@ -765,8 +765,8 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 
 ## v13.4.0 - Cores de destaque
 
-- Perfil e dados > Aparencia ganhou Cor de destaque: Verde (padrao), Lima, Turquesa, Azul, Violeta, Rosa, Laranja e Grafite, nos temas claro e escuro.
-- Fundos, botoes, barras, menus e avisos do Android acompanham a cor. Avisos e erros nao mudam. Com o Azul, a corrida passa para o verde para nao se confundir com a musculacao.
+- Perfil e dados > Aparencia ganhou Cor de destaque, com 20 cores nos temas claro e escuro: Verde (padrao), as demais do espectro e Grafite.
+- Fundos, botoes, barras, menus e avisos do Android acompanham a cor. Avisos e erros nao mudam. Com Ciano, Celeste ou Azul, a corrida passa para o verde para nao se confundir com a musculacao.
 - Escolher uma cor desliga as cores do papel de parede. A escolha acompanha a conta Google.
 - Quem nao mexer continua no verde.
 - Android usa versionCode 1340 e versionName 13.4.0 no celular; o relogio segue na 13.3.3.

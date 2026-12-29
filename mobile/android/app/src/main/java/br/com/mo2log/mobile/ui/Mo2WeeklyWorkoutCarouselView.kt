@@ -471,7 +471,7 @@ class Mo2WeeklyWorkoutCarouselView(
     private val photoPrimary = onDark.primary
     private val onPhotoPrimary = onDark.onPrimary
     private val photoNeutral = if (accent == Mo2Accent.Green) 0xFF3A4A3E.toInt() else onDark.border
-    private val photoRunning = if (accent == Mo2Accent.Blue) chips.runningContainer else 0xFFCBE6FF.toInt()
+    private val photoRunning = if (chips.running == Mo2Palettes.Light.running) 0xFFCBE6FF.toInt() else chips.runningContainer
     private val onPhotoRunning = chips.onRunningContainer
     private val photoStrength = chips.primaryContainer
     private val onPhotoStrength = chips.onPrimaryContainer

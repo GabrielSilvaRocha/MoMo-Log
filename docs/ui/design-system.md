@@ -3,7 +3,7 @@
 ## Direção visual
 
 - Temas claro, escuro e seguir o sistema. Escuro é o padrão para quem já usava o app.
-- Verde como cor padrão de ação e progresso; azul para corrida. A pessoa pode trocar a cor de destaque (`ui/Mo2Accent.kt`); com o destaque azul, a corrida fica verde. Avisos e erros têm cores próprias, que não mudam com o destaque nem com o papel de parede.
+- Verde como cor padrão de ação e progresso; azul para corrida. A pessoa pode trocar a cor de destaque (`ui/Mo2Accent.kt`); com Ciano, Celeste ou Azul, a corrida fica verde. Avisos e erros têm cores próprias, que não mudam com o destaque nem com o papel de parede.
 - Superfícies em camadas, sem borda, com listas agrupadas e cantos grandes no estilo Material You.
 - Be Vietnam Pro em títulos e números de destaque; Roboto no restante.
 - Interface orientada à execução: o usuário deve saber rapidamente o que fazer hoje, o que falta na semana e como está evoluindo.

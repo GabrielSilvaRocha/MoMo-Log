@@ -93,12 +93,24 @@ object Mo2Theme {
 
     private fun accentOverlay(accent: Mo2Accent, dark: Boolean): Int? = when (accent) {
         Mo2Accent.Green -> null
-        Mo2Accent.Lime -> if (dark) R.style.Mo2_Accent_Lime_Dark else R.style.Mo2_Accent_Lime_Light
+        Mo2Accent.Emerald -> if (dark) R.style.Mo2_Accent_Emerald_Dark else R.style.Mo2_Accent_Emerald_Light
         Mo2Accent.Teal -> if (dark) R.style.Mo2_Accent_Teal_Dark else R.style.Mo2_Accent_Teal_Light
+        Mo2Accent.Cyan -> if (dark) R.style.Mo2_Accent_Cyan_Dark else R.style.Mo2_Accent_Cyan_Light
+        Mo2Accent.Sky -> if (dark) R.style.Mo2_Accent_Sky_Dark else R.style.Mo2_Accent_Sky_Light
         Mo2Accent.Blue -> if (dark) R.style.Mo2_Accent_Blue_Dark else R.style.Mo2_Accent_Blue_Light
+        Mo2Accent.Indigo -> if (dark) R.style.Mo2_Accent_Indigo_Dark else R.style.Mo2_Accent_Indigo_Light
         Mo2Accent.Violet -> if (dark) R.style.Mo2_Accent_Violet_Dark else R.style.Mo2_Accent_Violet_Light
+        Mo2Accent.Purple -> if (dark) R.style.Mo2_Accent_Purple_Dark else R.style.Mo2_Accent_Purple_Light
+        Mo2Accent.Magenta -> if (dark) R.style.Mo2_Accent_Magenta_Dark else R.style.Mo2_Accent_Magenta_Light
         Mo2Accent.Pink -> if (dark) R.style.Mo2_Accent_Pink_Dark else R.style.Mo2_Accent_Pink_Light
+        Mo2Accent.Crimson -> if (dark) R.style.Mo2_Accent_Crimson_Dark else R.style.Mo2_Accent_Crimson_Light
+        Mo2Accent.Red -> if (dark) R.style.Mo2_Accent_Red_Dark else R.style.Mo2_Accent_Red_Light
+        Mo2Accent.Coral -> if (dark) R.style.Mo2_Accent_Coral_Dark else R.style.Mo2_Accent_Coral_Light
         Mo2Accent.Orange -> if (dark) R.style.Mo2_Accent_Orange_Dark else R.style.Mo2_Accent_Orange_Light
+        Mo2Accent.Amber -> if (dark) R.style.Mo2_Accent_Amber_Dark else R.style.Mo2_Accent_Amber_Light
+        Mo2Accent.Yellow -> if (dark) R.style.Mo2_Accent_Yellow_Dark else R.style.Mo2_Accent_Yellow_Light
+        Mo2Accent.Lime -> if (dark) R.style.Mo2_Accent_Lime_Dark else R.style.Mo2_Accent_Lime_Light
+        Mo2Accent.Leaf -> if (dark) R.style.Mo2_Accent_Leaf_Dark else R.style.Mo2_Accent_Leaf_Light
         Mo2Accent.Graphite -> if (dark) R.style.Mo2_Accent_Graphite_Dark else R.style.Mo2_Accent_Graphite_Light
     }
 
