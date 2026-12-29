@@ -57,8 +57,11 @@ open class Mo2TrainingData(
 
     val runningPlan: List<RunningWorkout>
         get() {
-            val key = listOf("custom_running_plan", "running_speed_offset", "running_distance_scale")
-                .map { name -> prefs.getString(name, null) }
+            val key = listOf(
+                "custom_running_plan", "running_speed_offset", "running_distance_scale", RACE_PACE_KEY,
+                "running_schedule_overrides", "running_plan_start_day",
+            )
+                .map { name -> prefs.getString(name, null) } + prefs.getInt("running_goal_schedule_shift_days", 0).toString()
             runningPlanCache?.let { (cachedKey, cached) -> if (cachedKey == key) return cached }
             return buildRunningPlan().also { runningPlanCache = Pair(key, it) }
         }
@@ -605,7 +608,21 @@ open class Mo2TrainingData(
         return Mo2PersonalPlanRules.resolveWorkoutDay(0, focus, planIndex)
     }
 
+    /** Plano com o ritmo de prova nos longoes, se a pessoa aceitou. */
     fun buildRunningPlan(): List<RunningWorkout> {
+        val plan = personalizedRunningPlan()
+        val choice = Mo2RacePaceChoice.decode(prefs.getString(RACE_PACE_KEY, null)) ?: return plan
+        return Mo2RacePaceLongRuns.apply(plan, choice, ::scheduledDayFor)
+    }
+
+    /** O plano como deve ser salvo, sem o ritmo de prova que entra so na leitura. */
+    fun withoutRacePace(plan: List<RunningWorkout>): List<RunningWorkout> {
+        val choice = Mo2RacePaceChoice.decode(prefs.getString(RACE_PACE_KEY, null)) ?: return plan
+        val ids = Mo2RacePaceLongRuns.segments(personalizedRunningPlan(), choice, ::scheduledDayFor).keys
+        return Mo2RacePaceLongRuns.undo(plan, choice, ids)
+    }
+
+    fun personalizedRunningPlan(): List<RunningWorkout> {
         val basePlan = customRunningPlan() ?: buildDefaultRunningPlan()
         return basePlan.map(Mo2RunIntervals::split).map { workout ->
             // A prova tem distancia e ritmo proprios; o ajuste do ciclo vale so para os treinos.
@@ -685,7 +702,10 @@ open class Mo2TrainingData(
      * As outras, a prova e as ja feitas ficam como no plano.
      */
     fun dayRun(workout: RunningWorkout): RunningWorkout {
-        if (isRunWorkoutCompleted(workout)) return workout
+        runLogFor(workout.id)?.let { log ->
+            val distance = totalRunDistance(workout)
+            return Mo2TrainingLoad.shorten(workout, if (distance > 0.0) askedDistance(log, distance) / distance else 1.0)
+        }
         // Parte sempre do plano, para uma corrida ja ajustada nao encolher de novo.
         val planned = runningWorkoutById(workout.id) ?: workout
         val share = returnShareFor(planned)
@@ -694,11 +714,24 @@ open class Mo2TrainingData(
         return if (readiness.isBlank() || scheduledDayFor(planned) != dayKey()) run else Mo2TrainingLoad.run(run, readiness)
     }
 
+    private fun runLogFor(workoutId: String): JSONObject? {
+        val logs = runLogs()
+        return (0 until logs.length()).map(logs::getJSONObject).firstOrNull { it.optString("run_workout_id") == workoutId }
+    }
+
+    /** Distancia pedida no dia: menor que a do plano quando a corrida foi encurtada pela volta ou pelo check-in. */
+    private fun askedDistance(log: JSONObject, plannedKm: Double): Double =
+        log.optDouble("target_distance_km", plannedKm).takeIf { it > 0.0 }?.coerceAtMost(plannedKm) ?: plannedKm
+
+    /** Repeticoes tem tempo certo e quase nunca passam do limite; so corridas continuas encurtam. */
+    private fun canShorten(workout: RunningWorkout): Boolean =
+        !workout.isRace && (!Mo2RunAdjustment.isQuality(workout) || workout.stages.last().title == Mo2RacePaceLongRuns.StageTitle)
+
     /** Parte da distancia planejada que cabe agora; 1 quando nada muda. */
     fun returnShareFor(workout: RunningWorkout): Double {
         val distance = totalRunDistance(workout)
         val daysAhead = signedDaysBetween(dayKey(), scheduledDayFor(workout)) ?: return 1.0
-        if (workout.isRace || distance <= 0.0 || daysAhead !in -6L..6L) return 1.0
+        if (!canShorten(workout) || distance <= 0.0 || daysAhead !in -6L..6L) return 1.0
         val longest = longestRecentRun() ?: return 1.0
         return Mo2TrainingLoad.returnDistance(distance, longest) / distance
     }
@@ -752,7 +785,7 @@ open class Mo2TrainingData(
             val ranSeconds = log?.optLong("duration_seconds", 0L) ?: 0L
             val measured = log != null && !log.optBoolean("manual", false) && ranKm > 0.0 && ranSeconds > 0L
             Mo2PlannedRunResult(
-                plannedDistanceKm = distance,
+                plannedDistanceKm = if (log == null) distance else askedDistance(log, distance),
                 plannedSpeedKmh = if (seconds > 0L) distance / (seconds / 3600.0) else 0.0,
                 quality = Mo2RunAdjustment.isQuality(workout),
                 done = log != null,
@@ -1117,4 +1150,8 @@ open class Mo2TrainingData(
     fun timeKey() = SimpleDateFormat("HH:mm", Locale("pt", "BR")).format(Date(now()))
 
     fun timestamp() = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date(now()))
+
+    companion object {
+        const val RACE_PACE_KEY = "running_race_pace_longs"
+    }
 }

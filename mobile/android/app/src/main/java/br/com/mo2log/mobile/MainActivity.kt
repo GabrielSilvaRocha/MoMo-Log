@@ -3025,7 +3025,58 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             root.addView(runningFullPlanButton())
             return
         }
+        racePaceOffer()?.let(root::addView)
         root.addView(runningThisWeekPanel())
+    }
+
+    private fun racePaceKmText(km: Double): String = training.loadInputText(km).replace('.', ',')
+
+    /** Depois de um teste, oferece terminar alguns longoes em ritmo de prova. Nada muda sem o toque. */
+    private fun racePaceOffer(): View? {
+        if (prefs.contains(Mo2TrainingData.RACE_PACE_KEY)) return null
+        val forecast = runningRaceForecast()
+        val speed = Mo2RacePaceLongRuns.speedFor(forecast, goalTargetSeconds(), goalTargetDistanceKm()) ?: return null
+        val evidenceDay = forecast!!.evidence.day
+        if (prefs.getString("running_race_pace_dismissed", "") == evidenceDay) return null
+        val choice = Mo2RacePaceChoice(speed, training.addDays(training.dayKey(), 1))
+        val segments = Mo2RacePaceLongRuns.segments(runningPlan, choice, training::scheduledDayFor)
+        if (segments.isEmpty()) return null
+        val runs = runningPlan.filter { it.id in segments }.sortedBy(training::scheduledDayFor)
+        val onSoft = Mo2Colors.OnRunningSoft
+        val box = heroBox(Mo2Colors.RunningSoft)
+        box.addView(label("Treinar o ritmo da prova", onSoft, 22f, true))
+        box.addView(label(
+            "Pelo seu teste, dá para terminar estes longões a " + training.formatSpeed(speed) + ". A distância total não muda.",
+            onSoft, 14f, false,
+        ), matchWrap(top = Mo2Spacing.Xs))
+        box.addView(label(
+            runs.joinToString("\n") { formatDayForDisplay(training.scheduledDayFor(it)) + ": últimos " + racePaceKmText(segments.getValue(it.id)) + " km" },
+            onSoft, 14f, true,
+        ), matchWrap(top = Mo2Spacing.Sm))
+        box.addView(primaryAction("Incluir nos longões") {
+            prefs.edit().putString(Mo2TrainingData.RACE_PACE_KEY, choice.encode()).apply()
+            Toast.makeText(this, "Ritmo da prova incluído nos longões.", Toast.LENGTH_SHORT).show()
+            render()
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(Mo2Spacing.Md) })
+        box.addView(tonalAction("Agora não") {
+            prefs.edit().putString("running_race_pace_dismissed", evidenceDay).apply()
+            render()
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(Mo2Spacing.Sm) })
+        return box
+    }
+
+    /** Linha em Ajustes da corrida para desfazer a escolha. */
+    private fun racePaceSetting(): View? {
+        val choice = Mo2RacePaceChoice.decode(prefs.getString(Mo2TrainingData.RACE_PACE_KEY, null)) ?: return null
+        return lineGroup(listOf(lineRow(
+            "Ritmo de prova nos longões", training.formatSpeed(choice.speedKmh) + " no fim de alguns longões. Tocar para tirar.",
+            iconCircle(Mo2ActionIcon.Target, Mo2Tone.Running, 44),
+        ) {
+            prefs.edit().remove(Mo2TrainingData.RACE_PACE_KEY)
+                .putString("running_race_pace_dismissed", runningRaceForecast()?.evidence?.day.orEmpty()).apply()
+            Toast.makeText(this, "Os longões voltaram ao ritmo leve.", Toast.LENGTH_SHORT).show()
+            render()
+        }), surface).apply { layoutParams = matchWrap(top = Mo2Spacing.Lg) }
     }
 
     private fun runningCycleHeaderPanel(): View {
@@ -3550,7 +3601,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun linkRun(log: JSONObject, workout: RunningWorkout?) {
         if (workout != null) {
-            training.putPlannedRun(log, workout)
+            training.putPlannedRun(log, training.dayRun(workout))
             return
         }
         listOf("run_workout_id", "cycle_id", "plan_week", "scheduled_day", "is_race", "race_day", "target_distance_km").forEach(log::remove)
@@ -3958,6 +4009,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val forecast = runningRaceForecastPanel()
         screen.addView(forecast)
         if (requestedSection == "forecast") pageScrollTarget = forecast
+        racePaceSetting()?.let(screen::addView)
         val coach = runningSmartCoachPanel()
         screen.addView(coach)
         if (requestedSection == "coach") pageScrollTarget = coach
@@ -10060,6 +10112,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val today = training.dayKey()
         editor
             .remove("active_plan_preset")
+            .remove(Mo2TrainingData.RACE_PACE_KEY)
             .remove("running_schedule_overrides")
             .remove("running_goal_schedule_shift_days")
             .remove("running_plan_cycle_id")
@@ -13387,7 +13440,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             .coerceIn(0.60, 1.40)
         prefs.edit().putString(
             "custom_running_plan",
-            runningPlanToJson(effectivePlan, speedOffset, distanceScale).toString(),
+            runningPlanToJson(training.withoutRacePace(effectivePlan), speedOffset, distanceScale).toString(),
         ).apply()
     }
 
