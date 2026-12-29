@@ -13,7 +13,7 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 A ordem, os motivos e os problemas conhecidos estao em [`docs/product/roadmap.md`](docs/product/roadmap.md).
 
-- v13.4.0 - Criacao do proximo ciclo.
+- App do Galaxy Watch: confirmar um treino e uma corrida reais pelo relogio.
 
 ## v8.1.2 - Android Offline Auto Login
 
