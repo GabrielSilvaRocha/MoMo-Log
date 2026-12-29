@@ -11051,6 +11051,14 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         if (!hasMedia) box.addView(label("Imagem de execução ainda não disponível.", muted, 14f, false), matchWrap(bottom = Mo2Spacing.Sm))
         box.addView(technique, matchWrap(bottom = Mo2Spacing.Md))
 
+        val previous = training.previousSetsFor(exercise.name)
+        if (previous.isNotEmpty() && sets.length() > 0) {
+            val today = (0 until sets.length()).map(sets::getJSONObject).map {
+                Mo2LoadSet(it.optString("load").replace(',', '.').toDoubleOrNull() ?: 0.0, it.optString("reps").toIntOrNull() ?: 0, null)
+            }
+            box.addView(label("Última: " + Mo2LoadProgression.setsLabel(previous, ::formatLoad), muted, 14f, false))
+            box.addView(label("Hoje: " + Mo2LoadProgression.setsLabel(today, ::formatLoad), white, 14f, true), matchWrap(bottom = Mo2Spacing.Sm))
+        }
         for (index in 0 until sets.length()) {
             box.addView(plannedSetRow(index, sets.length(), sets.getJSONObject(index)))
         }
@@ -11333,7 +11341,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         sets.put(JSONObject()
             .put("id", UUID.randomUUID().toString())
             .put("load", training.loadInputText(adjustment.nextLoad))
-            .put("reps", training.defaultRepsFor(training.currentExercise().target))
+            .put("reps", repGoalForAddedSet(adjustment, sets.length()))
             .put("done", false))
         training.savePlannedSets(sets)
         renderWorkoutInPlace()
@@ -11636,10 +11644,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
 
         val lastDay = recent.first().optString("day")
-        val repBounds = targetRepBounds(exercise.target)
+        val repBounds = training.targetRepBounds(exercise.target)
         val decision = Mo2LoadProgression.decide(
             sets = recent.filter { it.optString("day") == lastDay }
-                .map { Mo2LoadSet(Mo2ProgressEngine.finiteOrZero(it.optDouble("load")), it.optInt("reps"), reportedRpe(it)) },
+                .map { Mo2LoadSet(Mo2ProgressEngine.finiteOrZero(it.optDouble("load")), it.optInt("reps"), training.reportedRpe(it)) },
             lowReps = repBounds.first,
             highReps = repBounds.second,
             available = training.customAvailableWeightsFor(exercise)?.takeIf { it.isNotEmpty() },
@@ -11691,11 +11699,13 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
         val sets = training.plannedSetsForCurrentExercise()
+        val newLoad = training.loadInputText(adjustment.nextLoad)
+        val goals = training.repGoalsFor(exercise, newLoad, sets.length())
         var changed = 0
         for (i in 0 until sets.length()) {
             val item = sets.getJSONObject(i)
             if (!item.optBoolean("done", false)) {
-                item.put("load", training.loadInputText(adjustment.nextLoad))
+                item.put("load", newLoad).put("reps", goals[i])
                 sets.put(i, item)
                 changed += 1
             }
@@ -11709,6 +11719,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         render()
     }
 
+    private fun repGoalForAddedSet(adjustment: StrengthAdjustment, position: Int): String =
+        training.repGoalsFor(training.currentExercise(), training.loadInputText(adjustment.nextLoad), position + 1).last()
+
     private fun applySmartVolumeToCurrentExercise() {
         val adjustment = strengthAdjustmentFor(training.currentExercise())
         val sets = training.plannedSetsForCurrentExercise()
@@ -11719,7 +11732,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             sets.put(JSONObject()
                 .put("id", UUID.randomUUID().toString())
                 .put("load", training.loadInputText(adjustment.nextLoad))
-                .put("reps", training.defaultRepsFor(training.currentExercise().target))
+                .put("reps", repGoalForAddedSet(adjustment, sets.length()))
                 .put("done", false))
             changed = true
         }
@@ -11744,21 +11757,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         training.savePlannedSets(sets)
         Toast.makeText(this, "Séries ajustadas pelo coach.", Toast.LENGTH_SHORT).show()
         render()
-    }
-
-    /** Esforco que a pessoa informou, sem o valor fixo que versoes antigas gravavam. */
-    private fun reportedRpe(item: JSONObject): Double? = Mo2LoadProgression.reportedRpe(
-        notes = item.optString("notes"),
-        reserveReps = item.optInt("rir", -1).takeIf { it >= 0 },
-        rpe = item.optDouble("rpe", Double.NaN).takeIf { it.isFinite() },
-        informed = item.optBoolean("effort_informed", false),
-    )
-
-    private fun targetRepBounds(target: String): Pair<Int, Int> {
-        val match = Regex("[xX]\\s*(\\d+)(?:\\s*-\\s*(\\d+))?").find(target)
-        val first = match?.groupValues?.getOrNull(1)?.toIntOrNull() ?: training.defaultRepsFor(target).toIntOrNull() ?: 10
-        val second = match?.groupValues?.getOrNull(2)?.toIntOrNull() ?: first
-        return Pair(first.coerceAtLeast(1), second.coerceAtLeast(first))
     }
 
     private fun roundLoad(value: Double): Double = (value * 2.0).roundToInt().toDouble() / 2.0
@@ -12439,7 +12437,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                     bestLoad = load
                     bestExercise = name
                 }
-                val rpe = reportedRpe(item)
+                val rpe = training.reportedRpe(item)
                 if (rpe != null) {
                     rpeSum += rpe
                     rpeCount += 1
@@ -13150,7 +13148,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 weekVolume += volume
                 weekSets += 1
             }
-            val rpe = reportedRpe(item)
+            val rpe = training.reportedRpe(item)
             if (rpe != null) {
                 rpeSum += rpe
                 rpeCount += 1
@@ -13520,7 +13518,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                     while (sets.size < wanted) {
                         val back = removed.removeFirstOrNull()
                         if (back == null) {
-                            sets.add(training.newPlannedSet(training.lastLoadFor(exercise.name), training.defaultRepsFor(exercise.target)))
+                            val load = training.lastLoadFor(exercise.name)
+                            sets.add(training.newPlannedSet(load, training.repGoalsFor(exercise, load, sets.size + 1).last()))
                         } else {
                             sets.add(back.optInt("position", sets.size).coerceIn(0, sets.size), back)
                             back.remove("position")

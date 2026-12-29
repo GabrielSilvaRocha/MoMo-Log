@@ -74,6 +74,33 @@ object Mo2LoadProgression {
         }
     }
 
+    /**
+     * Meta de repeticoes de cada serie de hoje, a partir do ultimo treino. Com a mesma carga repete a ultima vez e
+     * pede uma a mais quando sobraram pelo menos duas; com carga maior recomeca no minimo da faixa.
+     */
+    fun repGoals(previous: List<Mo2LoadSet>, load: Double, count: Int, lowReps: Int, highReps: Int): List<Int> {
+        val rpe = previous.mapNotNull { it.rpe }.takeIf { it.isNotEmpty() }?.average()
+        val extra = if (rpe != null && 10.0 - rpe >= TargetReserveReps) 1 else 0
+        return List(count) { index ->
+            val last = previous.getOrNull(index) ?: previous.lastOrNull()
+            when {
+                last == null || load > last.load + SameLoad -> lowReps
+                load < last.load - SameLoad -> last.reps.coerceIn(lowReps, highReps)
+                else -> (last.reps + extra).coerceIn(lowReps, highReps)
+            }
+        }
+    }
+
+    /** "10, 10 e 8 com 20 kg"; a carga so aparece uma vez quando nao muda. */
+    fun setsLabel(sets: List<Mo2LoadSet>, formatLoad: (Double) -> String): String {
+        fun joined(items: List<String>) =
+            if (items.size < 2) items.joinToString() else items.dropLast(1).joinToString(", ") + " e " + items.last()
+        val sameLoad = sets.all { abs(it.load - sets.first().load) < SameLoad }
+        if (!sameLoad) return joined(sets.map { it.reps.toString() + " com " + formatLoad(it.load) })
+        val reps = joined(sets.map { it.reps.toString() })
+        return if (sets.first().load > 0.0) reps + " com " + formatLoad(sets.first().load) else "$reps repetições"
+    }
+
     private fun higher(load: Double, available: List<Double>?, step: (Double) -> Double): Double =
         if (available == null) half(load + step(load))
         else available.filter { it > load + SameLoad }.minOrNull() ?: load

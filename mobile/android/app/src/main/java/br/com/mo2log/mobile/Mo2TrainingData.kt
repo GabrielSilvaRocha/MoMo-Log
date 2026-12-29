@@ -316,11 +316,11 @@ open class Mo2TrainingData(
 
         val defaults = JSONArray()
         val count = defaultSetCountFor(exercise.target)
-        val reps = defaultRepsFor(exercise.target)
         val load = lastLoadFor(exercise.name)
         val level = todayLoadLevel()
+        val goals = repGoalsFor(exercise, load, count)
         for (index in 0 until count) {
-            defaults.put(newPlannedSet(load, reps).also { applyLoadLevel(exercise, it, level) })
+            defaults.put(newPlannedSet(load, goals[index]).also { applyLoadLevel(exercise, it, level) })
         }
         prefs.edit().putString(key, defaults.toString()).apply()
         return defaults
@@ -392,6 +392,41 @@ open class Mo2TrainingData(
         val afterX = Regex("[xX]\\s*(\\d+)").find(target)?.groupValues?.getOrNull(1)
         if (!afterX.isNullOrBlank()) return afterX
         return if (target.contains("s", ignoreCase = true)) "10" else "10"
+    }
+
+    fun targetRepBounds(target: String): Pair<Int, Int> {
+        val match = Regex("[xX]\\s*(\\d+)(?:\\s*-\\s*(\\d+))?").find(target)
+        val first = match?.groupValues?.getOrNull(1)?.toIntOrNull() ?: defaultRepsFor(target).toIntOrNull() ?: 10
+        val second = match?.groupValues?.getOrNull(2)?.toIntOrNull() ?: first
+        return Pair(first.coerceAtLeast(1), second.coerceAtLeast(first))
+    }
+
+    /** Esforco que a pessoa informou, sem o valor fixo que versoes antigas gravavam. */
+    fun reportedRpe(item: JSONObject): Double? = Mo2LoadProgression.reportedRpe(
+        notes = item.optString("notes"),
+        reserveReps = item.optInt("rir", -1).takeIf { it >= 0 },
+        rpe = item.optDouble("rpe", Double.NaN).takeIf { it.isFinite() },
+        informed = item.optBoolean("effort_informed", false),
+    )
+
+    /** Series do ultimo treino antes de hoje, na ordem em que foram feitas. */
+    fun previousSetsFor(exercise: String): List<Mo2LoadSet> {
+        val today = dayKey()
+        val logs = allLogs()
+        val past = (0 until logs.length()).map(logs::getJSONObject)
+            .filter { it.optString("exercise") == exercise && it.optString("day") < today }
+        val usable = past.filterNot { it.optBoolean("reduced_day", false) }.ifEmpty { past }
+        val lastDay = usable.lastOrNull()?.optString("day") ?: return emptyList()
+        return usable.filter { it.optString("day") == lastDay }
+            .map { Mo2LoadSet(Mo2ProgressEngine.finiteOrZero(it.optDouble("load")), it.optInt("reps"), reportedRpe(it)) }
+    }
+
+    /** Repeticoes de cada serie de hoje com [load]. Dia de treino reduzido fica no minimo da faixa. */
+    fun repGoalsFor(exercise: ExercisePlan, load: String, count: Int): List<String> {
+        val (low, high) = targetRepBounds(exercise.target)
+        val previous = if (todayLoadLevel() == Mo2LoadLevel.Normal) previousSetsFor(exercise.name) else emptyList()
+        return Mo2LoadProgression.repGoals(previous, load.replace(',', '.').toDoubleOrNull() ?: 0.0, count, low, high)
+            .map(Int::toString)
     }
 
     /** Series mais novas primeiro. Dias de treino reduzido so contam quando nao ha nenhum treino normal. */
