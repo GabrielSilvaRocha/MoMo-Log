@@ -2,7 +2,7 @@
 
 Revisado em 26/12/2026, na versão 13.0.0, e atualizado com a 13.3.2. Este é o único lugar com as próximas entregas; o que já foi publicado, versão por versão, está no [README](../../README.md).
 
-**Meta que ordena as prioridades:** prova de 13 km em 27/03/2027, em 80 minutos. Primeiro vem o que melhora o treino até lá; depois, o que o ciclo seguinte precisa.
+**Meta que ordena as prioridades:** prova de 13 km em 27/03/2027, em 80 minutos. O planejamento vai até ela.
 
 ## O que já funciona
 
@@ -21,7 +21,7 @@ Conferido no código da `main` (78b10c6). "Em uso real" quer dizer confirmado no
 
 ## Problemas encontrados na revisão da 13.0.0
 
-Os itens 1, 5 e 6 foram resolvidos na 13.1.0; o item 2, na 13.2.0; o item 3, na 13.3.0.
+Os itens 1, 5 e 6 foram resolvidos na 13.1.0; o item 2, na 13.2.0; o item 3, na 13.3.0. O item 4 aguarda a escolha da próxima prova.
 
 1. **A sugestão de carga quase nunca manda subir.** Toda série marcada no treino é gravada com RPE 8 e RIR 2 fixos (`completePlannedSet`, em `MainActivity.kt`), e a regra só sobe a carga com RPE médio de até 7,5 (`strengthAdjustmentFor`). Só escapa quem corrige o RPE no histórico ou registra a série pelo catálogo.
 2. **A semana leve e o check-in não mudam a musculação do plano atual.** `effectiveStrengthPlan` só age em treinos cujo id começa com `5k-2026-08-16-strength-`. Os treinos do plano de 13 km usam `13k-2027-strength-`, então a semana da prova viria com o volume normal. Apenas a véspera já vira descanso.
@@ -34,7 +34,7 @@ Os itens 1, 5 e 6 foram resolvidos na 13.1.0; o item 2, na 13.2.0; o item 3, na 
 
 As datas são sugestões, contadas de trás para a frente a partir da prova.
 
-### App para o Galaxy Watch 4 (antes da 13.4.0)
+### App para o Galaxy Watch 4
 
 O relógio espelha e comanda o treino; o progresso fica só no celular. Uma versão por vez:
 
@@ -43,15 +43,6 @@ O relógio espelha e comanda o treino; o progresso fica só no celular. Uma vers
 3. Corrida no relógio: etapa, velocidade, pausa e encerramento. Pronta na 13.3.3, falta uma corrida real. Batimentos ficam para depois.
 
 Pronto quando: um treino e uma corrida comandados pelo relógio gerarem os mesmos registros que no celular.
-
-### 13.4.0 - Próximo ciclo (até 21/03)
-
-- Criar um ciclo a partir da tela de conclusão: data, distância, dias por semana e ponto de partida pelo histórico.
-- Aceitar um ciclo sem prova.
-- Resumo do ciclo encerrado: planejado e feito, evolução de carga e de ritmo.
-- Retirar o que resta preso ao plano de 5 km de agosto de 2026.
-
-Pronto quando: for possível começar outro ciclo sem importar arquivo e sem perder registros.
 
 ## Depois da prova
 
@@ -70,6 +61,7 @@ Pronto quando: for possível começar outro ciclo sem importar arquivo e sem per
 
 ## Fora do plano por enquanto
 
+- **Próximo ciclo de treinos:** retirado em 28/12/2026 a pedido do Gabriel. Só entra no planejamento quando ele decidir a próxima prova.
 - **GPS próprio:** desnecessário, porque as corridas de rua são gravadas no Strava.
 - **Web e servidor:** parados desde julho e sem uso pelo Android. Só recebem conserto se as verificações falharem.
 - **Aviso "Qual versão manter?" desnecessário com dois celulares na mesma conta:** adiado pelo Gabriel em 26/12/2026; volta se incomodar.
