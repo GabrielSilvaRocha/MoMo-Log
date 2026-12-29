@@ -135,11 +135,12 @@ class Mo2WaveProgressView(
             val amplitude = min(height / 2f - stroke / 2f, context.mo2Dp(3).toFloat()).coerceAtLeast(0f) * waveLevel
             val length = context.mo2Dp(22).toFloat()
             val phase = phase
+            val step = context.mo2Dp(3) / 2f
             path.reset()
             path.moveTo(start, y - sin(phase) * amplitude)
             var x = start
             while (x < split) {
-                x = min(x + 2f, split)
+                x = min(x + step, split)
                 path.lineTo(x, y + sin((x - start) / length * 2f * PI.toFloat() - phase) * amplitude)
             }
             canvas.drawPath(path, paint)

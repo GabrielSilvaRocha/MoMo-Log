@@ -62,6 +62,7 @@ import android.widget.Switch
 import android.widget.TextView
 import br.com.mo2log.mobile.ui.Mo2Fonts
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.graphics.drawable.InsetDrawable
 import android.widget.Toast
 import br.com.mo2log.mobile.bluetooth.BluetoothCallbackDispatcher
@@ -1118,10 +1119,15 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         pageScrollTarget?.let { target ->
             scrollPageToTarget(root, target)
         } ?: previousWorkoutScroll?.let { scrollY ->
-            scroll.post {
-                val maxScroll = (root.height - scroll.height).coerceAtLeast(0)
-                scroll.scrollTo(0, scrollY.coerceIn(0, maxScroll))
-            }
+            // Antes do primeiro desenho, para a pagina nao piscar no topo.
+            scroll.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    scroll.viewTreeObserver.removeOnPreDrawListener(this)
+                    val maxScroll = (root.height - scroll.height).coerceAtLeast(0)
+                    scroll.scrollTo(0, scrollY.coerceIn(0, maxScroll))
+                    return true
+                }
+            })
         }
 
         shownRunId = training.activeRunningWorkout()?.id

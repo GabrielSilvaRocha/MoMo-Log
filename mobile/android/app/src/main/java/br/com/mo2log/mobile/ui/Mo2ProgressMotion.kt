@@ -143,7 +143,8 @@ abstract class Mo2ProgressMotionView(
         Mo2ProgressMemory.keep(memoryKey, shown, waveLevel)
         invalidate()
         val flowing = wavy && !still && fraction > 0f && (waving || waveLevel > 0f)
-        if (shown != fraction || flowing) scheduleAfter(0L)
+        // So a transicao curta usa todos os quadros; a onda corre o tempo todo e gasta metade ou menos.
+        if (shown != fraction && !steady) scheduleAfter(0L) else if (shown != fraction || flowing) scheduleAfter(WAVE_FRAME_MILLIS)
     }
 
     private fun scheduleAfter(delay: Long) {
@@ -175,6 +176,8 @@ abstract class Mo2ProgressMotionView(
     }
 
     private companion object {
+        /** Com a espera pelo quadro seguinte da tela, cerca de 30 por segundo. */
+        const val WAVE_FRAME_MILLIS = 28L
         const val OFFSCREEN_CHECK_MILLIS = 150L
         /** Saltos maiores, como a troca de etapa, usam a transicao normal. */
         const val STEADY_LIMIT = 0.25f
