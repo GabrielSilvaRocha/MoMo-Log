@@ -429,6 +429,13 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.4.6
+
+- Depois de 3 semanas sem um exercicio, ele volta com carga cerca de 10% menor e uma serie a menos. Depois de 6 semanas, cerca de 20% menor. As repeticoes recomecam no minimo da faixa.
+- Quando faltaram corridas, as desta semana ficam no maximo 10% acima da maior corrida dos ultimos 30 dias, e nunca abaixo de metade do plano. O ritmo nao muda.
+- A corrida encurtada explica o motivo na descricao. O plano salvo e a prova nao mudam, e as proximas semanas voltam conforme a pessoa corre.
+- Android usa versionCode 1346 e versionName 13.4.6 no celular; o relogio segue na 13.3.3.
+
 ## v13.4.5
 
 - Quando o proximo peso e mais de 10% maior, o app pede ate 3 repeticoes alem da faixa antes de subir. Depois sobe so a primeira serie, e mais uma a cada treino que for bem.

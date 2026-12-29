@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** Quanto do treino planejado vale hoje, do mais leve ajuste ao maior. */
@@ -29,6 +30,9 @@ object Mo2TrainingLoad {
     private const val RaceWeekDays = 6L
     private const val MinimumSets = 2
     private const val SameLoad = 0.001
+    private const val ReturnTolerance = 1.15
+    private const val ReturnGrowth = 1.10
+    private val titleDistance = Regex("(\\d+(?:[.,]\\d+)?) km")
     private val leadingSets = Regex("^(\\s*)(\\d+)(?=\\s*[xX×])")
 
     /** A semana da prova sao os 6 dias anteriores e o proprio dia, qualquer que seja o dia da semana. */
@@ -98,6 +102,30 @@ object Mo2TrainingLoad {
                 speedKmh = ((stage.speedKmh * speedShare * 10.0).roundToInt() / 10.0).coerceAtLeast(minOf(4.0, stage.speedKmh)),
             )
         })
+    }
+
+    /**
+     * Distancia segura para a proxima corrida quando faltaram treinos: ate 10% acima da maior dos ultimos 30 dias, e
+     * nunca menos que metade do plano. Uma semana normal do plano passa um pouco disso e fica como esta.
+     * @param longestKm zero quando nao houve corrida no periodo
+     */
+    fun returnDistance(plannedKm: Double, longestKm: Double): Double {
+        if (plannedKm <= longestKm * ReturnTolerance) return plannedKm
+        val limit = floor(longestKm * ReturnGrowth * 10.0 + SameLoad) / 10.0
+        return limit.coerceAtLeast(plannedKm / 2.0).coerceAtMost(plannedKm)
+    }
+
+    /** Encurta as etapas por igual e acerta a distancia que o titulo mostra. */
+    fun shorten(planned: RunningWorkout, share: Double): RunningWorkout {
+        if (planned.isRace || share >= 1.0 || share <= 0.0) return planned
+        val stages = planned.stages.map { it.copy(distanceKm = ((it.distanceKm * share * 100.0).roundToInt() / 100.0).coerceAtLeast(0.05)) }
+        val before = planned.stages.sumOf { it.distanceKm }
+        val title = titleDistance.replace(planned.title) { match ->
+            val shown = match.groupValues[1].replace(',', '.').toDoubleOrNull()
+            if (shown == null || abs(shown - before) > 0.05) match.value
+            else Mo2RaceForecastRules.distanceLabel(stages.sumOf { it.distanceKm })
+        }
+        return planned.copy(title = title, stages = stages)
     }
 
     fun mondayOf(day: String): String? =

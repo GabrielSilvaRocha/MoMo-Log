@@ -315,8 +315,8 @@ open class Mo2TrainingData(
         if (stored.length() > 0) return stored
 
         val defaults = JSONArray()
-        val count = defaultSetCountFor(exercise.target)
         val level = todayLoadLevel()
+        val count = startSetCountFor(exercise, level)
         val loads = List(count) { startLoadFor(exercise, it) }
         val goals = repGoalsFor(exercise, loads)
         for (index in 0 until count) {
@@ -421,9 +421,33 @@ open class Mo2TrainingData(
             .map { Mo2LoadSet(Mo2ProgressEngine.finiteOrZero(it.optDouble("load")), it.optInt("reps"), reportedRpe(it)) }
     }
 
+    /** Dias desde o ultimo treino com este exercicio, sem contar hoje. */
+    fun daysAwayFrom(exercise: String): Long? {
+        val today = dayKey()
+        val logs = allLogs()
+        val last = (0 until logs.length()).map(logs::getJSONObject)
+            .filter { it.optString("exercise") == exercise }
+            .map { it.optString("day") }
+            .filter { it < today }
+            .maxOrNull() ?: return null
+        return signedDaysBetween(last, today)
+    }
+
+    fun comebackLevelFor(exercise: String): Mo2LoadLevel? = Mo2LoadProgression.comebackLevel(daysAwayFrom(exercise))
+
+    /** Na volta de uma pausa o exercicio abre com uma serie a menos. Um dia ja reduzido nao perde outra. */
+    fun startSetCountFor(exercise: ExercisePlan, level: Mo2LoadLevel = todayLoadLevel()): Int {
+        val planned = defaultSetCountFor(exercise.target)
+        if (level != Mo2LoadLevel.Normal || comebackLevelFor(exercise.name) == null) return planned
+        return Mo2TrainingLoad.sets(planned, Mo2LoadLevel.Tired)
+    }
+
     /** Carga com que a serie abre: a ultima usada. Se so as primeiras series tinham subido, cada uma repete a sua. */
     fun startLoadFor(exercise: ExercisePlan, index: Int): String {
         val previous = previousSetsFor(exercise.name)
+        comebackLevelFor(exercise.name)?.let { level ->
+            return loadInputText(reducedLoad(exercise, previous.maxOfOrNull { it.load } ?: 0.0, level))
+        }
         if (Mo2LoadProgression.raisedSets(previous, usableWeightsFor(exercise), ::smartLoadStep) == 0) return lastLoadFor(exercise.name)
         return loadInputText((previous.getOrNull(index) ?: previous.last()).load)
     }
@@ -431,7 +455,8 @@ open class Mo2TrainingData(
     /** Repeticoes de cada serie de hoje com as cargas de [loads]. Dia de treino reduzido fica no minimo da faixa. */
     fun repGoalsFor(exercise: ExercisePlan, loads: List<String>, level: Mo2LoadLevel = todayLoadLevel()): List<String> {
         val (low, high) = targetRepBounds(exercise.target)
-        val previous = if (level == Mo2LoadLevel.Normal) previousSetsFor(exercise.name) else emptyList()
+        val normal = level == Mo2LoadLevel.Normal && comebackLevelFor(exercise.name) == null
+        val previous = if (normal) previousSetsFor(exercise.name) else emptyList()
         val weights = usableWeightsFor(exercise)
         return Mo2LoadProgression.repGoals(previous, loads.map { it.replace(',', '.').toDoubleOrNull() ?: 0.0 }, low) { load ->
             Mo2LoadProgression.topReps(load, high, weights, ::smartLoadStep)
@@ -655,11 +680,47 @@ open class Mo2TrainingData(
         return runningPlan.filter { it.week == week }.ifEmpty { runningPlan.take(5) }.map(::dayRun)
     }
 
-    /** A corrida de hoje com o ajuste do check-in; as outras, a prova e as ja feitas ficam como no plano. */
+    /**
+     * A corrida como deve ser feita: a de hoje segue o check-in, e a desta semana encurta quando faltaram treinos.
+     * As outras, a prova e as ja feitas ficam como no plano.
+     */
     fun dayRun(workout: RunningWorkout): RunningWorkout {
+        if (isRunWorkoutCompleted(workout)) return workout
+        // Parte sempre do plano, para uma corrida ja ajustada nao encolher de novo.
+        val planned = runningWorkoutById(workout.id) ?: workout
+        val share = returnShareFor(planned)
+        val run = shortenedRun(planned, share)
         val readiness = runReadiness()
-        if (readiness.isBlank() || scheduledDayFor(workout) != dayKey() || isRunWorkoutCompleted(workout)) return workout
-        return Mo2TrainingLoad.run(workout, readiness)
+        return if (readiness.isBlank() || scheduledDayFor(planned) != dayKey()) run else Mo2TrainingLoad.run(run, readiness)
+    }
+
+    /** Parte da distancia planejada que cabe agora; 1 quando nada muda. */
+    fun returnShareFor(workout: RunningWorkout): Double {
+        val distance = totalRunDistance(workout)
+        val daysAhead = signedDaysBetween(dayKey(), scheduledDayFor(workout)) ?: return 1.0
+        if (workout.isRace || distance <= 0.0 || daysAhead !in -6L..6L) return 1.0
+        val longest = longestRecentRun() ?: return 1.0
+        return Mo2TrainingLoad.returnDistance(distance, longest) / distance
+    }
+
+    /** Maior corrida dos ultimos 30 dias, zero se nao houve nenhuma; nulo para quem nunca registrou. */
+    fun longestRecentRun(): Double? {
+        val logs = runLogs()
+        if (logs.length() == 0) return null
+        val oldest = addDays(dayKey(), -30)
+        return (0 until logs.length()).map(logs::getJSONObject)
+            .filter { it.optString("day") >= oldest }
+            .maxOfOrNull { it.optDouble("distance", 0.0).takeIf(Double::isFinite) ?: 0.0 } ?: 0.0
+    }
+
+    fun shortenedRun(workout: RunningWorkout, share: Double): RunningWorkout {
+        if (share >= 1.0) return workout
+        val longest = longestRecentRun() ?: 0.0
+        val reason = if (longest > 0.0) "sua maior corrida em 30 dias foi de " + Mo2RaceForecastRules.distanceLabel(longest) else "você ficou 30 dias sem correr"
+        val shorter = Mo2TrainingLoad.shorten(workout, share)
+        return shorter.copy(
+            description = ("Mais curta que os " + Mo2RaceForecastRules.distanceLabel(totalRunDistance(workout)) + " do plano, porque " + reason + ". " + workout.description).trim(),
+        )
     }
 
     fun runReadiness(): String = if (isFullTrainingToday()) "" else readinessStatus()

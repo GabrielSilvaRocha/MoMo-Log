@@ -103,4 +103,25 @@ class Mo2TrainingLoadTest {
         assertEquals(setOf("2027-01-04"), Mo2TrainingLoad.shiftWeeks(setOf("2027-01-11"), -6L))
         assertEquals("2026-12-28", Mo2TrainingLoad.mondayOf("2027-01-03"))
     }
+
+    @Test
+    fun aRunAfterMissedWeeksGrowsAtMostTenPercent() {
+        assertEquals(9.5, Mo2TrainingLoad.returnDistance(9.5, 8.5), 0.001)
+        assertEquals(8.8, Mo2TrainingLoad.returnDistance(11.0, 8.0), 0.001)
+        assertEquals(5.5, Mo2TrainingLoad.returnDistance(11.0, 4.0), 0.001)
+        assertEquals(5.0, Mo2TrainingLoad.returnDistance(10.0, 0.0), 0.001)
+        assertEquals(6.0, Mo2TrainingLoad.returnDistance(6.0, 12.0), 0.001)
+    }
+
+    @Test
+    fun aShorterRunKeepsPaceAndFixesTheTitle() {
+        fun run(title: String, race: Boolean = false) =
+            RunningWorkout("r", 1, "Segunda", 1, title, "", "", listOf(RunningStage("Longão", 11.0, 8.4, "")), isRace = race)
+        val shorter = Mo2TrainingLoad.shorten(run("Longão leve — 11 km"), 0.8)
+        assertEquals("Longão leve — 8.8 km".replace('.', ','), shorter.title)
+        assertEquals(8.8, shorter.stages.single().distanceKm, 0.001)
+        assertEquals(8.4, shorter.stages.single().speedKmh, 0.001)
+        assertEquals("3 × 1 km", Mo2TrainingLoad.shorten(run("3 × 1 km"), 0.8).title)
+        assertEquals(11.0, Mo2TrainingLoad.shorten(run("Prova", race = true), 0.8).stages.single().distanceKm, 0.001)
+    }
 }
