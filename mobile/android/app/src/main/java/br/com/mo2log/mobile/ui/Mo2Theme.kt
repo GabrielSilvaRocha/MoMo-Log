@@ -84,9 +84,12 @@ object Mo2Theme {
         Mo2Colors.palette = if (usesWallpaperColors(activity)) wallpaperPalette(activity, brand) else brand
         val base = if (dark) R.style.AppTheme_Dark else R.style.AppTheme_Light
         activity.setTheme(base)
-        // setTheme ignora um tema repetido; reaplicar remove as cores do destaque anterior.
-        activity.theme.applyStyle(base, true)
-        accentOverlay(accent(activity), dark)?.let { activity.theme.applyStyle(it, true) }
+        // Um tema novo a cada troca: somar estilos ao mesmo tema faz o Android devolver fundos de menu
+        // e dialogo guardados com a cor anterior.
+        val fresh = activity.resources.newTheme()
+        fresh.applyStyle(base, true)
+        accentOverlay(accent(activity), dark)?.let { fresh.applyStyle(it, true) }
+        activity.theme.setTo(fresh)
         activity.window.setBackgroundDrawable(ColorDrawable(Mo2Colors.Background))
         applySystemBars(activity, dark)
     }

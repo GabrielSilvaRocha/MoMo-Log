@@ -10276,7 +10276,14 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val picker = LinearLayout(this)
         picker.orientation = LinearLayout.VERTICAL
         picker.addView(label("Cor de destaque", white, 16f, true))
-        Mo2Accent.values().toList().chunked(4).forEach { accents ->
+        // Com letra muito grande, menos colunas para os nomes caberem inteiros.
+        val textScale = resources.configuration.fontScale * accessibleTextSize(14f) / 14f
+        val columns = when {
+            textScale > 1.6f -> 2
+            textScale > 1.2f -> 3
+            else -> 4
+        }
+        Mo2Accent.values().toList().chunked(columns).forEach { accents ->
             val row = LinearLayout(this)
             row.orientation = LinearLayout.HORIZONTAL
             accents.forEach { accent ->
@@ -10307,6 +10314,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 }
                 row.addView(option, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             }
+            repeat(columns - accents.size) { row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)) }
             picker.addView(row, matchWrap(top = Mo2Spacing.Md))
         }
         return picker
@@ -10969,7 +10977,11 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             val chip = label(position, android.graphics.Color.WHITE, 13f, true)
             chip.gravity = Gravity.CENTER
             chip.setPadding(dp(Mo2Spacing.Md), 0, dp(Mo2Spacing.Md), 0)
-            chip.background = rounded(0xD00A140C.toInt(), dp(10))
+            val chipColor = when (val accent = Mo2Theme.accent(this)) {
+                Mo2Accent.Green -> 0xD00A140C.toInt()
+                else -> Mo2Palettes.of(accent, dark = true).background and 0x00FFFFFF or (0xD0 shl 24)
+            }
+            chip.background = rounded(chipColor, dp(10))
             frame.addView(chip, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, dp(32)).apply {
                 setMargins(dp(14), dp(14), 0, 0)
             })
