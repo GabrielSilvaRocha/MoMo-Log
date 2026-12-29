@@ -124,4 +124,23 @@ class Mo2TrainingLoadTest {
         assertEquals("3 × 1 km", Mo2TrainingLoad.shorten(run("3 × 1 km"), 0.8).title)
         assertEquals(11.0, Mo2TrainingLoad.shorten(run("Prova", race = true), 0.8).stages.single().distanceKm, 0.001)
     }
+
+    private val weeklyKm = listOf(21.9, 24.1, 19.8, 24.3, 26.2, 20.5, 28.0, 26.5, 24.2, 26.5, 26.0, 16.5, 23.9)
+        .mapIndexed { index, km -> java.time.LocalDate.parse("2026-12-28").plusWeeks(index.toLong()).toString() to km }.toMap()
+
+    @Test
+    fun lightWeeksFollowTheRunningPlan() {
+        assertEquals(
+            listOf("2027-01-11", "2027-02-01", "2027-02-22", "2027-03-15"),
+            Mo2TrainingLoad.suggestLightWeeks(weeklyKm, "2027-03-27", "2026-12-29"),
+        )
+        // A semana que ja comecou fica de fora.
+        assertEquals(
+            listOf("2027-02-01", "2027-02-22", "2027-03-15"),
+            Mo2TrainingLoad.suggestLightWeeks(weeklyKm, "2027-03-27", "2027-01-12"),
+        )
+        assertEquals(emptyList<String>(), Mo2TrainingLoad.suggestLightWeeks(weeklyKm, null, "2026-12-29"))
+        assertEquals(emptyList<String>(), Mo2TrainingLoad.suggestLightWeeks(weeklyKm, "2027-03-27", "2027-03-20"))
+        assertEquals(emptyList<String>(), Mo2TrainingLoad.suggestLightWeeks(emptyMap(), "2027-03-27", "2026-12-29"))
+    }
 }

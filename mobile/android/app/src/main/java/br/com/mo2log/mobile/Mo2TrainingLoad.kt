@@ -30,6 +30,9 @@ object Mo2TrainingLoad {
     private const val RaceWeekDays = 6L
     private const val MinimumSets = 2
     private const val SameLoad = 0.001
+    private const val LightDrop = 0.9
+    private const val SmallDrop = 0.95
+    private const val MostWeeksApart = 4L
     private const val ReturnTolerance = 1.15
     private const val ReturnGrowth = 1.10
     private val titleDistance = Regex("(\\d+(?:[.,]\\d+)?) km")
@@ -127,6 +130,35 @@ object Mo2TrainingLoad {
         }
         return planned.copy(title = title, stages = stages)
     }
+
+    /**
+     * Semanas que combinam com um treino de forca mais leve: aquelas em que a corrida ja cai mais de 10%. Quando duas
+     * ficam longe demais, entra a semana do meio com a maior queda.
+     * @param kilometers quilometros de corrida de cada semana, pela segunda-feira
+     * @param raceDay a semana da prova ja e leve por conta propria
+     */
+    fun suggestLightWeeks(kilometers: Map<String, Double>, raceDay: String?, today: String): List<String> {
+        val race = raceDay?.let(::parse) ?: return emptyList()
+        val current = mondayOf(today) ?: return emptyList()
+        val raceMonday = mondayOf(race.toString()) ?: return emptyList()
+        fun change(week: String): Double? {
+            val before = parse(week)?.minusDays(7L)?.let { kilometers[it.toString()] }?.takeIf { it > 0.0 } ?: return null
+            return kilometers.getValue(week) / before
+        }
+        // A semana atual ja comecou e as que vem depois da prova nao contam.
+        val changes = kilometers.keys.filter { it > current && it < raceMonday }
+            .mapNotNull { week -> change(week)?.let { week to it } }.toMap()
+        val light = changes.filterValues { it < LightDrop }.keys.sorted()
+        val between = light.zipWithNext().mapNotNull { (first, second) ->
+            if (weeksBetween(first, second) <= MostWeeksApart) return@mapNotNull null
+            changes.filter { (week, value) ->
+                value < SmallDrop && weeksBetween(first, week) >= 2L && weeksBetween(week, second) >= 2L
+            }.minByOrNull { it.value }?.key
+        }
+        return (light + between).sorted()
+    }
+
+    private fun weeksBetween(from: String, to: String): Long = ChronoUnit.WEEKS.between(parse(from), parse(to))
 
     fun mondayOf(day: String): String? =
         parse(day)?.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))?.toString()
