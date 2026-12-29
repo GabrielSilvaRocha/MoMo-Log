@@ -429,6 +429,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.5.0
+
+- A tela fica onde estava depois de cada toque, em todas as abas. Voltar de uma tela interna tambem recupera a posicao, e o registro do Historico abre no lugar.
+- Trocar de aba desliza a pagina no sentido da barra, e a marca corre ate a nova aba. Telas internas entram pela direita e voltam pela esquerda. Tocar na aba atual volta ao comeco dela.
+- Concluir uma serie anima a linha e o visto, com vibracao leve. O fim do descanso e o fim do treino vibram, mesmo com a tela apagada (nova permissao VIBRATE, sem pedido ao usuario).
+- Botoes mudam de forma ao toque e os paineis fecham descendo. Com movimento reduzido, nada disso se move.
+- Android usa versionCode 1350 e versionName 13.5.0 no celular; o relogio segue na 13.3.3.
+
 ## v13.4.8
 
 - O app sugere semanas leves de musculacao nas semanas em que a corrida ja diminui mais de 10%. Quando duas ficam a mais de 4 semanas uma da outra, sugere tambem uma no meio.

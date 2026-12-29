@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
-import android.graphics.drawable.StateListDrawable
 
 object Mo2Drawables {
     fun rounded(
@@ -28,21 +27,16 @@ object Mo2Drawables {
         disabledColor: Int = Mo2Colors.Disabled,
         radiusDp: Int = Mo2Radius.Md,
         strokeColor: Int? = null,
-    ): StateListDrawable {
-        val states = StateListDrawable()
-        states.addState(
-            intArrayOf(-android.R.attr.state_enabled),
-            rounded(context, disabledColor, radiusDp),
-        )
-        states.addState(
-            intArrayOf(android.R.attr.state_pressed),
-            rounded(context, pressedColor, radiusDp, strokeColor),
-        )
-        states.addState(
-            intArrayOf(),
-            rounded(context, color, radiusDp, strokeColor),
-        )
-        return states
+    ): GradientDrawable = Mo2MorphDrawable(context, context.mo2Dp(radiusDp).toFloat()).apply {
+        setColor(ColorStateList(
+            arrayOf(
+                intArrayOf(-android.R.attr.state_enabled),
+                intArrayOf(android.R.attr.state_pressed),
+                intArrayOf(),
+            ),
+            intArrayOf(disabledColor, pressedColor, color),
+        ))
+        if (strokeColor != null && strokeColor != Mo2Colors.Border) setStroke(context.mo2Dp(1), strokeColor)
     }
 
     fun rippleForeground(

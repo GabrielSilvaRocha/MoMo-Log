@@ -86,6 +86,7 @@ class Mo2VoiceCoach(private val context: Context, private val isRunVoiceEnabled:
 
     override fun restFinished() {
         cancelRestAlert()
+        Mo2Haptics.restFinished(context)
         if (ready) {
             val id = "mo2log_rest_" + System.currentTimeMillis()
             restUtteranceId = id
