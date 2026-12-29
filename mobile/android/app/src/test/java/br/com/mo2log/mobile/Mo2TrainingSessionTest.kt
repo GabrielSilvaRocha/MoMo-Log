@@ -301,5 +301,21 @@ class Mo2TrainingSessionTest {
         session.beginRunningWorkout(shorter)
         assertEquals(8.8, session.totalRunDistance(session.activeRunningWorkout()!!), 0.001)
         assertEquals(11.0, session.totalRunDistance(session.runningWorkoutById("a")!!), 0.001)
+
+        // Quem segue a corrida encurtada fez o que foi pedido, e ela continua com a distancia feita.
+        session.saveRunCompletion(shorter, manual = true)
+        assertEquals(8.8, session.plannedRunResults("2026-12-28").single().plannedDistanceKm, 0.001)
+        assertEquals("Longão leve — 8,8 km", session.dayRun(session.runningWorkoutById("a")!!).title)
+    }
+
+    @Test
+    fun intervalsKeepTheirTimesAfterMissedRuns() {
+        fun stage(title: String, km: Double, speed: Double) = org.json.JSONObject().put("title", title).put("distanceKm", km).put("speedKmh", speed)
+        prefs.edit().putString("custom_running_plan", JSONArray().put(org.json.JSONObject()
+            .put("id", "q").put("week", 1).put("dayIndex", 1).put("title", "Blocos").put("scheduledDate", "2026-12-28")
+            .put("stages", JSONArray().put(stage("Aquecimento", 2.0, 8.8)).put(stage("Bloco", 4.0, 10.2)).put(stage("Soltura", 1.0, 8.5)))).toString())
+            .putString("run_logs", JSONArray().put(org.json.JSONObject().put("day", "2026-12-10").put("distance", 4.0)).toString()).apply()
+
+        assertEquals(7.0, session.totalRunDistance(session.dayRun(session.runningWorkoutById("q")!!)), 0.001)
     }
 }
