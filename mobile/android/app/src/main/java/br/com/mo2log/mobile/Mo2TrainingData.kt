@@ -316,11 +316,11 @@ open class Mo2TrainingData(
 
         val defaults = JSONArray()
         val count = defaultSetCountFor(exercise.target)
-        val load = lastLoadFor(exercise.name)
         val level = todayLoadLevel()
-        val goals = repGoalsFor(exercise, load, count)
+        val loads = List(count) { startLoadFor(exercise, it) }
+        val goals = repGoalsFor(exercise, loads)
         for (index in 0 until count) {
-            defaults.put(newPlannedSet(load, goals[index]).also { applyLoadLevel(exercise, it, level) })
+            defaults.put(newPlannedSet(loads[index], goals[index]).also { applyLoadLevel(exercise, it, level) })
         }
         prefs.edit().putString(key, defaults.toString()).apply()
         return defaults
@@ -421,13 +421,25 @@ open class Mo2TrainingData(
             .map { Mo2LoadSet(Mo2ProgressEngine.finiteOrZero(it.optDouble("load")), it.optInt("reps"), reportedRpe(it)) }
     }
 
-    /** Repeticoes de cada serie de hoje com [load]. Dia de treino reduzido fica no minimo da faixa. */
-    fun repGoalsFor(exercise: ExercisePlan, load: String, count: Int): List<String> {
-        val (low, high) = targetRepBounds(exercise.target)
-        val previous = if (todayLoadLevel() == Mo2LoadLevel.Normal) previousSetsFor(exercise.name) else emptyList()
-        return Mo2LoadProgression.repGoals(previous, load.replace(',', '.').toDoubleOrNull() ?: 0.0, count, low, high)
-            .map(Int::toString)
+    /** Carga com que a serie abre: a ultima usada. Se so as primeiras series tinham subido, cada uma repete a sua. */
+    fun startLoadFor(exercise: ExercisePlan, index: Int): String {
+        val previous = previousSetsFor(exercise.name)
+        if (Mo2LoadProgression.raisedSets(previous, usableWeightsFor(exercise), ::smartLoadStep) == 0) return lastLoadFor(exercise.name)
+        return loadInputText((previous.getOrNull(index) ?: previous.last()).load)
     }
+
+    /** Repeticoes de cada serie de hoje com as cargas de [loads]. Dia de treino reduzido fica no minimo da faixa. */
+    fun repGoalsFor(exercise: ExercisePlan, loads: List<String>, level: Mo2LoadLevel = todayLoadLevel()): List<String> {
+        val (low, high) = targetRepBounds(exercise.target)
+        val previous = if (level == Mo2LoadLevel.Normal) previousSetsFor(exercise.name) else emptyList()
+        val weights = usableWeightsFor(exercise)
+        return Mo2LoadProgression.repGoals(previous, loads.map { it.replace(',', '.').toDoubleOrNull() ?: 0.0 }, low) { load ->
+            Mo2LoadProgression.topReps(load, high, weights, ::smartLoadStep)
+        }.map(Int::toString)
+    }
+
+    /** Pesos cadastrados, ou nulo para usar os passos padrao. */
+    fun usableWeightsFor(exercise: ExercisePlan): List<Double>? = customAvailableWeightsFor(exercise)?.takeIf { it.isNotEmpty() }
 
     /** Series mais novas primeiro. Dias de treino reduzido so contam quando nao ha nenhum treino normal. */
     fun recentSetsForExercise(exercise: String, limit: Int): List<JSONObject> {
@@ -889,7 +901,7 @@ open class Mo2TrainingData(
     fun todayLoadLevel(): Mo2LoadLevel = if (isFullTrainingToday()) Mo2LoadLevel.Normal else requestedLoadLevel()
 
     fun reducedLoad(exercise: ExercisePlan, base: Double, level: Mo2LoadLevel): Double =
-        Mo2TrainingLoad.load(base, level, customAvailableWeightsFor(exercise)?.takeIf { it.isNotEmpty() }, smartLoadStep(base))
+        Mo2TrainingLoad.load(base, level, usableWeightsFor(exercise), smartLoadStep(base))
 
     /** Reduz a carga de uma serie aberta e guarda a original, para poder voltar. Carga digitada no dia reduzido fica. */
     fun applyLoadLevel(exercise: ExercisePlan, set: JSONObject, level: Mo2LoadLevel) {
@@ -906,6 +918,18 @@ open class Mo2TrainingData(
         set.put("full_load", set.optString("load"))
             .put("load", loadInputText(reduced))
             .put("day_load", loadInputText(reduced))
+    }
+
+    /** Acerta carga e meta das series abertas quando o dia muda de nivel. Repeticoes digitadas ficam. */
+    fun changeOpenSetsLevel(exercise: ExercisePlan, sets: List<JSONObject>, before: Mo2LoadLevel, after: Mo2LoadLevel) {
+        val loads = sets.map { it.optString("full_load").ifBlank { it.optString("load") } }
+        val oldGoals = repGoalsFor(exercise, loads, before)
+        val newGoals = repGoalsFor(exercise, loads, after)
+        sets.forEachIndexed { index, set ->
+            if (set.optBoolean("done", false)) return@forEachIndexed
+            applyLoadLevel(exercise, set, after)
+            if (set.optString("reps") == oldGoals[index]) set.put("reps", newGoals[index])
+        }
     }
 
     fun newPlannedSet(load: String, reps: String): JSONObject = JSONObject()

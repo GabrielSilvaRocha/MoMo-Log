@@ -241,7 +241,12 @@ data class StrengthAdjustment(
     val suggestedSetCount: Int,
     val loadReason: String,
     val volumeReason: String,
-)
+    /** Quantas series, a partir da primeira, usam [nextLoad]; as outras usam [otherLoad]. Nulo vale para todas. */
+    val raisedSets: Int? = null,
+    val otherLoad: Double = nextLoad,
+) {
+    fun loadFor(index: Int): Double = if (raisedSets == null || index < raisedSets) nextLoad else otherLoad
+}
 
 data class RunningAdjustment(
     val speedOffset: Double,
@@ -2744,7 +2749,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             this,
             Mo2ActionIconView(this, Mo2ActionIcon.StarFilled, Mo2Colors.OnWarningSoft),
             Mo2Colors.WarningSoft,
-            if (hasLoad) formatLoad(adjustment.nextLoad) + " em " + setText else setText + " sem carga definida",
+            if (hasLoad && adjustment.raisedSets != null) formatLoad(adjustment.nextLoad) + " em " + adjustment.raisedSets + " de " + setText
+            else if (hasLoad) formatLoad(adjustment.nextLoad) + " em " + setText else setText + " sem carga definida",
             "Ajuste inteligente",
             weights,
         )
@@ -2756,7 +2762,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
-        val applyLoad = actionButton(if (hasLoad) "Aplicar " + formatLoad(adjustment.nextLoad) else "Aplicar carga", surface2, green)
+        val applyLoad = actionButton(if (hasLoad && adjustment.raisedSets == null) "Aplicar " + formatLoad(adjustment.nextLoad) else "Aplicar carga", surface2, green)
         applyLoad.setOnClickListener { applySmartLoadToPendingSets() }
         row.addView(applyLoad, LinearLayout.LayoutParams(0, dp(56), 1f))
         val applyVolume = actionButton("Usar $setText", surface2, white)
@@ -8126,12 +8132,23 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         return result.filterValues { it > 0.0 }
     }
 
+    /** Carga e series de uma sugestao; quando so algumas series sobem, mostra as duas cargas. */
+    private fun strengthNumbers(adjustment: StrengthAdjustment, loadLabel: String): List<Pair<String, String>> {
+        fun sets(count: Int) = "em $count " + if (count == 1) "série" else "séries"
+        val raised = adjustment.raisedSets
+        val others = adjustment.suggestedSetCount - (raised ?: 0)
+        if (raised == null || others <= 0) {
+            return listOf(formatLoad(adjustment.nextLoad) to loadLabel, adjustment.suggestedSetCount.toString() to "séries")
+        }
+        return listOf(formatLoad(adjustment.nextLoad) to sets(raised), formatLoad(adjustment.otherLoad) to sets(others))
+    }
+
     private fun v12CurrentProgressionPanel(): View {
         val exercise = training.currentExercise()
         val adjustment = strengthAdjustmentFor(exercise)
         return coachDecisionCard(
             exercise.name, adjustment.loadReason, Mo2ActionIcon.Dumbbell, Mo2Tone.Primary,
-            listOf(formatLoad(adjustment.nextLoad) to "carga sugerida", adjustment.suggestedSetCount.toString() to "séries"),
+            strengthNumbers(adjustment, "carga sugerida"),
             "Abrir treino",
         ) { switchTab("workout") }
     }
@@ -9638,7 +9655,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         box.orientation = LinearLayout.VERTICAL
         box.addView(coachDecisionCard(
             training.currentExercise().name, strength.loadReason, Mo2ActionIcon.Dumbbell, Mo2Tone.Primary,
-            listOf(formatLoad(strength.nextLoad) to "carga", strength.suggestedSetCount.toString() to "séries"),
+            strengthNumbers(strength, "carga"),
             "Abrir treino",
         ) { switchTab("workout") })
         box.addView(coachDecisionCard(
@@ -11340,7 +11357,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val adjustment = strengthAdjustmentFor(training.currentExercise())
         sets.put(JSONObject()
             .put("id", UUID.randomUUID().toString())
-            .put("load", training.loadInputText(adjustment.nextLoad))
+            .put("load", training.loadInputText(adjustment.loadFor(sets.length())))
             .put("reps", repGoalForAddedSet(adjustment, sets.length()))
             .put("done", false))
         training.savePlannedSets(sets)
@@ -11645,12 +11662,16 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
         val lastDay = recent.first().optString("day")
         val repBounds = training.targetRepBounds(exercise.target)
+        // No meio do exercicio vale o treino anterior: as series de hoje ainda estao incompletas.
+        val unfinished = lastDay == training.dayKey() && completedSets < plannedSets.length()
+        val lastSets = training.previousSetsFor(exercise.name).takeIf { unfinished && it.isNotEmpty() }
+            ?: recent.filter { it.optString("day") == lastDay }.reversed()
+                .map { Mo2LoadSet(Mo2ProgressEngine.finiteOrZero(it.optDouble("load")), it.optInt("reps"), training.reportedRpe(it)) }
         val decision = Mo2LoadProgression.decide(
-            sets = recent.filter { it.optString("day") == lastDay }
-                .map { Mo2LoadSet(Mo2ProgressEngine.finiteOrZero(it.optDouble("load")), it.optInt("reps"), training.reportedRpe(it)) },
+            sets = lastSets,
             lowReps = repBounds.first,
             highReps = repBounds.second,
-            available = training.customAvailableWeightsFor(exercise)?.takeIf { it.isNotEmpty() },
+            available = training.usableWeightsFor(exercise),
             step = training::smartLoadStep,
         )
         val avgRpe = decision.averageRpe
@@ -11658,6 +11679,12 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val loadReason = when (decision.move) {
             Mo2LoadMove.NoLoad -> "A última série não tem carga registrada. Preencha a carga real antes de progredir."
             Mo2LoadMove.NoEffort -> "Repita a carga e, ao terminar, diga quantas repetições sobraram. É isso que libera a progressão."
+            Mo2LoadMove.MoreReps -> "O próximo peso é um salto grande: antes de subir, chegue a " +
+                Mo2LoadProgression.topReps(decision.currentLoad, repBounds.second, training.usableWeightsFor(exercise), training::smartLoadStep) +
+                " repetições com 2 de folga."
+            Mo2LoadMove.FirstSet -> "O salto para " + formatLoad(nextLoad) + " é grande: suba " + (if (decision.raisedSets == null) "a série" else "só a primeira série") + " e mire no mínimo da faixa."
+            Mo2LoadMove.NextSet -> if (decision.raisedSets == null) "A carga nova foi bem: use " + formatLoad(nextLoad) + " em todas as séries."
+                else "A carga nova foi bem: suba mais uma série para " + formatLoad(nextLoad) + "."
             Mo2LoadMove.Up -> "Você cumpriu as repetições com folga. Hora de subir de " + formatLoad(decision.currentLoad) + " para " + formatLoad(nextLoad) + "."
             Mo2LoadMove.TopWeight -> "Você já domina o maior peso cadastrado. Cadastre um peso maior ou faça mais repetições."
             Mo2LoadMove.Hold -> "Carga certa. Repita até fechar todas as séries com " + repBounds.second + " repetições e 2 de folga."
@@ -11666,13 +11693,11 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
 
         val rawSuggestedSets = when {
-            avgRpe != null && avgRpe <= 7.0 && completedSets >= targetSets -> targetSets + 1
             avgRpe != null && avgRpe >= 9.0 -> targetSets - 1
             else -> targetSets
         }
         val suggestedSets = rawSuggestedSets.coerceIn(1, 8).coerceAtLeast(completedSets)
         val volumeReason = when {
-            suggestedSets > targetSets -> "Você já fechou o planejado com folga. Uma série extra leve é opcional."
             suggestedSets < targetSets -> "Volume reduzido para hoje por sinal de fadiga recente."
             completedSets < targetSets -> "Faltam " + (targetSets - completedSets).coerceAtLeast(0) + " séries para o volume base."
             else -> "Volume do exercício está dentro do planejado."
@@ -11683,6 +11708,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             suggestedSetCount = suggestedSets,
             loadReason = loadReason,
             volumeReason = volumeReason,
+            raisedSets = decision.raisedSets,
+            otherLoad = decision.currentLoad,
         ))
     }
 
@@ -11699,13 +11726,13 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
         val sets = training.plannedSetsForCurrentExercise()
-        val newLoad = training.loadInputText(adjustment.nextLoad)
-        val goals = training.repGoalsFor(exercise, newLoad, sets.length())
+        val newLoads = List(sets.length()) { training.loadInputText(adjustment.loadFor(it)) }
+        val goals = training.repGoalsFor(exercise, newLoads)
         var changed = 0
         for (i in 0 until sets.length()) {
             val item = sets.getJSONObject(i)
             if (!item.optBoolean("done", false)) {
-                item.put("load", newLoad).put("reps", goals[i])
+                item.put("load", newLoads[i]).put("reps", goals[i])
                 sets.put(i, item)
                 changed += 1
             }
@@ -11720,7 +11747,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun repGoalForAddedSet(adjustment: StrengthAdjustment, position: Int): String =
-        training.repGoalsFor(training.currentExercise(), training.loadInputText(adjustment.nextLoad), position + 1).last()
+        training.repGoalsFor(training.currentExercise(), List(position + 1) { training.loadInputText(adjustment.loadFor(it)) }).last()
 
     private fun applySmartVolumeToCurrentExercise() {
         val adjustment = strengthAdjustmentFor(training.currentExercise())
@@ -11731,7 +11758,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         while (sets.length() < desired) {
             sets.put(JSONObject()
                 .put("id", UUID.randomUUID().toString())
-                .put("load", training.loadInputText(adjustment.nextLoad))
+                .put("load", training.loadInputText(adjustment.loadFor(sets.length())))
                 .put("reps", repGoalForAddedSet(adjustment, sets.length()))
                 .put("done", false))
             changed = true
@@ -13186,7 +13213,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val strength = strengthAdjustmentFor(training.currentExercise())
         val run = smartRunningAdjustment()
         return listOf(
-            "Musculação: " + training.currentExercise().name + " -> " + formatLoad(strength.nextLoad) + " em " + strength.suggestedSetCount + " séries.",
+            "Musculação: " + training.currentExercise().name + " -> " + strengthNumbers(strength, "").joinToString(", ") { (value, unit) -> (value + " " + unit).trim() } + ".",
             "Carga: " + strength.loadReason,
             "Corrida: " + run.headline + " -> " + signedSpeedOffset(run.speedOffset) + " e distância x" + String.format(Locale.US, "%.2f", run.distanceScale) + ".",
             "Ritmo: " + run.reason,
@@ -13518,8 +13545,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                     while (sets.size < wanted) {
                         val back = removed.removeFirstOrNull()
                         if (back == null) {
-                            val load = training.lastLoadFor(exercise.name)
-                            sets.add(training.newPlannedSet(load, training.repGoalsFor(exercise, load, sets.size + 1).last()))
+                            val loads = List(sets.size + 1) { training.startLoadFor(exercise, it) }
+                            sets.add(training.newPlannedSet(loads.last(), training.repGoalsFor(exercise, loads).last()))
                         } else {
                             sets.add(back.optInt("position", sets.size).coerceIn(0, sets.size), back)
                             back.remove("position")
@@ -13527,7 +13554,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                     }
                     aside.put(asideKey, JSONArray(removed))
                 }
-                sets.filterNot { it.optBoolean("done", false) }.forEach { training.applyLoadLevel(exercise, it, after) }
+                training.changeOpenSetsLevel(exercise, sets, before, after)
                 editor.putString(key, JSONArray(sets).toString())
             }
         }
