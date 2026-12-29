@@ -655,6 +655,43 @@ open class Mo2TrainingData(
         }
     }
 
+    /** Provas, testes e treinos fortes completos. Corridas leves, marcadas a mao ou com numeros impossiveis ficam fora. */
+    fun raceEvidence(): List<Mo2RaceEvidence> {
+        val logs = runLogs()
+        val plan = runningPlan.associateBy { it.id }
+        return (0 until logs.length()).map(logs::getJSONObject).mapNotNull { log ->
+            val distance = log.optDouble("distance", 0.0)
+            val seconds = log.optLong("duration_seconds", 0L)
+            if (log.optBoolean("manual", false) || distance <= 0.0 || seconds <= 0L) return@mapNotNull null
+            val stagesJson = log.optJSONArray("stages") ?: JSONArray()
+            val ran = (0 until stagesJson.length()).map(stagesJson::getJSONObject).map { stage ->
+                RunningStage(
+                    stage.optString("title"), stage.optDouble("distance", 0.0),
+                    maxOf(stage.optDouble("speed", 0.0), stage.optDouble("planned_speed", 0.0)), "",
+                )
+            }
+            // Uma corrida importada nao traz etapas; vale o treino do plano ligado a ela.
+            val stages = if (ran.size > 1) ran else plan[log.optString("run_workout_id")]?.stages ?: ran
+            val rpe = log.optDouble("rpe", Double.NaN).takeIf { it in 1.0..10.0 }
+            val complete = log.optInt("completed_stages", 1) >= log.optInt("total_stages", 1)
+            val hardKm = Mo2RunAdjustment.hardDistance(stages)
+            val race = log.optBoolean("is_race", false)
+            val maximal = race || (hardKm == 0.0 && rpe != null && rpe >= 9.0)
+            val strong = complete && (hardKm >= Mo2RaceForecastRules.MinimumHardKm || (hardKm == 0.0 && rpe != null && rpe >= 7.0))
+            if (!maximal && !strong) return@mapNotNull null
+            // Etapa pulada no guia: os quilometros contam, o tempo nao. So um esforco informado explica tanta diferenca.
+            val stageSeconds = ran.filter { it.speedKmh > 0.0 }.sumOf { it.distanceKm / it.speedKmh * 3600.0 }
+            if (!maximal && stageSeconds > 0.0 && seconds < stageSeconds * 0.9) return@mapNotNull null
+            Mo2RaceEvidence(
+                title = log.optString("workout_title").substringAfter(" - ").ifBlank { log.optString("external_title").ifBlank { "Corrida" } },
+                day = log.optString("day"),
+                distanceKm = distance,
+                paceSecondsPerKm = (seconds / distance).roundToInt().toLong(),
+                maximal = maximal,
+            )
+        }
+    }
+
     fun runningPlanWeekCount(): Int = runningPlan.maxOfOrNull { it.week }?.coerceAtLeast(1) ?: 1
 
     fun todayRunningWorkout(): RunningWorkout? = plannedTodayRun()?.let(::dayRun)

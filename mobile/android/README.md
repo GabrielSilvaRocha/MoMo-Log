@@ -429,6 +429,15 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.4.3
+
+- A previsao da prova usa so testes, provas e treinos fortes completos das ultimas 8 semanas. Corrida leve deixa de contar como esforco maximo.
+- O resultado vira uma faixa, com a corrida que serviu de base e a data dela. Sem treino forte recente, o app diz que ainda nao ha previsao.
+- Registros com etapas puladas, marcados a mao ou com numeros impossiveis ficam fora da previsao e continuam no historico.
+- Metas mostra o tempo de um teste de 5 km que equivale a meta da prova.
+- O selo do treino diz Qualidade em blocos, subidas e aceleracoes, que apareciam como Leve.
+- Android usa versionCode 1343 e versionName 13.4.3 no celular; o relogio segue na 13.3.3.
+
 ## v13.4.2
 
 - Treinos escritos como um bloco so, como "4 x 5 min; recuperacao 2 min leve", viram etapas separadas: cada tiro, bloco, subida ou aceleracao e cada recuperacao. A voz e o relogio avisam cada troca.
