@@ -38,9 +38,15 @@ object Mo2RunAdjustment {
     private val offsetRange = -2.0..2.0
     private val scaleRange = 0.60..1.40
 
-    fun isQuality(workout: RunningWorkout): Boolean {
-        val speeds = workout.stages.map { it.speedKmh }.filter { it > 0.0 }
-        return speeds.isNotEmpty() && speeds.max() >= speeds.min() * QualityStageShare
+    fun isQuality(workout: RunningWorkout): Boolean = hardDistance(workout.stages) > 0.0
+
+    /** Quilometros nas etapas claramente mais rapidas que a mais lenta do treino. */
+    fun hardDistance(stages: List<RunningStage>): Double =
+        stages.filter { isHardStage(stages, it) }.sumOf { it.distanceKm }
+
+    fun isHardStage(stages: List<RunningStage>, stage: RunningStage): Boolean {
+        val easiest = stages.map { it.speedKmh }.filter { it > 0.0 }.minOrNull() ?: return false
+        return stage.speedKmh >= easiest * QualityStageShare
     }
 
     /**

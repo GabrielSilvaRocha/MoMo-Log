@@ -183,6 +183,38 @@ class Mo2RunAdjustmentTest {
     }
 
     @Test
+    fun onlyHardCompleteRunsAreEvidenceForTheRace() {
+        savePlan(1, LocalDate.parse("2026-11-30"))
+        val fast = listOf(1.2 to 8.8, 3.0 to 10.2, 1.0 to 8.5)
+        fun log(title: String, stages: List<Pair<Double, Double>>, seconds: Int, rpe: Int? = null) = JSONObject()
+            .put("day", "2026-12-03").put("workout_title", "Quinta - $title").put("rpe", rpe)
+            .put("distance", stages.sumOf { it.first }).put("duration_seconds", seconds)
+            .put("completed_stages", stages.size).put("total_stages", stages.size)
+            .put("stages", JSONArray().apply {
+                stages.forEach { (km, speed) -> put(JSONObject().put("title", "").put("distance", km).put("speed", speed).put("planned_speed", speed)) }
+            })
+        val easy = listOf(5.0 to 8.8)
+        prefs.edit().putString("run_logs", JSONArray()
+            .put(log("Forte", fast, 1980))
+            .put(log("Incompleto", fast, 1980).put("completed_stages", 1))
+            .put(log("Etapa pulada", fast, 1500))
+            .put(log("Marcado", fast, 1980).put("manual", true))
+            .put(log("Leve", easy, 2045))
+            .put(log("Leve com esforço baixo", easy, 2045, 5))
+            .put(log("Leve e rápido demais", easy, 1500, 7))
+            .put(log("Acelerações", listOf(3.0 to 8.8, 0.6 to 10.8, 0.9 to 8.5), 1850))
+            .put(log("Teste", easy, 1750, 9))
+            .put(log("Importado", emptyList(), 1980).put("distance", 5.2).put("run_workout_id", "w0-thu"))
+            .toString()).apply()
+
+        val evidence = session.raceEvidence()
+
+        assertEquals(listOf("Forte", "Teste", "Importado"), evidence.map { it.title })
+        assertEquals(listOf(false, true, false), evidence.map { it.maximal })
+        assertEquals(350L, evidence[1].paceSecondsPerKm)
+    }
+
+    @Test
     fun onlyRunsWithFasterStagesAreQuality() {
         fun run(vararg speeds: Double) = RunningWorkout("r", 1, "", 1, "", "", "", speeds.map { RunningStage("", 1.0, it, "") })
         assertTrue(Mo2RunAdjustment.isQuality(run(8.8, 10.2, 8.5)))

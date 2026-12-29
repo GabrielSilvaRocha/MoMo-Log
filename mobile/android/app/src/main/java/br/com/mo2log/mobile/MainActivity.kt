@@ -250,16 +250,6 @@ data class RunningAdjustment(
     val reason: String,
 )
 
-data class RunningForecast(
-    val predictedSeconds: Long,
-    val goalSeconds: Long,
-    val sampleCount: Int,
-    val confidence: String,
-    val source: String,
-    val trendSeconds: Long?,
-    val usesMeasuredRuns: Boolean,
-)
-
 data class HistoryActivity(
     val type: String,
     val item: JSONObject,
@@ -3105,43 +3095,50 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun runningRaceForecastPanel(): View {
         val forecast = runningRaceForecast()
-        val paceSeconds = Mo2RaceForecastRules.paceSeconds(forecast.predictedSeconds, goalTargetDistanceKm())
-        val speed = 3600.0 / paceSeconds.coerceAtLeast(1L).toDouble()
-        val delta = forecast.predictedSeconds - forecast.goalSeconds
-        val tolerance = Mo2RaceForecastRules.scaledTolerance(10L, goalTargetDistanceKm())
-        val comparison = when {
-            kotlin.math.abs(delta) <= tolerance -> "Na meta"
-            delta > 0L -> training.formatDuration(delta) + " acima da meta"
-            else -> training.formatDuration(-delta) + " abaixo da meta"
-        }
-        val trend = forecast.trendSeconds?.let { seconds ->
-            when {
-                seconds <= -tolerance -> "Melhorando " + training.formatDuration(-seconds)
-                seconds >= tolerance -> "Piorando " + training.formatDuration(seconds)
-                else -> "Estável"
-            }
-        }
+        val target = goalTargetSeconds()
+        val distance = goalTargetDistanceKm()
         val onSoft = Mo2Colors.OnRunningSoft
         val box = heroBox(Mo2Colors.RunningSoft)
         box.addView(label("Previsão para " + goalDistanceLabel(), onSoft, 14f, true))
-        box.addView(label(training.formatDuration(forecast.predictedSeconds), onSoft, 44f, true).apply { includeFontPadding = false }, matchWrap(top = Mo2Spacing.Xs))
-        val chips = LinearLayout(this)
-        val good = delta <= tolerance
-        chips.addView(workoutInfoChip(comparison, if (good) Mo2Colors.PrimarySoft else Mo2Colors.WarningSoft, if (good) Mo2Colors.OnPrimarySoft else Mo2Colors.OnWarningSoft))
-        if (trend != null) chips.addView(workoutInfoChip(trend, surface, onSoft))
-        box.addView(HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(chips)
-        }, matchWrap(top = Mo2Spacing.Sm))
-        box.addView(statTiles(listOf(
-            training.formatPaceSeconds(paceSeconds).removeSuffix("/km") to "min/km",
-            String.format(Locale("pt", "BR"), "%.1f", speed) to "km/h",
-            forecast.confidence to "confiança",
-        )), matchWrap(top = Mo2Spacing.Lg))
-        val goal = lineRow("Meta", "Tocar para ajustar", null, lineValue(training.formatDuration(forecast.goalSeconds))) { showRunningGoalDialog() }
-        goal.contentDescription = "Ajustar tempo alvo"
-        box.addView(lineGroup(listOf(goal), surface).apply { getChildAt(0).background = rounded(surface, dp(20)) }, matchWrap(top = Mo2Spacing.Sm))
+        if (forecast == null) {
+            box.addView(label("Ainda sem previsão", onSoft, 28f, true), matchWrap(top = Mo2Spacing.Xs))
+            box.addView(label("Corridas leves não mostram o seu limite. Complete um treino forte ou faça um teste para ver a previsão.", onSoft, 14f, false), matchWrap(top = Mo2Spacing.Xs))
+        } else {
+            box.addView(label(Mo2RaceForecastRules.rangeLabel(forecast), onSoft, 40f, true).apply { includeFontPadding = false }, matchWrap(top = Mo2Spacing.Xs))
+            val comparison = when {
+                target >= forecast.slowestSeconds -> "Meta ao alcance"
+                target >= forecast.fastestSeconds -> "Meta dentro da faixa"
+                else -> "Meta " + training.formatDuration(forecast.fastestSeconds - target) + " mais rápida"
+            }
+            val good = target >= forecast.fastestSeconds
+            val chips = LinearLayout(this)
+            chips.addView(workoutInfoChip(comparison, if (good) Mo2Colors.PrimarySoft else Mo2Colors.WarningSoft, if (good) Mo2Colors.OnPrimarySoft else Mo2Colors.OnWarningSoft))
+            box.addView(chips, matchWrap(top = Mo2Spacing.Sm))
+            box.addView(label(forecastSourceText(forecast), onSoft, 14f, false), matchWrap(top = Mo2Spacing.Sm))
+            val paceSeconds = Mo2RaceForecastRules.paceSeconds(forecast.middleSeconds, distance)
+            box.addView(statTiles(listOf(
+                training.formatPaceSeconds(paceSeconds).removeSuffix("/km") to "min/km",
+                String.format(Locale("pt", "BR"), "%.1f", 3600.0 / paceSeconds) to "km/h",
+                forecast.confidence to "confiança",
+            )), matchWrap(top = Mo2Spacing.Lg))
+        }
+        val rows = mutableListOf<View>()
+        rows += lineRow("Meta", "Tocar para ajustar", null, lineValue(training.formatDuration(target))) { showRunningGoalDialog() }
+            .apply { contentDescription = "Ajustar tempo alvo" }
+        if (distance > 5.0) {
+            rows += lineRow(
+                "Teste de 5 km", "Tempo que equivale à meta. Anote esforço 9 ou 10.", null,
+                lineValue(training.formatDuration(Mo2RaceForecastRules.equivalentSeconds(target, distance, 5.0))),
+            )
+        }
+        box.addView(lineGroup(rows, surface), matchWrap(top = Mo2Spacing.Sm))
         return box
+    }
+
+    private fun forecastSourceText(forecast: Mo2RaceForecast): String {
+        val run = forecast.evidence.title + ", em " + formatDayForDisplay(forecast.evidence.day)
+        return if (forecast.evidence.maximal) "Pelo seu esforço máximo mais recente: $run."
+        else "Pelo treino forte $run. Ele não é um esforço máximo, então a faixa é uma estimativa."
     }
 
     private fun showRunningGoalDialog() = showTargetTimeSheet()
@@ -3659,11 +3656,11 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         )))
         sheet.add(hero)
         val forecast = runningRaceForecast()
-        if (forecast.usesMeasuredRuns && forecast.predictedSeconds > target) {
-            val pace = training.formatPaceSeconds(Mo2RaceForecastRules.paceSeconds(forecast.predictedSeconds, distance))
+        if (forecast != null && forecast.fastestSeconds > target) {
+            val pace = training.formatPaceSeconds(Mo2RaceForecastRules.paceSeconds(forecast.middleSeconds, distance))
             sheet.add(label(
-                "Hoje a sua projeção é " + training.formatDuration(forecast.predictedSeconds) + ", ou " + pace +
-                    ". Se ela não chegar perto da meta até a prova, largue nesse ritmo.",
+                "Hoje a sua previsão é de " + Mo2RaceForecastRules.rangeLabel(forecast) +
+                    ". Se ela não chegar perto da meta até a prova, largue a " + pace + ".",
                 Mo2Colors.Warning, 14f, false,
             ), Mo2Spacing.Sm)
         }
@@ -3736,8 +3733,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun runningCompactForecastPanel(): View {
         val forecast = runningRaceForecast()
         return runningLink(
-            "Projeção de " + training.formatDuration(forecast.predictedSeconds),
-            "Meta de " + training.formatDuration(forecast.goalSeconds) + " nos " + goalDistanceLabel(),
+            if (forecast == null) "Previsão da prova" else "Previsão de " + Mo2RaceForecastRules.rangeLabel(forecast),
+            "Meta de " + training.formatDuration(goalTargetSeconds()) + " nos " + goalDistanceLabel(),
             Mo2ActionIcon.Chart,
         ) {
             prefs.edit().putBoolean("running_settings_open", true).apply()
@@ -4014,8 +4011,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun runningWorkoutEffortLabel(workout: RunningWorkout): String {
         return when {
             workout.isRace -> "Prova"
-            workout.stages.count { it.title.startsWith("Tiro", true) || it.title.startsWith("Aceleracao", true) } >= 2 -> "Qualidade"
+            workout.stages.count { stage -> training.normalized(stage.title).let { it.startsWith("tiro") || it.startsWith("aceleracao") } } >= 2 -> "Qualidade"
             workout.title.contains("ritmo", true) -> "Ritmo"
+            Mo2RunAdjustment.isQuality(workout) -> "Qualidade"
             else -> "Leve"
         }
     }
@@ -4173,7 +4171,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun runningStageSummary(workout: RunningWorkout): String {
         val hardStages = workout.stages.count { stage ->
-            stage.title.contains("Tiro", true) || stage.title.contains("Ritmo", true)
+            stage.title.contains("Ritmo", true) || Mo2RunAdjustment.isHardStage(workout.stages, stage)
         }
         return workout.stages.size.toString() + " etapas" + if (hardStages > 0) " · " + hardStages + " fortes" else ""
     }
@@ -8174,7 +8172,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             "Séries: " + current.optInt("sets") + " (anterior " + previous.optInt("sets") + ")",
             "Volume: " + current.optInt("volume") + " kg (anterior " + previous.optInt("volume") + " kg)",
             "Corrida: " + training.formatKm(current.optDouble("run_distance")) + " (anterior " + training.formatKm(previous.optDouble("run_distance")) + ")",
-            "Previsão " + goalDistanceLabel() + ": " + training.formatDuration(runningRaceForecast().predictedSeconds),
+            "Previsão " + goalDistanceLabel() + ": " + (runningRaceForecast()?.let(Mo2RaceForecastRules::rangeLabel) ?: "sem treino forte recente"),
         ).joinToString("\n")
         copyTextToClipboard("Mo2 LOG relatório V12", report, "Relatório V12 copiado.")
     }
@@ -13385,66 +13383,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         return array
     }
 
-    private fun runningRaceForecast(): RunningForecast {
-        val goal = goalTargetSeconds()
-        val samples = recentRunLogItems(20)
-            .filterNot { it.optBoolean("manual", false) }
-            .mapNotNull { item ->
-                projectedRaceSeconds(item)?.let { seconds -> Pair(seconds, item.optDouble("distance")) }
-            }
-            .take(8)
-
-        if (samples.isEmpty()) {
-            val referenceSpeed = training.currentRunningWeekWorkouts()
-                .flatMap { it.stages }
-                .firstOrNull { it.title.equals("Ritmo", ignoreCase = true) }
-                ?.speedKmh
-                ?.takeIf { it > 0.0 }
-                ?: 8.0
-            val predicted = Mo2RaceForecastRules.secondsAtSpeed(goalTargetDistanceKm(), referenceSpeed)
-            return RunningForecast(
-                predictedSeconds = predicted,
-                goalSeconds = goal,
-                sampleCount = 0,
-                confidence = "Inicial",
-                source = "Referência do bloco de ritmo da semana",
-                trendSeconds = null,
-                usesMeasuredRuns = false,
-            )
-        }
-
-        val recent = samples.take(5)
-        val predicted = medianSeconds(recent.map { it.first })
-        val distance = recent.sumOf { it.second }
-        val confidence = Mo2RaceForecastRules.confidence(recent.size, distance, goalTargetDistanceKm())
-        val trend = if (samples.size >= 4) {
-            medianSeconds(samples.take(2).map { it.first }) - medianSeconds(samples.drop(2).take(2).map { it.first })
-        } else {
-            null
-        }
-        return RunningForecast(
-            predictedSeconds = predicted,
-            goalSeconds = goal,
-            sampleCount = recent.size,
-            confidence = confidence,
-            source = "Mediana de " + recent.size + " corrida" + (if (recent.size == 1) " válida" else "s válidas"),
-            trendSeconds = trend,
-            usesMeasuredRuns = true,
-        )
-    }
-
-    private fun projectedRaceSeconds(item: JSONObject): Long? = Mo2RaceForecastRules.projectedSeconds(
-        distanceKm = item.optDouble("distance"),
-        paceSecondsPerKm = historyRunPaceSeconds(item),
-        targetDistanceKm = goalTargetDistanceKm(),
-    )
-
-    private fun medianSeconds(values: List<Long>): Long {
-        if (values.isEmpty()) return 0L
-        val sorted = values.sorted()
-        val middle = sorted.size / 2
-        return if (sorted.size % 2 == 1) sorted[middle] else (sorted[middle - 1] + sorted[middle]) / 2L
-    }
+    private fun runningRaceForecast(): Mo2RaceForecast? =
+        Mo2RaceForecastRules.forecast(training.raceEvidence(), training.dayKey(), goalTargetDistanceKm())
 
     private fun smartRunningAdjustment(): RunningAdjustment {
         val monday = currentMonday()
@@ -13480,16 +13420,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         training.clearActiveRun()
         Toast.makeText(this, "Ajuste de corrida aplicado.", Toast.LENGTH_SHORT).show()
         render()
-    }
-
-    private fun recentRunLogItems(limit: Int): List<JSONObject> {
-        val logs = training.runLogs()
-        val result = mutableListOf<JSONObject>()
-        for (i in logs.length() - 1 downTo 0) {
-            result.add(logs.getJSONObject(i))
-            if (result.size >= limit) break
-        }
-        return result
     }
 
     private fun completedRunningDistance(workouts: List<RunningWorkout>): Double {
