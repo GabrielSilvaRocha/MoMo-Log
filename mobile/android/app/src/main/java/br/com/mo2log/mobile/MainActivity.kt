@@ -100,6 +100,7 @@ import br.com.mo2log.mobile.ui.Mo2FieldBackground
 import br.com.mo2log.mobile.ui.Mo2CalendarDayView
 import br.com.mo2log.mobile.ui.Mo2HistoryChartView
 import br.com.mo2log.mobile.ui.Mo2Palettes
+import br.com.mo2log.mobile.ui.Mo2ProgressMemory
 import br.com.mo2log.mobile.ui.Mo2ProgressRingView
 import br.com.mo2log.mobile.ui.Mo2ThemePreviewView
 import br.com.mo2log.mobile.ui.Mo2WaveProgressView
@@ -143,6 +144,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 private const val EARBUD_FADE_DP = 100
+/** O treino avisa a tela a cada segundo; o anel da corrida leva o mesmo tempo ate o proximo ponto. */
+private const val RUN_RING_STEP_MS = 1_000L
 private const val SPORT_X20_LOG_TAG = "Mo2SportX20"
 private const val SOUNDCORE_DIAGNOSTICS_ID = "soundcore_diagnostics"
 private const val SOUNDCORE_DIAGNOSTICS_ACTIVITY =
@@ -1052,6 +1055,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
         updateSessionWakeLock()
+        Mo2ProgressMemory.reduceMotion = prefs.getBoolean("accessibility_reduce_motion", false)
+        Mo2ProgressMemory.enterScreen(currentTab)
 
         val page = LinearLayout(this)
         page.orientation = LinearLayout.VERTICAL
@@ -1595,7 +1600,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         ).apply { bottomMargin = dp(Mo2Spacing.Sm) })
         box.addView(hero, matchWrap(top = Mo2Spacing.Sm))
         box.addView(
-            Mo2WaveProgressView(this, cycleProgress, onSoft, Mo2Palettes.blend(Mo2Colors.RunningSoft, onSoft, 0.25f)),
+            Mo2WaveProgressView(this, cycleProgress, onSoft, Mo2Palettes.blend(Mo2Colors.RunningSoft, onSoft, 0.25f), "cycle"),
             matchWrap(top = Mo2Spacing.Sm),
         )
         val footer = LinearLayout(this)
@@ -2183,7 +2188,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         wrap.addView(row)
         wrap.addView(label(detail, muted, 13f, false))
 
-        val bar = Mo2Components.progressBar(this, percent.coerceIn(0, 100), color)
+        val bar = Mo2Components.progressBar(this, percent.coerceIn(0, 100), color, title)
         val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10))
         params.setMargins(0, dp(8), 0, 0)
         wrap.addView(bar, params)
@@ -2606,7 +2611,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val head = LinearLayout(this)
         head.gravity = Gravity.CENTER_VERTICAL
         val ring = FrameLayout(this)
-        ring.addView(Mo2ProgressRingView(this, green, surface, 7, wavy = true).apply {
+        ring.addView(Mo2ProgressRingView(this, green, surface, 7, wavy = true, memoryKey = "workout_done").apply {
             fraction = completed.size / total.toFloat()
         }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         ring.addView(Mo2ActionIconView(this, Mo2ActionIcon.Check, onSoft), FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
@@ -2679,7 +2684,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             marginStart = dp(Mo2Spacing.Sm)
         })
         box.addView(row)
-        box.addView(Mo2WaveProgressView(this, planPercent, green, Mo2Colors.PrimarySoft), matchWrap(top = Mo2Spacing.Xs))
+        box.addView(Mo2WaveProgressView(this, planPercent, green, Mo2Colors.PrimarySoft, "workout_plan"), matchWrap(top = Mo2Spacing.Xs))
         return box
     }
 
@@ -3345,7 +3350,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         box.addView(daysRow)
         box.addView(
-            Mo2WaveProgressView(this, progressPercent(completed, workouts.size), Mo2Colors.Running, Mo2Colors.RunningSoft),
+            Mo2WaveProgressView(this, progressPercent(completed, workouts.size), Mo2Colors.Running, Mo2Colors.RunningSoft, "run_week"),
             matchWrap(top = Mo2Spacing.Md),
         )
         box.addView(
@@ -4351,7 +4356,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         countdownCard.gravity = Gravity.CENTER
         countdownCard.setPadding(dp(18), dp(28), dp(18), dp(28))
         val countdownRing = FrameLayout(this)
-        runningCountdownRing = Mo2ProgressRingView(this, Mo2Colors.Running, surface, 13, wavy = true)
+        runningCountdownRing = Mo2ProgressRingView(this, Mo2Colors.Running, surface, 13, wavy = true, memoryKey = "run_countdown").apply { steadyMillis = RUN_RING_STEP_MS }
         countdownRing.addView(runningCountdownRing, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val countdownCenter = LinearLayout(this)
         countdownCenter.orientation = LinearLayout.VERTICAL
@@ -4392,7 +4397,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val heightDp = (metrics.heightPixels / metrics.density).roundToInt() - 540
         val ringSize = minOf(316, widthDp, heightDp).coerceAtLeast(208)
         val ringBox = FrameLayout(this)
-        runningStageRing = Mo2ProgressRingView(this, Mo2Colors.Running, Mo2Colors.RunningSoft, 13, wavy = true)
+        runningStageRing = Mo2ProgressRingView(this, Mo2Colors.Running, Mo2Colors.RunningSoft, 13, wavy = true, memoryKey = "run_stage").apply { steadyMillis = RUN_RING_STEP_MS }
         ringBox.addView(runningStageRing, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val center = LinearLayout(this)
         center.orientation = LinearLayout.VERTICAL
@@ -4631,7 +4636,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             (if (workout.isRace) " · Prova" else " · Esteira")
         runningStageText?.text = if (paused) "Pausado" else stage.title
         runningStageProgressText?.text = "de " + String.format(Locale("pt", "BR"), "%.2f", stage.distanceKm)
-        runningStageRing?.fraction = stagePercent / 100f
+        runningStageRing?.fraction = if (stage.distanceKm <= 0.0) 0f else (completedKm / stage.distanceKm).toFloat()
+        runningStageRing?.waving = !paused
         runningRemainingText?.text = training.formatDuration(remainingSeconds)
         runningRemainingText?.contentDescription = training.formatDuration(remainingSeconds) + " restantes, $stagePercent% da etapa"
         runningDistanceText?.text = training.formatKm(completedKm)
@@ -4705,7 +4711,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         box.addView(label("Semana " + training.currentRunningPlanWeek() + " de " + training.runningPlanWeekCount(), onSoft, 16f, true))
         box.addView(label("Ciclo para os " + goalDistanceLabel(), onSoft, 26f, true))
         box.addView(
-            Mo2WaveProgressView(this, progress, onSoft, Mo2Colors.RunningBar),
+            Mo2WaveProgressView(this, progress, onSoft, Mo2Colors.RunningBar, "plan_cycle"),
             matchWrap(top = Mo2Spacing.Lg),
         )
         val dates = LinearLayout(this)
@@ -7962,7 +7968,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         box.gravity = Gravity.CENTER
         box.setPadding(dp(Mo2Spacing.Xxl), dp(40), dp(Mo2Spacing.Xxl), dp(Mo2Spacing.Xxl))
         val ring = FrameLayout(this)
-        ring.addView(Mo2ProgressRingView(this, green, surface, 10, wavy = true).apply { fraction = 0.12f },
+        ring.addView(Mo2ProgressRingView(this, green, surface, 10, wavy = true, memoryKey = "stats_empty").apply { fraction = 0.12f },
             FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         ring.addView(Mo2ActionIconView(this, Mo2ActionIcon.Chart, onSoft), FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER))
         box.addView(ring, LinearLayout.LayoutParams(dp(132), dp(132)))
@@ -7987,7 +7993,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val head = LinearLayout(this)
         head.gravity = Gravity.CENTER_VERTICAL
         val ring = FrameLayout(this)
-        ring.addView(Mo2ProgressRingView(this, green, surface, 10, wavy = true).apply { fraction = consistency / 100f },
+        ring.addView(Mo2ProgressRingView(this, green, surface, 10, wavy = true, memoryKey = "consistency").apply { fraction = consistency / 100f },
             FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         ring.addView(label("$consistency%", onSoft, 26f, true).apply { gravity = Gravity.CENTER },
             FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -8085,7 +8091,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             head.addView(label(entry.key, white, 16f, true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             head.addView(label(formatThousands(entry.value.roundToInt()) + " kg", muted, 14f, true))
             box.addView(head, matchWrap(top = if (index == 0) 0 else 14))
-            box.addView(Mo2Components.progressBar(this, ((entry.value / maximum) * 100.0).roundToInt(), if (index == 0) green else Mo2Colors.PrimaryBar),
+            box.addView(Mo2Components.progressBar(this, ((entry.value / maximum) * 100.0).roundToInt(), if (index == 0) green else Mo2Colors.PrimaryBar, "volume_" + entry.key),
                 matchWrap(top = 6).apply { height = dp(12) })
         }
         outer.addView(box)
@@ -9459,7 +9465,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             card.setPadding(dp(Mo2Spacing.Md), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Md), dp(Mo2Spacing.Lg))
             card.background = rounded(surface, dp(28))
             val ring = FrameLayout(this)
-            ring.addView(Mo2ProgressRingView(this, green, Mo2Colors.PrimarySoft, 9, wavy = true).apply { fraction = percent.coerceIn(0, 100) / 100f },
+            ring.addView(Mo2ProgressRingView(this, green, Mo2Colors.PrimarySoft, 9, wavy = true, memoryKey = "goal_" + title).apply { fraction = percent.coerceIn(0, 100) / 100f },
                 FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             ring.addView(label("$percent%", white, 22f, true).apply { gravity = Gravity.CENTER },
                 FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -10400,7 +10406,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             prefs.edit().putBoolean("accessibility_large_text", checked).apply()
         }
         val reducedMotion = runningVoiceCheckBox(
-            "Movimento reduzido em pop-ups",
+            "Movimento reduzido",
             prefs.getBoolean("accessibility_reduce_motion", false),
         ) { checked ->
             prefs.edit().putBoolean("accessibility_reduce_motion", checked).apply()
@@ -10577,7 +10583,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             render()
         }
         val reducedMotion = runningVoiceCheckBox(
-            "Movimento reduzido em pop-ups",
+            "Movimento reduzido",
             prefs.getBoolean("accessibility_reduce_motion", false),
         ) { checked ->
             prefs.edit().putBoolean("accessibility_reduce_motion", checked).apply()

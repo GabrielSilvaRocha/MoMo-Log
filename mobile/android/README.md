@@ -429,6 +429,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.3.4
+
+- O app fica sempre na vertical, em todas as telas. Girar o celular nao refaz mais a tela nem fecha paineis abertos.
+- Barras e aneis de progresso enchem aos poucos ao aparecer, e a onda corre ao longo do traco. Registrar uma serie leva a barra do ponto anterior ao novo, sem recomecar.
+- Na corrida guiada o anel avanca de forma continua; com a corrida pausada a onda se achata e para.
+- A animacao para com a tela apagada ou a barra fora da area visivel. "Movimento reduzido" e a opcao do Android de remover animacoes deixam as barras paradas.
+- Android usa versionCode 1334 e versionName 13.3.4 no celular; o relogio segue na 13.3.3.
+
 ## v13.3.3
 
 - Corrida no relogio: prepara, conta cinco segundos, mostra o tempo da etapa, a velocidade e o ritmo, avisa a troca de etapa com vibracao, ajusta a velocidade, pausa, passa de etapa e encerra.

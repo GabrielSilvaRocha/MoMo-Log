@@ -261,22 +261,8 @@ object Mo2Components {
         context: Context,
         percent: Int,
         fillColor: Int = Mo2Colors.Primary,
-    ): LinearLayout {
-        val clamped = percent.coerceIn(0, 100)
-        val bar = LinearLayout(context)
-        bar.orientation = LinearLayout.HORIZONTAL
-        bar.background = Mo2Drawables.rounded(context, Mo2Colors.SurfaceAlt, Mo2Radius.Pill)
-
-        val fill = View(context)
-        fill.background = Mo2Drawables.rounded(context, fillColor, Mo2Radius.Pill)
-        val empty = View(context)
-
-        val fillWeight = if (clamped == 0) 0.0001f else clamped.toFloat()
-        val emptyWeight = if (clamped == 100) 0.0001f else (100 - clamped).toFloat()
-        bar.addView(fill, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, fillWeight))
-        bar.addView(empty, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, emptyWeight))
-        return bar
-    }
+        memoryKey: String? = null,
+    ): View = Mo2BarProgressView(context, percent, fillColor, Mo2Colors.SurfaceAlt, memoryKey)
 
     fun metricCard(
         context: Context,

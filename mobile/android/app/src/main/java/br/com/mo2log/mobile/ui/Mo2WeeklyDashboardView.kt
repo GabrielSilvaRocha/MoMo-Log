@@ -100,7 +100,7 @@ class Mo2WeeklyDashboardView(
         box.background = Mo2Drawables.rounded(context, color, Mo2Radius.Lg)
         val ring = FrameLayout(context)
         ring.addView(
-            Mo2ProgressRingView(context, onColor, Mo2Palettes.blend(color, onColor, 0.22f), 7).apply {
+            Mo2ProgressRingView(context, onColor, Mo2Palettes.blend(color, onColor, 0.22f), 7, memoryKey = "week_$name").apply {
                 fraction = Mo2WeeklyDashboardFormatter.percent(done, target) / 100f
             },
             FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT),
