@@ -536,7 +536,8 @@ open class Mo2TrainingData(
     fun buildRunningPlan(): List<RunningWorkout> {
         val basePlan = customRunningPlan() ?: buildDefaultRunningPlan()
         return basePlan.map { workout ->
-            workout.copy(stages = workout.stages.map(::personalizedRunningStage))
+            // A prova tem distancia e ritmo proprios; o ajuste do ciclo vale so para os treinos.
+            if (workout.isRace) workout else workout.copy(stages = workout.stages.map(::personalizedRunningStage))
         }
     }
 
@@ -627,6 +628,31 @@ open class Mo2TrainingData(
         val today = try { parser.parse(dayKey())?.time ?: now() } catch (_: Exception) { now() }
         val days = max(0L, (today - start) / 86400000L)
         return ((days / 7L) + 1L).toInt().coerceIn(1, runningPlanWeekCount())
+    }
+
+    /** Treinos planejados para a semana que comeca em [monday], cada um com o que foi feito. */
+    fun plannedRunResults(monday: String): List<Mo2PlannedRunResult> {
+        val workouts = runningPlan.filter { !it.isRace && Mo2TrainingLoad.mondayOf(scheduledDayFor(it)) == monday }
+        if (workouts.isEmpty()) return emptyList()
+        val logs = runLogs()
+        val logByWorkout = (0 until logs.length()).map(logs::getJSONObject).associateBy { it.optString("run_workout_id") }
+        return workouts.map { workout ->
+            val distance = totalRunDistance(workout)
+            val seconds = estimatedWorkoutSeconds(workout)
+            val log = logByWorkout[workout.id]
+            val ranKm = log?.optDouble("distance", 0.0) ?: 0.0
+            val ranSeconds = log?.optLong("duration_seconds", 0L) ?: 0L
+            val measured = log != null && !log.optBoolean("manual", false) && ranKm > 0.0 && ranSeconds > 0L
+            Mo2PlannedRunResult(
+                plannedDistanceKm = distance,
+                plannedSpeedKmh = if (seconds > 0L) distance / (seconds / 3600.0) else 0.0,
+                quality = Mo2RunAdjustment.isQuality(workout),
+                done = log != null,
+                distanceKm = if (measured) ranKm else null,
+                speedKmh = if (measured) ranKm / (ranSeconds / 3600.0) else null,
+                rpe = log?.optDouble("rpe", Double.NaN)?.takeIf { it in 1.0..10.0 },
+            )
+        }
     }
 
     fun runningPlanWeekCount(): Int = runningPlan.maxOfOrNull { it.week }?.coerceAtLeast(1) ?: 1

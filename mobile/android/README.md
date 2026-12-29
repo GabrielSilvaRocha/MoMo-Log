@@ -429,6 +429,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.4.1
+
+- A sugestao de ritmo da corrida sai uma vez por semana, pela ultima semana completa. Cada corrida e comparada com o proprio treino planejado, entao um longao lento nao conta mais como piora.
+- O ritmo so sobe 0,1 km/h depois de uma semana cumprida no ritmo e com folga, com o esforco anotado, e no maximo a cada duas semanas. Nas duas semanas antes da prova nao sobe.
+- O plano so alivia com duas ou mais corridas bem mais pesadas, lentas ou curtas que o planejado. Faltar nao muda o ritmo, e o check-in alivia so o dia.
+- Aplicar vale uma vez por semana. O ajuste do ciclo nao muda mais a distancia nem o ritmo da prova.
+- Android usa versionCode 1341 e versionName 13.4.1 no celular; o relogio segue na 13.3.3.
+
 ## v13.4.0
 
 - Perfil e dados > Aparencia ganhou Cor de destaque, com 20 cores nos temas claro e escuro: Verde (padrao), as demais do espectro e Grafite.
