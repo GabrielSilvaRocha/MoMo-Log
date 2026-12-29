@@ -768,6 +768,7 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 - A tela fica onde estava depois de cada toque, em todas as abas. Voltar de uma tela interna tambem recupera a posicao, e o registro do Historico abre no lugar.
 - Trocar de aba desliza a pagina no sentido da barra, e a marca corre ate a nova aba. Telas internas entram pela direita e voltam pela esquerda. Tocar na aba atual volta ao comeco dela.
 - Concluir uma serie anima a linha e o visto, com vibracao leve. O fim do descanso e o fim do treino vibram, mesmo com a tela apagada (nova permissao VIBRATE, sem pedido ao usuario).
+- O botao voltar do celular fecha a tela interna da Corrida antes de sair da aba.
 - Botoes mudam de forma ao toque e os paineis fecham descendo. Com movimento reduzido, nada disso se move.
 - Android usa versionCode 1350 e versionName 13.5.0 no celular; o relogio segue na 13.3.3.
 

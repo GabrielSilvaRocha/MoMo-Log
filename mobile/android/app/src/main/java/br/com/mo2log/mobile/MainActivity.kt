@@ -581,6 +581,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     /** Registro do Historico que a pessoa acabou de abrir ou fechar; ele fica parado enquanto o resto se ajusta. */
     private var historyAnchor: String? = null
+    private var alternativesHeight = "" to 0
     private class PageAnchor(val tag: String, val top: Int, val height: Int)
 
     /** Serie concluida pelo ultimo toque, para animar so ela. */
@@ -805,6 +806,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
         when {
+            currentTab == "running" && shownPage?.depth == 1 -> openFromNavigation("running")
             secondaryNavItems.any { it.id == currentTab } -> switchTab("more")
             currentTab != "home" -> switchTab("home")
             else -> super.onBackPressed()
@@ -4350,8 +4352,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             header.contentDescription = "Semana $week, " + if (expanded) "aberta" else "fechada"
             header.setOnClickListener {
                 prefs.edit().putInt("running_plan_expanded_week", if (expanded) 0 else week).apply()
+                historyAnchor = "plan_week:$week"
                 render()
             }
+            weekCard.tag = "plan_week:$week"
             weekCard.addView(header)
             if (expanded) {
                 weekWorkouts.forEach { workout ->
@@ -8479,7 +8483,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         ) { showEditCatalogAlternativesDialog(selected) })
         val alternativesHost = LinearLayout(this)
         alternativesHost.orientation = LinearLayout.VERTICAL
-        alternativesHost.minimumHeight = dp(64)
+        // A lista chega depois; guardar a altura dela mantem a rolagem no lugar.
+        alternativesHost.minimumHeight = if (alternativesHeight.first == selected.id) alternativesHeight.second else dp(64)
         alternativesHost.addView(label("Carregando alternativas...", muted, 14f, false))
         root.addView(alternativesHost)
         Thread {
@@ -8512,6 +8517,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                     for (index in 0 until alternativesHost.childCount) alternativesHost.getChildAt(index).layoutParams = matchWrap()
                     styleSegments(alternativesHost)
                 }
+                alternativesHost.minimumHeight = 0
+                alternativesHost.post { if (alternativesHost.height > 0) alternativesHeight = selected.id to alternativesHost.height }
             }
         }.start()
 
