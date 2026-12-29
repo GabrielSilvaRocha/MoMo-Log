@@ -3812,10 +3812,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         box.addView(label("Etapas", white, 20f, true))
 
         val hardIndices = workout.stages.indices.filter { index ->
-            val title = workout.stages[index].title
-            title.startsWith("Tiro", true) ||
-                title.startsWith("Aceleracao", true) ||
-                title.startsWith("Bloco", true)
+            val title = training.normalized(workout.stages[index].title)
+            listOf("tiro", "aceleracao", "bloco", "subida").any(title::startsWith)
         }
         val canGroup = hardIndices.size >= 2 &&
             hardIndices.map { workout.stages[it].distanceKm }.distinct().size == 1 &&
@@ -3835,13 +3833,15 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
         val hard = workout.stages[firstHard]
         val recoveries = workout.stages.subList(firstHard, lastHard + 1)
-            .filter { it.title.startsWith("Recuperacao", true) }
+            .filter { training.normalized(it.title).startsWith("recuperacao") }
         val intervalNote = buildString {
             append(training.formatKm(hard.distanceKm))
             append(" · ")
             append(training.formatSpeed(hard.speedKmh))
             append(" · ")
             append(training.formatPaceForSpeed(hard.speedKmh))
+            val guidance = hard.note.trim()
+            if (guidance.isNotEmpty()) append("\n" + guidance)
             if (recoveries.isNotEmpty()) {
                 val recovery = recoveries.first()
                 append("\nRecuperação entre repetições: ")
@@ -3855,14 +3855,18 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         box.addView(runningStagePresentationRow(
             "x" + hardIndices.size,
-            if (hard.title.startsWith("Aceleracao", true)) "Bloco de acelerações" else "Bloco intervalado",
+            when {
+                training.normalized(hard.title).startsWith("aceleracao") -> "Bloco de acelerações"
+                training.normalized(hard.title).startsWith("subida") -> "Bloco de subidas"
+                else -> "Bloco intervalado"
+            },
             hard,
             intervalNote,
             showStageMetrics = false,
         ))
 
         workout.stages.drop(lastHard + 1)
-            .filterNot { it.title.startsWith("Recuperacao", true) }
+            .filterNot { training.normalized(it.title).startsWith("recuperacao") }
             .forEachIndexed { index, stage ->
                 box.addView(runningStagePresentationRow((firstHard + index + 2).toString(), stage.title, stage, stage.note))
             }
@@ -13461,7 +13465,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             Mo2RunMove.ReduceMore -> "Aliviar o plano" to "Três ou mais corridas da semana passada foram mais pesadas, lentas ou curtas que o planejado."
             Mo2RunMove.NoEffort -> "Manter ritmo" to "Anote o esforço ao terminar as corridas. É isso que libera uma sugestão de ritmo."
             Mo2RunMove.Hold -> "Manter ritmo" to "A semana passada ficou perto do planejado."
-            Mo2RunMove.Faster -> "Acelerar um pouco" to "Você cumpriu a semana passada no ritmo e com folga. O próximo passo é só 0,1 km/h."
+            Mo2RunMove.Faster -> "Acelerar um pouco" to "Você cumpriu a semana passada no ritmo e com folga. O próximo passo é só 0,1 km/\u2060h."
         }
         return RunningAdjustment(decision.speedOffset, decision.distanceScale, headline, reason)
     }
