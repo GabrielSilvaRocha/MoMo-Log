@@ -15,11 +15,22 @@ class WatchStore private constructor(private val app: Context) {
         private set
     var listener: (() -> Unit)? = null
 
+    val clock = PhoneClock(prefs.getLong(OFFSET, 0L))
+
+    /** Agora, na hora do celular: e com ela que se comparam os horarios do treino. */
+    fun now(): Long = System.currentTimeMillis() - clock.offset
+
     /** So na thread principal. */
-    fun accept(next: String) {
-        if (next == text) return
+    fun accept(next: String, sentAt: Long, receivedAt: Long = System.currentTimeMillis()) {
         val parsed = Mo2WatchState.fromJson(next) ?: return
-        val ended = state?.let { WatchRules.endedCue(it, parsed, System.currentTimeMillis()) }
+        val offset = clock.offset
+        clock.received(parsed.ack, sentAt, receivedAt)
+        if (clock.offset != offset) prefs.edit().putLong(OFFSET, clock.offset).apply()
+        if (next == text) {
+            if (clock.offset != offset) signal()
+            return
+        }
+        val ended = state?.let { WatchRules.endedCue(it, parsed, now()) }
         text = next
         state = parsed
         prefs.edit().putString(STATE, next).apply()
@@ -30,9 +41,9 @@ class WatchStore private constructor(private val app: Context) {
     /** Vibra se algo acabou de terminar ou comecar, marca o proximo aviso e redesenha. */
     fun signal() {
         val current = state ?: return
-        WatchRules.cue(current, System.currentTimeMillis())?.let(::vibrateOnce)
-        WatchCues.schedule(app, current)
-        WorkoutNotice.sync(app, current)
+        WatchRules.cue(current, now())?.let(::vibrateOnce)
+        WatchCues.schedule(app, current, clock.offset)
+        WorkoutNotice.sync(app, current, now())
         listener?.invoke()
     }
 
@@ -45,6 +56,7 @@ class WatchStore private constructor(private val app: Context) {
     companion object {
         private const val STATE = "state"
         private const val LAST_CUE = "last_cue"
+        private const val OFFSET = "clock_offset"
         private var instance: WatchStore? = null
 
         fun get(context: Context): WatchStore =

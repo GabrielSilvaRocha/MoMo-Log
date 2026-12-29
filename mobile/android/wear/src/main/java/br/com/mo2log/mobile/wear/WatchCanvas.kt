@@ -144,7 +144,14 @@ class WatchCanvas(context: Context, private val onSwipe: (toRight: Boolean) -> U
         addView(circle, LinearLayout.LayoutParams(px(34f), px(34f)))
         val texts = LinearLayout(context)
         texts.orientation = LinearLayout.VERTICAL
-        texts.addView(text(title, 15f, color, strong = true).apply { gravity = Gravity.START })
+        val name = text(title, 15f, color, strong = true)
+        name.gravity = Gravity.START
+        // Um nome comprido usa duas linhas menores.
+        if (name.paint.measureText(title) > px(ROW_TEXT)) {
+            name.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12.5f * unit)
+            name.maxLines = 2
+        }
+        texts.addView(name)
         texts.addView(text(detail, 13f, WatchColors.Muted).apply { gravity = Gravity.START })
         addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = px(10f) })
         contentDescription = "$title, $detail"
@@ -175,6 +182,9 @@ class WatchCanvas(context: Context, private val onSwipe: (toRight: Boolean) -> U
     companion object {
         const val GRID = 225f
         const val CENTER = 112.5f
+
+        /** Largura do texto de uma linha da lista. */
+        private const val ROW_TEXT = 121f
     }
 }
 

@@ -140,4 +140,26 @@ class WatchRulesTest {
         assertEquals("1:02:05", WatchRules.duration(3725L))
         assertEquals("8,50 km", WatchRules.km(8.5))
     }
+
+    @Test
+    fun theClockCorrectsOnlyWhatIsProven() {
+        val clock = PhoneClock()
+        clock.received("", sentAt = 10_000L, receivedAt = 10_800L)
+        assertEquals(0L, clock.offset)
+        // Relogio 10 s atrasado: o envio parece chegar antes de sair.
+        clock.received("", sentAt = 20_000L, receivedAt = 10_200L)
+        assertEquals(-9_800L, clock.offset)
+        // Relogio 10 s adiantado: so a resposta a um toque prova.
+        clock.received("", sentAt = 30_000L, receivedAt = 40_300L)
+        assertEquals(-9_800L, clock.offset)
+        clock.asked("a", 41_000L)
+        clock.received("a", sentAt = 31_200L, receivedAt = 41_500L)
+        assertEquals(9_800L, clock.offset)
+        // Os dois acertaram a hora.
+        clock.asked("b", 50_000L)
+        clock.received("b", sentAt = 50_100L, receivedAt = 50_300L)
+        assertEquals(0L, clock.offset)
+        clock.received("", sentAt = 0L, receivedAt = 50_300L)
+        assertEquals(0L, clock.offset)
+    }
 }

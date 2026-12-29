@@ -435,6 +435,8 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O celular conduz e salva a corrida. Entre um envio e outro o relogio conta pelos horarios recebidos, entao segue certo com o celular longe.
 - Com o app do celular fechado, o Android pode recusar o servico do treino; ele liga por um alarme exato cinco segundos depois.
 - Em "Hoje", a distancia da corrida saiu do nome, que aparecia cortado. O fim do descanso vibra mesmo se o celular avisar primeiro.
+- O relogio desconta a diferenca de hora entre os dois aparelhos e pergunta de tempos em tempos se o celular segue por perto. O botao voltar leva a "Hoje", e nomes compridos usam duas linhas.
+- Uma corrida iniciada no relogio aparece na tela aberta do celular, e "Iniciar treino" nao recomeca uma corrida em andamento.
 - Android usa versionCode 1333 e versionName 13.3.3, no celular e no relogio.
 
 ## v13.3.2

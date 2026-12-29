@@ -9,6 +9,9 @@ object Mo2WatchChannel {
     const val COMMAND_PATH = "/mo2log/command"
     const val STATE_KEY = "json"
 
+    /** Hora do celular no envio, para o relogio descontar a diferenca entre os dois. */
+    const val SENT_AT_KEY = "sent_at"
+
     /** Anunciadas em res/values/wear.xml de cada app. */
     const val PHONE_CAPABILITY = "mo2log_phone"
     const val WATCH_CAPABILITY = "mo2log_watch"

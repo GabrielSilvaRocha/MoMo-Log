@@ -1,7 +1,6 @@
 package br.com.mo2log.mobile.wear
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -16,6 +15,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.wear.ambient.AmbientLifecycleObserver
 import br.com.mo2log.mobile.watch.Mo2WatchActiveRun
 import br.com.mo2log.mobile.watch.Mo2WatchCommand
@@ -66,9 +66,18 @@ class WatchActivity : ComponentActivity() {
     private val timeout = Runnable {
         pendingId = ""
         slow = true
-        if (store.state?.day == WatchStore.today()) Toast.makeText(this, "O celular não respondeu. Tente de novo.", Toast.LENGTH_SHORT).show()
-        render()
+        if (store.state?.day == WatchStore.today()) Toast.makeText(this, "Sem resposta", Toast.LENGTH_SHORT).show()
+        lost()
     }
+
+    /**
+     * O Wear OS pode demorar a perceber que o celular saiu de perto. Com o treino na tela, o relogio pergunta de tempos
+     * em tempos; sem resposta, avisa e para os botoes ate o celular voltar a responder.
+     */
+    private var pingId = ""
+    private var lastSentId = ""
+    private val ping: Runnable = Runnable(::sendPing)
+    private val pingTimeout = Runnable(::lost)
 
     /** No instante exato da troca de etapa ou do fim do descanso, com a tela aberta. */
     private val cue = Runnable { store.signal() }
@@ -78,6 +87,9 @@ class WatchActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         canvas = WatchCanvas(this, ::onSwipe)
         setContentView(canvas)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = back()
+        })
         lifecycle.addObserver(AmbientLifecycleObserver(this, object : AmbientLifecycleObserver.AmbientLifecycleCallback {
             override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) = setAmbient(true)
             override fun onUpdateAmbient() = render(force = true)
@@ -99,6 +111,7 @@ class WatchActivity : ComponentActivity() {
         flushSpeed()
         handler.removeCallbacksAndMessages(null)
         pendingId = ""
+        pingId = ""
         store.listener = null
         link.stop()
         reachable = null
@@ -119,12 +132,21 @@ class WatchActivity : ComponentActivity() {
         val connected = value && reachable != true
         reachable = value
         if (connected) send(Type.Refresh)
+        schedulePing()
         render()
     }
 
     private fun onState() {
         val state = store.state
-        if (pendingId.isNotEmpty() && state?.ack == pendingId) {
+        val ack = state?.ack.orEmpty()
+        if (ack.isNotEmpty() && (ack == lastSentId || ack == pingId)) {
+            // Qualquer resposta, mesmo atrasada, prova que o celular esta perto.
+            reachable = true
+            pingId = ""
+            handler.removeCallbacks(pingTimeout)
+            schedulePing()
+        }
+        if (pendingId.isNotEmpty() && ack == pendingId) {
             pendingId = ""
             handler.removeCallbacks(timeout)
         }
@@ -134,6 +156,32 @@ class WatchActivity : ComponentActivity() {
         if (state?.activeRun != null && knownRun?.first != state.activeRun.startAt && page == WatchPage.Home) page = WatchPage.Run
         scheduleCue()
         render()
+    }
+
+    private fun lost() {
+        pingId = ""
+        handler.removeCallbacks(pingTimeout)
+        reachable = false
+        schedulePing()
+        render()
+    }
+
+    private fun schedulePing() {
+        handler.removeCallbacks(ping)
+        handler.postDelayed(ping, if (reachable == true) PING_MS else RETRY_MS)
+    }
+
+    private fun sendPing() {
+        val state = store.state
+        val busy = state?.activeRun != null || state != null && state.restEndAt > now()
+        // Longe, pergunta sempre, para voltar sozinho. Perto, so com um treino correndo e a tela acesa.
+        if (ambient || pendingId.isNotEmpty() || pingId.isNotEmpty() || reachable == true && !busy) return schedulePing()
+        val command = Mo2WatchCommand(UUID.randomUUID().toString(), Type.Refresh, WatchStore.today())
+        pingId = command.id
+        handler.removeCallbacks(pingTimeout)
+        handler.postDelayed(pingTimeout, REPLY_TIMEOUT_MS)
+        link.send(command) { if (pingId == command.id) lost() }
+        schedulePing()
     }
 
     private fun scheduleCue() {
@@ -159,6 +207,7 @@ class WatchActivity : ComponentActivity() {
             exercise, set, load, reps, value,
         )
         pendingId = command.id
+        lastSentId = command.id
         handler.removeCallbacks(timeout)
         handler.postDelayed(timeout, REPLY_TIMEOUT_MS)
         link.send(command) {
@@ -218,9 +267,6 @@ class WatchActivity : ComponentActivity() {
         }
     }
 
-    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
-    @SuppressLint("MissingSuperCall", "GestureBackNavigation")
-    override fun onBackPressed() = back()
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.action != MotionEvent.ACTION_SCROLL || !event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)) {
@@ -234,12 +280,13 @@ class WatchActivity : ComponentActivity() {
         return true
     }
 
-    private fun now() = System.currentTimeMillis()
+    /** Hora do celular. */
+    private fun now() = store.now()
 
     private fun time(at: Long): String = SimpleDateFormat("HH:mm", Locale("pt", "BR")).format(Date(at))
 
     private fun onSecond() {
-        clockText?.text = time(now())
+        clockText?.text = time(System.currentTimeMillis())
         val state = store.state
         if (timeText != null && state != null) updateTime(state)
         render()
@@ -325,7 +372,7 @@ class WatchActivity : ComponentActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        store.state?.let { WorkoutNotice.sync(this, it) }
+        store.state?.let { WorkoutNotice.sync(this, it, now()) }
     }
 
     /** Os botoes param enquanto o celular nao responde ou esta longe. */
@@ -335,7 +382,7 @@ class WatchActivity : ComponentActivity() {
     private fun View.dimmedWhenBusy() = apply { if (pendingId.isNotEmpty() || reachable != true) alpha = 0.5f }
 
     private fun drawClock() {
-        val clock = canvas.text(time(now()), 13f, WatchColors.Muted)
+        val clock = canvas.text(time(System.currentTimeMillis()), 13f, WatchColors.Muted)
         clockText = clock
         canvas.line(clock, 21f, 18f)
     }
@@ -368,7 +415,7 @@ class WatchActivity : ComponentActivity() {
         val column = LinearLayout(this)
         column.orientation = LinearLayout.VERTICAL
         column.setPadding(canvas.px(18f), canvas.px(12f), canvas.px(18f), canvas.px(44f))
-        val clock = canvas.text(time(now()), 13f, WatchColors.Muted)
+        val clock = canvas.text(time(System.currentTimeMillis()), 13f, WatchColors.Muted)
         clockText = clock
         column.addView(clock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, canvas.px(18f)))
         if (title != null) column.addView(canvas.text(title, 20f, number = true), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, canvas.px(32f)))
@@ -566,7 +613,7 @@ class WatchActivity : ComponentActivity() {
         canvas.place(first, 66f, 132f, 86f, 46f)
         canvas.place(second, 159f, 132f, 86f, 46f)
         canvas.line(canvas.text("Salvo no celular", 14f, WatchColors.Muted), 174f)
-        val clock = canvas.text(time(now()), 13f, WatchColors.Muted)
+        val clock = canvas.text(time(System.currentTimeMillis()), 13f, WatchColors.Muted)
         clockText = clock
         canvas.line(clock, 196f, 18f)
     }
@@ -620,7 +667,7 @@ class WatchActivity : ComponentActivity() {
         val first = run.stages.first()
         canvas.place(
             canvas.shrink(canvas.text(first.title + " · " + WatchRules.speed(first.speed) + " km/h", 14f, WatchColors.Muted), 14f, 11f),
-            WatchCanvas.CENTER, 178f, 146f, 20f,
+            WatchCanvas.CENTER, 174f, 132f, 18f,
         )
         updateTime(state)
     }
@@ -632,7 +679,7 @@ class WatchActivity : ComponentActivity() {
             canvas.shrink(canvas.text(
                 if (far) "Celular longe" else WatchRules.stageLine(run, at.stage), 14f,
                 if (far) WatchColors.OnWarningSoft else WatchColors.Running, strong = true,
-            ), 14f, 11f), WatchCanvas.CENTER, 36f, 132f, 20f,
+            ), 14f, 9f), WatchCanvas.CENTER, 40f, 112f, 18f,
         )
         placeTime(50f, 78f, 58f)
         canvas.line(canvas.text(if (at.finished) "fim da corrida" else "restantes na etapa", 13f, WatchColors.Muted), 109f, 18f)
@@ -719,12 +766,12 @@ class WatchActivity : ComponentActivity() {
 
     /** Atualiza uma vez por minuto: mostra a hora em que o descanso acaba, e nao uma contagem parada. */
     private fun drawAmbient(state: Mo2WatchState?, screen: WatchScreen, at: RunNow?) {
-        canvas.line(canvas.text(time(now()), 22f, WatchColors.Muted), 40f, 28f)
+        canvas.line(canvas.text(time(System.currentTimeMillis()), 22f, WatchColors.Muted), 40f, 28f)
         val run = state?.activeRun
         if (run != null && at != null && WatchRules.isCurrent(state, WatchStore.today(), now())) {
             val stage = run.stages[at.stage]
             canvas.line(canvas.shrink(canvas.text(if (run.paused) "Pausada" else stage.title + " até", 15f, WatchColors.Dim), 15f, 11f), 88f)
-            canvas.line(canvas.text(if (run.paused) WatchRules.countdown(at.left) else time(now() + at.left), 38f, number = true), 119f, 46f)
+            canvas.line(canvas.text(if (run.paused) WatchRules.countdown(at.left) else time(System.currentTimeMillis() + at.left), 38f, number = true), 119f, 46f)
             val order = if (run.stages.size > 1) " · ${at.stage + 1} de ${run.stages.size}" else ""
             canvas.line(canvas.text(WatchRules.speed(stage.speed) + " km/h" + order, 14f, WatchColors.Dim), 156f)
             return
@@ -737,7 +784,7 @@ class WatchActivity : ComponentActivity() {
         val exercise = workout.exercises[workout.current]
         if (state.restEndAt > now()) {
             canvas.line(canvas.text("Descanso até", 15f, WatchColors.Dim), 88f)
-            canvas.line(canvas.text(time(state.restEndAt), 38f, number = true), 119f, 46f)
+            canvas.line(canvas.text(time(state.restEndAt + store.clock.offset), 38f, number = true), 119f, 46f)
             canvas.line(canvas.text(WatchRules.setLine(exercise), 14f, WatchColors.Dim), 156f)
         } else {
             canvas.line(canvas.shrink(canvas.text(exercise.name, 17f), 17f, 12f), 100f)
@@ -747,6 +794,8 @@ class WatchActivity : ComponentActivity() {
 
     private companion object {
         const val REPLY_TIMEOUT_MS = 8_000L
+        const val PING_MS = 20_000L
+        const val RETRY_MS = 10_000L
         const val SPEED_DELAY_MS = 700L
         const val STAGE_SHOWN_MS = 5_000L
     }

@@ -34,6 +34,7 @@ class Mo2WatchLink(private val context: Context) {
                     if (info.nodes.isNotEmpty()) hasWatch = true
                     found(hasWatch)
                 }
+                .addOnFailureListener { Log.w(LOG_TAG, "Relogio nao encontrado", it) }
         }.onFailure { Log.w(LOG_TAG, "Canal do relogio indisponivel", it) }
     }
 
@@ -42,6 +43,7 @@ class Mo2WatchLink(private val context: Context) {
         lastSent = state
         val request = PutDataMapRequest.create(Mo2WatchChannel.STATE_PATH)
         request.dataMap.putString(Mo2WatchChannel.STATE_KEY, state)
+        request.dataMap.putLong(Mo2WatchChannel.SENT_AT_KEY, System.currentTimeMillis())
         return runCatching {
             Wearable.getDataClient(context).putDataItem(request.asPutDataRequest().setUrgent()).addOnFailureListener { error ->
                 lastSent = ""

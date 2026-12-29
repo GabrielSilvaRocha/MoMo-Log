@@ -18,13 +18,14 @@ data class WatchCue(val key: String, val kind: CueKind)
 
 /** Vibra no fim do descanso e nas trocas de etapa, com a tela apagada ou o celular longe. */
 object WatchCues {
-    fun schedule(context: Context, state: Mo2WatchState) {
+    /** [offset] leva a hora do celular para a do relogio. */
+    fun schedule(context: Context, state: Mo2WatchState, offset: Long) {
         val alarms = context.getSystemService(AlarmManager::class.java)
         val intent = PendingIntent.getBroadcast(
             context, 0, Intent(context, WatchCueReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val at = WatchRules.nextCueAt(state, System.currentTimeMillis())
+        val at = WatchRules.nextCueAt(state, System.currentTimeMillis() - offset)?.plus(offset)
         if (at == null) {
             alarms.cancel(intent)
             return

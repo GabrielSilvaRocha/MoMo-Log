@@ -25,9 +25,8 @@ object WorkoutNotice {
     fun allowed(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    fun sync(context: Context, state: Mo2WatchState) {
+    fun sync(context: Context, state: Mo2WatchState, now: Long) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        val now = System.currentTimeMillis()
         val current = state.takeIf { WatchRules.isCurrent(it, WatchStore.today(), now) }
         val run = current?.activeRun
         val workout = current?.workout?.takeIf { it.inProgress }
