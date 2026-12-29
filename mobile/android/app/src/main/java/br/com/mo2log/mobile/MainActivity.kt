@@ -2562,6 +2562,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         training.ensureStrengthSessionStarted()
         root.addView(strengthLoadPanel())
+        lightWeeksOffer()?.let(root::addView)
         root.addView(workoutProgressPanel())
         val register = registerPanel()
         if (requestedSection == "workout_current") pageScrollTarget = register
@@ -9472,18 +9473,60 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             Mo2ActionIcon.Swap,
         ) { showLightWeeksSheet() })
         box.addView(styleSegments(group))
+        lightWeeksOffer()?.let(box::addView)
         return box
     }
 
     private fun currentMonday(): String = Mo2TrainingLoad.mondayOf(training.dayKey()) ?: training.dayKey()
+
+    private fun weeklyRunDistances(): Map<String, Double> =
+        runningPlan.groupBy { Mo2TrainingLoad.mondayOf(training.scheduledDayFor(it)).orEmpty() }
+            .filterKeys(String::isNotBlank)
+            .mapValues { (_, runs) -> runs.sumOf(training::totalRunDistance) }
+
+    private fun suggestedLightWeeks(): List<String> = Mo2TrainingLoad.suggestLightWeeks(
+        weeklyRunDistances(), training.goalRaceDay().takeIf { training.hasRaceCycle() }, training.dayKey(),
+    )
+
+    /** Sugere as semanas leves que faltam marcar. Some ao aceitar, recusar ou salvar uma escolha propria. */
+    private fun lightWeeksOffer(): View? {
+        val suggested = suggestedLightWeeks()
+        val missing = suggested - training.lightWeeks()
+        if (missing.isEmpty()) return null
+        val answered = prefs.getString("light_weeks_answered", "").orEmpty().split(',').toSet()
+        if (answered.containsAll(missing)) return null
+        val onSoft = Mo2Colors.OnPrimarySoft
+        val box = heroBox(Mo2Colors.PrimarySoft)
+        box.layoutParams = matchWrap(top = Mo2Spacing.Md, bottom = Mo2Spacing.Md)
+        box.addView(label("Semanas leves sugeridas", onSoft, 22f, true))
+        box.addView(label(
+            "Nestas semanas a corrida já diminui. A musculação também pode aliviar, com menos séries e carga um pouco menor.",
+            onSoft, 14f, false,
+        ), matchWrap(top = Mo2Spacing.Xs))
+        box.addView(label(missing.joinToString("\n") {
+            formatDayForDisplay(it) + " a " + formatDayForDisplay(training.addDays(it, 6))
+        }, onSoft, 16f, true), matchWrap(top = Mo2Spacing.Sm))
+        fun answer(editor: SharedPreferences.Editor) = editor.putString("light_weeks_answered", suggested.joinToString(","))
+        box.addView(primaryAction(if (missing.size == 1) "Marcar semana" else "Marcar semanas") {
+            changeTrainingLoad { editor ->
+                answer(editor).putString("training_light_weeks", (training.lightWeeks() + missing).sorted().joinToString(","))
+            }
+            Toast.makeText(this, "Semanas leves marcadas.", Toast.LENGTH_SHORT).show()
+            render()
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(Mo2Spacing.Md) })
+        box.addView(tonalAction("Agora não") {
+            answer(prefs.edit()).apply()
+            render()
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(Mo2Spacing.Sm) })
+        return box
+    }
 
     /** Marca as semanas em que a musculacao diminui. Mostra os quilometros para casar com as semanas leves da corrida. */
     private fun showLightWeeksSheet() {
         val first = currentMonday()
         val raceDay = training.goalRaceDay().takeIf { training.hasRaceCycle() && it >= training.dayKey() }
         val count = raceDay?.let { ((training.signedDaysBetween(first, it) ?: 0L) / 7L + 1L).toInt() } ?: 12
-        val distances = runningPlan.groupBy { Mo2TrainingLoad.mondayOf(training.scheduledDayFor(it)).orEmpty() }
-            .mapValues { (_, runs) -> runs.sumOf(training::totalRunDistance) }
+        val distances = weeklyRunDistances()
         val chosen = training.lightWeeks().toMutableSet()
         val sheet = sheet(Mo2ActionIcon.Calendar, "Semanas leves", "Menos séries e carga um pouco menor")
         val rows = (0 until count.coerceIn(1, Mo2PersonalPlanRules.MaxRunningPlanWeeks)).map { index ->
@@ -9521,7 +9564,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         sheet.add(lineGroup(rows))
         sheet.actions(primaryAction("Salvar semanas") {
-            changeTrainingLoad { editor -> editor.putString("training_light_weeks", chosen.sorted().joinToString(",")) }
+            changeTrainingLoad { editor ->
+                editor.putString("training_light_weeks", chosen.sorted().joinToString(","))
+                    .putString("light_weeks_answered", suggestedLightWeeks().joinToString(","))
+            }
             sheet.dismiss()
             render()
         })

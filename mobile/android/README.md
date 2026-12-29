@@ -429,6 +429,13 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.4.8
+
+- O app sugere semanas leves de musculacao nas semanas em que a corrida ja diminui mais de 10%. Quando duas ficam a mais de 4 semanas uma da outra, sugere tambem uma no meio.
+- A sugestao aparece em Treino e em Metas. "Marcar semanas" confirma todas de uma vez, e "Agora nao" esconde a sugestao.
+- Nada e marcado sem o toque. Em Metas > Semanas leves da para mudar a escolha.
+- Android usa versionCode 1348 e versionName 13.4.8 no celular; o relogio segue na 13.3.3.
+
 ## v13.4.7
 
 - Depois de um teste ou prova com esforco 9 ou 10, a aba Corrida oferece terminar alguns longoes em ritmo de prova. Nada muda sem o toque em "Incluir nos longoes".

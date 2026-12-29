@@ -11,8 +11,8 @@ android {
         applicationId "br.com.mo2log.mobile"
         minSdk 26
         targetSdk 35
-        versionCode 1347
-        versionName "13.4.7"
+        versionCode 1348
+        versionName "13.4.8"
     }
 
     compileOptions {
