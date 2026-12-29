@@ -128,7 +128,11 @@ object Mo2LoadProgression {
             val last = previous.getOrNull(index) ?: previous.lastOrNull()
             when {
                 last == null || load > last.load + SameLoad -> lowReps
-                load < last.load - SameLoad -> last.reps.coerceIn(lowReps, topReps(load))
+                load < last.load - SameLoad -> {
+                    // De volta ao peso anterior, vale o que as outras series fizeram com ele.
+                    val same = previous.firstOrNull { abs(it.load - load) < SameLoad } ?: last
+                    same.reps.coerceIn(lowReps, topReps(load))
+                }
                 else -> (last.reps + extra).coerceIn(lowReps, topReps(load))
             }
         }

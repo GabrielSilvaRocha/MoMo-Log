@@ -8132,12 +8132,23 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         return result.filterValues { it > 0.0 }
     }
 
+    /** Carga e series de uma sugestao; quando so algumas series sobem, mostra as duas cargas. */
+    private fun strengthNumbers(adjustment: StrengthAdjustment, loadLabel: String): List<Pair<String, String>> {
+        fun sets(count: Int) = "em $count " + if (count == 1) "série" else "séries"
+        val raised = adjustment.raisedSets
+        val others = adjustment.suggestedSetCount - (raised ?: 0)
+        if (raised == null || others <= 0) {
+            return listOf(formatLoad(adjustment.nextLoad) to loadLabel, adjustment.suggestedSetCount.toString() to "séries")
+        }
+        return listOf(formatLoad(adjustment.nextLoad) to sets(raised), formatLoad(adjustment.otherLoad) to sets(others))
+    }
+
     private fun v12CurrentProgressionPanel(): View {
         val exercise = training.currentExercise()
         val adjustment = strengthAdjustmentFor(exercise)
         return coachDecisionCard(
             exercise.name, adjustment.loadReason, Mo2ActionIcon.Dumbbell, Mo2Tone.Primary,
-            listOf(formatLoad(adjustment.nextLoad) to "carga sugerida", adjustment.suggestedSetCount.toString() to "séries"),
+            strengthNumbers(adjustment, "carga sugerida"),
             "Abrir treino",
         ) { switchTab("workout") }
     }
@@ -9644,7 +9655,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         box.orientation = LinearLayout.VERTICAL
         box.addView(coachDecisionCard(
             training.currentExercise().name, strength.loadReason, Mo2ActionIcon.Dumbbell, Mo2Tone.Primary,
-            listOf(formatLoad(strength.nextLoad) to "carga", strength.suggestedSetCount.toString() to "séries"),
+            strengthNumbers(strength, "carga"),
             "Abrir treino",
         ) { switchTab("workout") })
         box.addView(coachDecisionCard(
@@ -11668,12 +11679,12 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val loadReason = when (decision.move) {
             Mo2LoadMove.NoLoad -> "A última série não tem carga registrada. Preencha a carga real antes de progredir."
             Mo2LoadMove.NoEffort -> "Repita a carga e, ao terminar, diga quantas repetições sobraram. É isso que libera a progressão."
-            Mo2LoadMove.MoreReps -> "O próximo peso é um salto grande. Antes de subir, chegue a " +
+            Mo2LoadMove.MoreReps -> "O próximo peso é um salto grande: antes de subir, chegue a " +
                 Mo2LoadProgression.topReps(decision.currentLoad, repBounds.second, training.usableWeightsFor(exercise), training::smartLoadStep) +
                 " repetições com 2 de folga."
-            Mo2LoadMove.FirstSet -> "O salto para " + formatLoad(nextLoad) + " é grande. Suba " + (if (decision.raisedSets == null) "a série" else "só a primeira série") + " e mire no mínimo da faixa."
-            Mo2LoadMove.NextSet -> if (decision.raisedSets == null) "A carga nova foi bem. Use " + formatLoad(nextLoad) + " em todas as séries."
-                else "A carga nova foi bem. Suba mais uma série para " + formatLoad(nextLoad) + "."
+            Mo2LoadMove.FirstSet -> "O salto para " + formatLoad(nextLoad) + " é grande: suba " + (if (decision.raisedSets == null) "a série" else "só a primeira série") + " e mire no mínimo da faixa."
+            Mo2LoadMove.NextSet -> if (decision.raisedSets == null) "A carga nova foi bem: use " + formatLoad(nextLoad) + " em todas as séries."
+                else "A carga nova foi bem: suba mais uma série para " + formatLoad(nextLoad) + "."
             Mo2LoadMove.Up -> "Você cumpriu as repetições com folga. Hora de subir de " + formatLoad(decision.currentLoad) + " para " + formatLoad(nextLoad) + "."
             Mo2LoadMove.TopWeight -> "Você já domina o maior peso cadastrado. Cadastre um peso maior ou faça mais repetições."
             Mo2LoadMove.Hold -> "Carga certa. Repita até fechar todas as séries com " + repBounds.second + " repetições e 2 de folga."
@@ -13202,7 +13213,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val strength = strengthAdjustmentFor(training.currentExercise())
         val run = smartRunningAdjustment()
         return listOf(
-            "Musculação: " + training.currentExercise().name + " -> " + formatLoad(strength.nextLoad) + " em " + strength.suggestedSetCount + " séries.",
+            "Musculação: " + training.currentExercise().name + " -> " + strengthNumbers(strength, "").joinToString(", ") { (value, unit) -> (value + " " + unit).trim() } + ".",
             "Carga: " + strength.loadReason,
             "Corrida: " + run.headline + " -> " + signedSpeedOffset(run.speedOffset) + " e distância x" + String.format(Locale.US, "%.2f", run.distanceScale) + ".",
             "Ritmo: " + run.reason,

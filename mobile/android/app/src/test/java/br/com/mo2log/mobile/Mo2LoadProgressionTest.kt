@@ -134,6 +134,9 @@ class Mo2LoadProgressionTest {
         assertEquals(Mo2LoadMove.Down, failed.move)
         assertEquals(listOf(20.0, 20.0, 20.0), List(3, failed::loadFor))
 
+        val sets = listOf(set(25.0, 6, 1), set(20.0, 15, 1), set(20.0, 14, 1))
+        assertEquals(listOf(15, 15, 14), Mo2LoadProgression.repGoals(sets, List(3) { 20.0 }, 8) { 15 })
+
         val unknown = decide(set(25.0, 8, null), set(20.0, 15, null), available = farWeights)
         assertEquals(Mo2LoadMove.NoEffort, unknown.move)
         assertEquals(listOf(25.0, 20.0), List(2, unknown::loadFor))
