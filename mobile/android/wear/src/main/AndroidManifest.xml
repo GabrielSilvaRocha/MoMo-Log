@@ -12,6 +12,7 @@
 
     <application
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="Mo² LOG"
         android:theme="@style/WatchTheme">

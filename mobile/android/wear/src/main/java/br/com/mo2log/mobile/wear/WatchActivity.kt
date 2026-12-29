@@ -1,6 +1,7 @@
 package br.com.mo2log.mobile.wear
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -13,9 +14,8 @@ import android.view.ViewConfiguration
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
+import android.window.OnBackInvokedDispatcher
 import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedCallback
 import androidx.wear.ambient.AmbientLifecycleObserver
 import br.com.mo2log.mobile.watch.Mo2WatchActiveRun
 import br.com.mo2log.mobile.watch.Mo2WatchCommand
@@ -66,7 +66,6 @@ class WatchActivity : ComponentActivity() {
     private val timeout = Runnable {
         pendingId = ""
         slow = true
-        if (store.state?.day == WatchStore.today()) Toast.makeText(this, "Sem resposta", Toast.LENGTH_SHORT).show()
         lost()
     }
 
@@ -87,9 +86,10 @@ class WatchActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         canvas = WatchCanvas(this, ::onSwipe)
         setContentView(canvas)
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = back()
-        })
+        // Do Android 16 em diante o sistema nao chama mais onBackPressed.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::back)
+        }
         lifecycle.addObserver(AmbientLifecycleObserver(this, object : AmbientLifecycleObserver.AmbientLifecycleCallback {
             override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) = setAmbient(true)
             override fun onUpdateAmbient() = render(force = true)
@@ -267,6 +267,10 @@ class WatchActivity : ComponentActivity() {
         }
     }
 
+
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    @SuppressLint("MissingSuperCall", "GestureBackNavigation")
+    override fun onBackPressed() = back()
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.action != MotionEvent.ACTION_SCROLL || !event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)) {
