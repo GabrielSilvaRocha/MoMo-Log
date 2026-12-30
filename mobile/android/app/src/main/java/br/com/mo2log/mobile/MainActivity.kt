@@ -9583,9 +9583,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun accessibilitySummary(): String {
         val enabled = mutableListOf<String>()
-        if (prefs.getBoolean("accessibility_large_text", false)) enabled.add("Texto ampliado")
+        if (prefs.getBoolean("accessibility_large_text", false)) enabled.add("texto ampliado")
         if (prefs.getBoolean("accessibility_reduce_motion", false)) enabled.add("movimento reduzido")
-        return if (enabled.isEmpty()) "Padrão" else enabled.joinToString(" e ")
+        return if (enabled.isEmpty()) "Padrão" else enabled.joinToString(" e ").replaceFirstChar { it.uppercase() }
     }
 
     private fun showMoreDataOptionsSheet() {
