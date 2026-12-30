@@ -594,6 +594,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private var workoutMedia: Pair<Pair<List<String>, Mo2Palette>, RemoteExerciseMediaView>? = null
     private var restBarShown = false
     private var restTimerLine: View? = null
+    private val catalogTrail = mutableListOf<String>()
     private var catalogVisibleExercises = CATALOG_PAGE_SIZE
     private val runningSettingsSections = setOf("coach", "voice")
     private val workoutSwapExecutor = Executors.newSingleThreadExecutor()
@@ -7437,19 +7438,21 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun openCatalogExercise(exercise: CatalogExercise) {
         hideKeyboard()
+        prefs.getString("catalog_selected", null)?.let(catalogTrail::add) ?: catalogTrail.clear()
         prefs.edit().putString("catalog_selected", exercise.id).apply()
         render()
     }
 
+    /** Volta para o exercicio de onde a pessoa veio; sem nenhum, para a lista. */
     private fun closeCatalogExercise() {
-        prefs.edit().remove("catalog_selected").apply()
+        prefs.edit().putString("catalog_selected", if (catalogTrail.isEmpty()) null else catalogTrail.removeAt(catalogTrail.lastIndex)).apply()
         render()
     }
 
     private fun exerciseDetailAppBar(selected: CatalogExercise): View {
         val row = LinearLayout(this)
         row.gravity = Gravity.CENTER_VERTICAL
-        val back = exerciseIconButton(Mo2ActionIcon.Back, white, "Voltar para Exercícios", surfaceColor = surface, strokeColor = null)
+        val back = exerciseIconButton(Mo2ActionIcon.Back, white, "Voltar", surfaceColor = surface, strokeColor = null)
         back.setOnClickListener { closeCatalogExercise() }
         row.addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
         row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
@@ -7854,6 +7857,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             Mo2Colors.Ripple,
             Mo2Radius.Pill,
         )
+        button.setPadding(dp(Mo2Spacing.Md), 0, dp(Mo2Spacing.Md), 0)
         button.clipToOutline = true
         button.isClickable = true
         button.isFocusable = true
@@ -12411,6 +12415,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun switchTab(tab: String) {
         currentTab = tab
         // Exercicios sempre abre pela lista.
+        catalogTrail.clear()
         prefs.edit().putString("current_tab", tab).remove("catalog_selected").apply()
         render()
     }
