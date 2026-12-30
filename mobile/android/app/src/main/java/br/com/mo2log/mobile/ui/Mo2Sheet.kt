@@ -95,10 +95,18 @@ class Mo2Sheet(
     private val stackActions: Boolean = false,
     fill: Boolean = false,
 ) {
-    val dialog = Dialog(context)
+    val dialog: Dialog = object : Dialog(context) {
+        override fun onStop() {
+            super.onStop()
+            opened.remove(this@Mo2Sheet)
+        }
+    }
     val body = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val panel: LinearLayout = Mo2SheetLayout(context, fill)
     private val fixed = fill
+    private var footer: View? = null
+    private var notice: TextView? = null
+    private val hideNotice = Runnable { notice?.visibility = View.GONE }
 
     init {
         panel.orientation = LinearLayout.VERTICAL
@@ -183,10 +191,27 @@ class Mo2Sheet(
             footer.addView(primary, LinearLayout.LayoutParams(0, dp(56), 1.3f).apply { marginStart = dp(8) })
         }
         panel.addView(footer)
+        this.footer = footer
         return this
     }
 
     fun dismiss() = dialog.dismiss()
+
+    /** Aviso dentro do painel, acima das acoes: fora dele ficaria escondido. */
+    fun message(message: String) {
+        val view = notice ?: text("", Mo2Colors.OnWarningSoft, 14f, true).also { created ->
+            created.setPadding(dp(16), dp(12), dp(16), dp(12))
+            created.background = Mo2Drawables.rounded(context, Mo2Colors.WarningSoft, 16)
+            created.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            val index = footer?.let(panel::indexOfChild) ?: panel.childCount
+            panel.addView(created, index, wrap().apply { setMargins(dp(20), dp(4), dp(20), dp(8)) })
+            notice = created
+        }
+        view.text = message
+        view.visibility = View.VISIBLE
+        view.removeCallbacks(hideNotice)
+        view.postDelayed(hideNotice, 6_000L)
+    }
 
     fun show() {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -202,6 +227,7 @@ class Mo2Sheet(
             )
         }
         dialog.show()
+        opened.add(this)
         dialog.window?.setLayout(
             WindowManager.LayoutParams.MATCH_PARENT,
             if (fixed) WindowManager.LayoutParams.MATCH_PARENT else WindowManager.LayoutParams.WRAP_CONTENT,
@@ -224,6 +250,14 @@ class Mo2Sheet(
             }
             true
         }
+    }
+
+    companion object {
+        private val opened = mutableListOf<Mo2Sheet>()
+
+        /** O painel de cima, se houver algum aberto. */
+        val current: Mo2Sheet?
+            get() = opened.lastOrNull { it.dialog.isShowing }
     }
 
     private fun settle() {

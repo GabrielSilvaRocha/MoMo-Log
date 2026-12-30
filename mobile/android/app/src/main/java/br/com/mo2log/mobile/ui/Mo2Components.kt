@@ -116,7 +116,9 @@ object Mo2Components {
     /** O par de cores pedido pela tela define o papel do botao: principal, tonal, destrutivo ou neutro. */
     fun styleButton(button: Button, color: Int, textColor: Int) {
         val (fill, content) = when {
+            color == Mo2Danger -> Mo2Danger to Color.WHITE
             color == Mo2Colors.Primary -> Mo2Colors.Primary to Mo2Colors.OnPrimary
+            color == Mo2Colors.Running -> Mo2Colors.Running to Mo2Colors.Background
             textColor == Mo2Colors.Error -> Mo2Colors.ErrorSoft to Mo2Colors.OnErrorSoft
             textColor == Mo2Colors.Primary -> Mo2Colors.PrimarySoft to Mo2Colors.OnPrimarySoft
             textColor == Mo2Colors.Running -> Mo2Colors.RunningSoft to Mo2Colors.OnRunningSoft
@@ -135,6 +137,19 @@ object Mo2Components {
             pressedColor = if (color == Mo2Colors.Primary) Mo2Colors.PrimaryDark else fill,
             disabledColor = Mo2Colors.Disabled,
             radiusDp = Mo2Radius.Pill,
+        )
+    }
+
+    /** So contorno: a saida ao lado de uma acao forte. */
+    fun outlineButton(button: Button, stroke: Int, textColor: Int) {
+        button.setTextColor(textColor)
+        button.background = Mo2Drawables.pressed(
+            context = button.context,
+            color = Color.TRANSPARENT,
+            pressedColor = Mo2Colors.SurfaceAlt,
+            disabledColor = Color.TRANSPARENT,
+            radiusDp = Mo2Radius.Pill,
+            strokeColor = stroke,
         )
     }
 
@@ -205,7 +220,7 @@ object Mo2Components {
         active: Boolean,
         onClick: () -> Unit,
     ): LinearLayout {
-        val color = if (active) Mo2Colors.OnPrimarySoft else Mo2Colors.TextSecondary
+        val color = if (active) Mo2Colors.OnPrimary else Mo2Colors.TextSecondary
         val labelColor = if (active) Mo2Colors.TextPrimary else Mo2Colors.TextSecondary
         val item = LinearLayout(context)
         item.orientation = LinearLayout.VERTICAL

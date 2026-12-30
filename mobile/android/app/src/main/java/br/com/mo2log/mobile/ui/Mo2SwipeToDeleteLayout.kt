@@ -252,7 +252,7 @@ class Mo2SwipeToDeleteLayout(
         val bottom = minOf(bottomRadius, rect.width() / 2f)
         path.rewind()
         path.addRoundRect(rect, floatArrayOf(inner, inner, top, top, bottom, bottom, inner, inner), Path.Direction.CW)
-        paint.color = Mo2Palettes.blend(Mo2Colors.ErrorSoft, DeleteRed, emphasis)
+        paint.color = Mo2Palettes.blend(Mo2Colors.ErrorSoft, Mo2Danger, emphasis)
         canvas.drawPath(path, paint)
     }
 
@@ -260,10 +260,5 @@ class Mo2SwipeToDeleteLayout(
         emphasisAnimator?.cancel()
         releaseTracker()
         super.onDetachedFromWindow()
-    }
-
-    private companion object {
-        /** Vermelho cheio nos dois temas; a lixeira branca sobre ele tem contraste acima de 6:1. */
-        const val DeleteRed = 0xFFB3261E.toInt()
     }
 }

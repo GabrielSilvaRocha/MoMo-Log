@@ -34,7 +34,14 @@ object Mo2Colors {
     val OnRunningSoft: Int get() = palette.onRunningContainer
     val RunningBar: Int get() = palette.runningBar
     val Ripple: Int get() = palette.ripple
+
+    /** No escuro, o fundo branco das animacoes recebe esta cor para nao ofuscar; no claro, fica como esta. */
+    val MediaTint: Int
+        get() = if (palette.isDark) Mo2Palettes.blend(palette.textPrimary, palette.textSecondary, 0.6f) else 0xFFFFFFFF.toInt()
 }
+
+/** Vermelho cheio das acoes que apagam, igual nos dois temas; o branco sobre ele tem contraste acima de 6:1. */
+const val Mo2Danger = 0xFFB3261E.toInt()
 
 object Mo2Spacing {
     const val Xs = 4
