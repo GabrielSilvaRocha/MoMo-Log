@@ -429,6 +429,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.7.2
+
+- O Historico abre mais rapido: os registros sao lidos uma vez, e nao a cada painel, e a conferencia das datas ficou leve.
+- Salvar no Drive ocupa menos a tela: o arquivo so e montado quando ha algo para enviar.
+- A lista de Exercicios filtra mais rapido.
+- Nenhum dado nem regra muda.
+- Android usa versionCode 1372 e versionName 13.7.2 no celular; o relogio segue na 13.3.3.
+
 ## v13.7.1
 
 - Trocar de tela deixa de travar: as corridas, as series e os treinos salvos sao lidos uma vez por mudanca, e nao dezenas de vezes por tela.

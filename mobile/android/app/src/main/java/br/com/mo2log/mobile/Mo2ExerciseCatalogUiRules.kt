@@ -6,6 +6,9 @@ import java.util.Locale
 object Mo2ExerciseCatalogUiRules {
     val quickFilters = listOf("Todos", "Favoritos", "Peito", "Costas", "Pernas")
 
+    private val accents = "\\p{Mn}+".toRegex()
+    private val separators = "[^a-z0-9]+".toRegex()
+
     private val lowerBodyTerms = setOf(
         "adutores",
         "gluteos",
@@ -127,8 +130,8 @@ object Mo2ExerciseCatalogUiRules {
 
     private fun normalize(value: String): String {
         return Normalizer.normalize(value.lowercase(Locale("pt", "BR")), Normalizer.Form.NFD)
-            .replace("\\p{Mn}+".toRegex(), "")
-            .replace("[^a-z0-9]+".toRegex(), " ")
+            .replace(accents, "")
+            .replace(separators, " ")
             .trim()
     }
 }

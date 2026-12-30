@@ -39,6 +39,9 @@ sealed interface Mo2CloudStatus {
 interface Mo2CloudHost {
     fun snapshot(): Mo2CloudSnapshot
 
+    /** So a comparacao, sem montar o arquivo que vai para o Drive. */
+    fun local(): Mo2CloudLocal = snapshot().local
+
     /** Durante um treino os dados na tela nao podem ser trocados. */
     fun canReplaceData(): Boolean
 
@@ -76,7 +79,7 @@ class Mo2CloudSync(
 
     val signedIn: Boolean get() = state.account != null
     val hasPendingChanges: Boolean
-        get() = signedIn && state.base?.fingerprint != host.snapshot().local.fingerprint
+        get() = signedIn && state.base?.fingerprint != host.local().fingerprint
 
     fun signIn(account: String) {
         reset()
@@ -130,7 +133,7 @@ class Mo2CloudSync(
     fun startNewUser() = sync()
 
     private fun act(token: String, remote: Mo2RemoteFile?) {
-        val local = host.snapshot().local
+        val local = host.local()
         when (val decision = Mo2CloudRules.decide(local, state.base, remote)) {
             Mo2CloudDecision.UpToDate -> saved(remote!!, local.fingerprint)
             Mo2CloudDecision.Upload -> upload(token, remote)
@@ -149,7 +152,7 @@ class Mo2CloudSync(
         val content = store.download(token, remote)
         onMain(started) {
             // O treino pode ter comecado, ou mudado, enquanto o arquivo baixava.
-            val changed = state.base != null && host.snapshot().local.fingerprint != state.base?.fingerprint
+            val changed = state.base != null && host.local().fingerprint != state.base?.fingerprint
             when {
                 decision == Mo2CloudDecision.Download && !host.canReplaceData() -> finish(Mo2CloudStatus.Idle)
                 decision == Mo2CloudDecision.Download && !changed -> replace(remote, content)
@@ -169,7 +172,7 @@ class Mo2CloudSync(
         } catch (_: Exception) {
             return finish(Mo2CloudStatus.Problem(Mo2CloudProblem.UnreadableData))
         }
-        saved(remote, host.snapshot().local.fingerprint)
+        saved(remote, host.local().fingerprint)
     }
 
     private fun upload(token: String, remote: Mo2RemoteFile?) {
