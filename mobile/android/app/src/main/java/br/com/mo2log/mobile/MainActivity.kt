@@ -5551,8 +5551,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun historyRecordCards(): View {
         val type = prefs.getString("history_type", "all") ?: "all"
-        val strengthLogs = historyJsonItems(training.allLogs()).filter { it.optDouble("load") > 0.0 && it.optInt("reps") > 0 }
-        val runs = historyJsonItems(training.runLogs()).filter { it.optDouble("distance") > 0.0 }
+        val strengthLogs = historyJsonItems(training.readSetLogs()).filter { it.optDouble("load") > 0.0 && it.optInt("reps") > 0 }
+        val runs = historyJsonItems(training.readRunLogs()).filter { it.optDouble("distance") > 0.0 }
         val outer = LinearLayout(this)
         outer.orientation = LinearLayout.VERTICAL
         outer.addView(sectionTitle("Recordes"))
@@ -5887,7 +5887,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val result = linkedMapOf<String, HistoryCalendarSummary>()
         if (selectedType != "run") {
             val workoutKeys = linkedSetOf<String>()
-            val sets = training.allLogs()
+            val sets = training.readSetLogs()
             for (index in 0 until sets.length()) {
                 val item = sets.getJSONObject(index)
                 val day = item.optString("day")
@@ -5896,7 +5896,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 summary.strengthSets += 1
                 workoutKeys.add(strengthHistoryKey(day, item.optString("plan", "Treino")))
             }
-            val sessions = training.strengthSessionLogs()
+            val sessions = training.readStrengthSessions()
             for (index in 0 until sessions.length()) {
                 val item = sessions.getJSONObject(index)
                 val day = item.optString("day")
@@ -5909,7 +5909,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             }
         }
         if (selectedType != "strength") {
-            val runs = training.runLogs()
+            val runs = training.readRunLogs()
             for (index in 0 until runs.length()) {
                 val item = runs.getJSONObject(index)
                 val day = item.optString("day")
@@ -6095,8 +6095,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun historyPersonalRecordsPanel(): View {
         val selectedType = prefs.getString("history_type", "all") ?: "all"
-        val strengthLogs = historyJsonItems(training.allLogs()).filter { it.optDouble("load") > 0.0 && it.optInt("reps") > 0 }
-        val runs = historyJsonItems(training.runLogs()).filter { it.optDouble("distance") > 0.0 }
+        val strengthLogs = historyJsonItems(training.readSetLogs()).filter { it.optDouble("load") > 0.0 && it.optInt("reps") > 0 }
+        val runs = historyJsonItems(training.readRunLogs()).filter { it.optDouble("distance") > 0.0 }
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
         val outer = LinearLayout(this)
@@ -6257,7 +6257,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
 
         val allSessionsByKey = linkedMapOf<String, JSONObject>()
-        val allSessions = training.strengthSessionLogs()
+        val allSessions = training.readStrengthSessions()
         for (index in 0 until allSessions.length()) {
             val session = allSessions.getJSONObject(index)
             val key = strengthHistoryKey(session.optString("day"), session.optString("plan_title", "Treino"))
@@ -6271,7 +6271,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
 
         val completeSetsByKey = linkedMapOf<String, MutableList<JSONObject>>()
-        val allSetLogs = training.allLogs()
+        val allSetLogs = training.readSetLogs()
         for (index in 0 until allSetLogs.length()) {
             val item = allSetLogs.getJSONObject(index)
             val key = strengthHistoryKey(item.optString("day"), item.optString("plan", "Treino"))
@@ -6962,16 +6962,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         return -1
     }
 
-    private fun isValidHistoryDay(day: String): Boolean {
-        if (!Regex("\\d{4}-\\d{2}-\\d{2}").matches(day)) return false
-        return try {
-            val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            parser.isLenient = false
-            parser.parse(day) != null
-        } catch (_: Exception) {
-            false
-        }
-    }
+    private fun isValidHistoryDay(day: String): Boolean = Mo2Days.parse(day) != null
 
     /** A semana de um dia nao muda; a conta e refeita so para dias novos. */
     private val weekKeys = HashMap<String, String?>()
@@ -7010,7 +7001,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun filteredStrengthSessionHistory(): List<JSONObject> {
         val type = prefs.getString("history_type", "all") ?: "all"
         if (type == "run") return emptyList()
-        val sessions = training.strengthSessionLogs()
+        val sessions = training.readStrengthSessions()
         val items = mutableListOf<JSONObject>()
         for (index in sessions.length() - 1 downTo 0) {
             val item = sessions.getJSONObject(index)
@@ -7029,7 +7020,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun filteredStrengthHistory(): List<JSONObject> {
         val type = prefs.getString("history_type", "all") ?: "all"
         if (type == "run") return emptyList()
-        val logs = training.allLogs()
+        val logs = training.readSetLogs()
         val items = mutableListOf<JSONObject>()
         for (i in logs.length() - 1 downTo 0) {
             val item = logs.getJSONObject(i)
@@ -7046,7 +7037,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun filteredRunHistory(): List<JSONObject> {
         val type = prefs.getString("history_type", "all") ?: "all"
         if (type == "strength") return emptyList()
-        val logs = training.runLogs()
+        val logs = training.readRunLogs()
         val items = mutableListOf<JSONObject>()
         for (i in logs.length() - 1 downTo 0) {
             val item = logs.getJSONObject(i)
@@ -7249,7 +7240,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun muscleVolumes(from: String, to: String): Map<String, Double> {
         val result = mutableMapOf<String, Double>()
         val muscleByExercise = mutableMapOf<String, String>()
-        val logs = training.allLogs()
+        val logs = training.readSetLogs()
         for (index in 0 until logs.length()) {
             val item = logs.getJSONObject(index)
             val day = item.optString("day")
@@ -8952,10 +8943,11 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     // --- Conta Google e Drive ---
 
     private val cloudHost = object : Mo2CloudHost {
-        override fun snapshot(): Mo2CloudSnapshot {
+        override fun snapshot() = Mo2CloudSnapshot(local(), cloudPayload().toString())
+
+        override fun local(): Mo2CloudLocal {
             val values = cloudValues()
-            val local = Mo2CloudLocal(Mo2CloudRules.hasUserData(values), Mo2CloudRules.fingerprint(values))
-            return Mo2CloudSnapshot(local, cloudPayload().toString())
+            return Mo2CloudLocal(Mo2CloudRules.hasUserData(values), Mo2CloudRules.fingerprint(values))
         }
 
         override fun canReplaceData(): Boolean = training.activeRunningWorkout() == null && !training.isStrengthInProgress() &&
@@ -11921,7 +11913,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun bestLoadsByExercise(): List<String> {
         val best = linkedMapOf<String, Double>()
-        val logs = training.allLogs()
+        val logs = training.readSetLogs()
         for (i in 0 until logs.length()) {
             val item = logs.getJSONObject(i)
             val exercise = item.optString("exercise")
