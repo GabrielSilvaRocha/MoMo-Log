@@ -429,6 +429,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.7.1
+
+- Trocar de tela deixa de travar: as corridas, as series e os treinos salvos sao lidos uma vez por mudanca, e nao dezenas de vezes por tela.
+- As fotos do Inicio abrem fora da tela e ficam prontas; antes todas eram abertas de novo a cada visita.
+- O envio ao relogio espera o fim da transicao.
+- Nenhum dado nem regra muda.
+- Android usa versionCode 1371 e versionName 13.7.1 no celular; o relogio segue na 13.3.3.
+
 ## v13.7.0
 
 - Treino abre com as series a vista: a pergunta do dia virou uma linha ("Hoje estou"), a imagem ficou mais baixa e o progresso e as semanas leves desceram.

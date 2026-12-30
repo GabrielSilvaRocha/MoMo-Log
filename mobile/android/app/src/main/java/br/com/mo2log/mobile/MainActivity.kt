@@ -96,6 +96,7 @@ import br.com.mo2log.mobile.ui.Mo2CalendarDayView
 import br.com.mo2log.mobile.ui.Mo2HistoryChartView
 import br.com.mo2log.mobile.ui.Mo2Palette
 import br.com.mo2log.mobile.ui.Mo2Palettes
+import br.com.mo2log.mobile.ui.Mo2Photos
 import br.com.mo2log.mobile.ui.Mo2ProgressMemory
 import br.com.mo2log.mobile.ui.Mo2ProgressRingView
 import br.com.mo2log.mobile.ui.Mo2Accent
@@ -1286,7 +1287,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun header(): View {
-        val stats = computeStats(training.allLogs())
+        val stats = computeStats(training.readSetLogs())
         val box = card(surface3)
         box.orientation = LinearLayout.VERTICAL
 
@@ -2085,7 +2086,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun weeklyDashboardPanel(): View {
-        val stats = computeStats(training.allLogs())
+        val stats = computeStats(training.readSetLogs())
         val weekTarget = prefs.getString("goal_week_sets", "60")?.toIntOrNull() ?: 60
         val weekRuns = training.currentRunningWeekWorkouts()
         val runningDone = weekRuns.count { training.isRunWorkoutCompleted(it) }
@@ -2235,7 +2236,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun currentWeekRunDistance(): Double {
-        val runs = training.runLogs()
+        val runs = training.readRunLogs()
         var total = 0.0
         for (i in 0 until runs.length()) {
             val item = runs.getJSONObject(i)
@@ -2246,7 +2247,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun currentWeekStrengthWorkoutCount(): Int {
         val completed = linkedSetOf<String>()
-        val sessions = training.strengthSessionLogs()
+        val sessions = training.readStrengthSessions()
         for (index in 0 until sessions.length()) {
             val item = sessions.getJSONObject(index)
             val day = item.optString("day")
@@ -2259,14 +2260,14 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun currentWeekActivitySeconds(): Long {
         var total = 0L
-        val runs = training.runLogs()
+        val runs = training.readRunLogs()
         for (index in 0 until runs.length()) {
             val item = runs.getJSONObject(index)
             if (!training.isValidDayKey(item.optString("day")) || weekKeyForDay(item.optString("day")) != training.weekKey()) continue
             total += item.optLong("duration_seconds", parseHistoryDurationSeconds(item.optString("duration"))).coerceAtLeast(0L)
         }
 
-        val sessions = training.strengthSessionLogs()
+        val sessions = training.readStrengthSessions()
         for (index in 0 until sessions.length()) {
             val item = sessions.getJSONObject(index)
             if (!training.isValidDayKey(item.optString("day")) || item.optString("status", "completed") != "completed" || weekKeyForDay(item.optString("day")) != training.weekKey()) continue
@@ -2278,14 +2279,14 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun isStrengthWeekDayCompleted(dayIndex: Int): Boolean {
-        val sessions = training.strengthSessionLogs()
+        val sessions = training.readStrengthSessions()
         for (i in 0 until sessions.length()) {
             val item = sessions.getJSONObject(i)
             if (isThisWeek(item) &&
                 item.optString("status", "completed") == "completed" &&
                 dayIndexFor(item.optString("day")) == dayIndex) return true
         }
-        val logs = training.allLogs()
+        val logs = training.readSetLogs()
         for (i in 0 until logs.length()) {
             val item = logs.getJSONObject(i)
             if (isThisWeek(item) && dayIndexFor(item.optString("day")) == dayIndex) return true
@@ -2294,13 +2295,13 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun isStrengthPlanCompletedThisWeek(plan: WorkoutPlan, dayIndex: Int): Boolean {
-        val sessions = training.strengthSessionLogs()
+        val sessions = training.readStrengthSessions()
         for (index in 0 until sessions.length()) {
             val item = sessions.getJSONObject(index)
             if (!isThisWeek(item) || item.optString("status", "completed") != "completed") continue
             if (item.optString("plan_id") == plan.id || item.optString("plan_title") == plan.title) return true
         }
-        val logs = training.allLogs()
+        val logs = training.readSetLogs()
         for (index in 0 until logs.length()) {
             val item = logs.getJSONObject(index)
             if (isThisWeek(item) && item.optString("plan") == plan.title) return true
@@ -2329,14 +2330,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         return box
     }
 
-    private fun dayIndexFor(day: String): Int? {
-        return try {
-            val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day) ?: return null
-            SimpleDateFormat("u", Locale.US).format(parsed).toIntOrNull()
-        } catch (_: Exception) {
-            null
-        }
-    }
+    private fun dayIndexFor(day: String): Int? = Mo2Days.parse(day)?.dayOfWeek?.value
 
     /** Pergunta do dia e, quando ela ou a semana reduzem o treino, o que mudou e como voltar. */
     private fun readinessCheckInPanel(change: String?): View {
@@ -2527,7 +2521,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun workoutProgressPanel(): View {
         val plan = training.currentPlan()
-        val logs = training.allLogs()
+        val logs = training.readSetLogs()
         var planSetsToday = 0
         var planVolumeToday = 0.0
         for (i in 0 until logs.length()) {
@@ -4648,7 +4642,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         sheet.add(weekdaySelector(selectedDay) { day -> selectedDay = day }, Mo2Spacing.Sm)
         val card = workoutHomeCardOption(plan.homeCardKey, planIndex)
         val preview = ImageView(this)
-        preview.setImageResource(card.imageRes)
+        Mo2Photos.into(preview, card.imageRes)
         preview.scaleType = ImageView.ScaleType.CENTER_CROP
         preview.background = rounded(surface, dp(14))
         preview.clipToOutline = true
@@ -5464,7 +5458,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val runs = filteredRunHistory()
         root.addView(historyTypeSelectorPanel())
         root.addView(historyPeriodPanel())
-        if (training.allLogs().length() == 0 && training.runLogs().length() == 0 && training.strengthSessionLogs().length() == 0) {
+        if (training.readSetLogs().length() == 0 && training.readRunLogs().length() == 0 && training.readStrengthSessions().length() == 0) {
             // Sem nenhum registro, a tela continua com o resumo zerado e o convite para comecar.
             root.addView(historyStableSummaryPanel(strengthLogs, strengthActivities, runs))
             root.addView(historyCalendarPanel())
@@ -6979,12 +6973,17 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
     }
 
-    private fun weekKeyForDay(day: String): String {
+    /** A semana de um dia nao muda; a conta e refeita so para dias novos. */
+    private val weekKeys = HashMap<String, String?>()
+
+    private fun weekKeyForDay(day: String): String = weekKeys.getOrPut(day) { computeWeekKey(day) } ?: training.weekKey()
+
+    private fun computeWeekKey(day: String): String? {
         return try {
-            val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day) ?: return training.weekKey()
+            val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day) ?: return null
             SimpleDateFormat("YYYY-ww", Locale.US).format(parsed)
         } catch (_: Exception) {
-            training.weekKey()
+            null
         }
     }
 
@@ -7079,11 +7078,11 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun renderStats(root: LinearLayout) {
-        if (training.allLogs().length() == 0 && training.runLogs().length() == 0) {
+        if (training.readSetLogs().length() == 0 && training.readRunLogs().length() == 0) {
             root.addView(statsEmptyPanel())
             return
         }
-        val stats = computeStats(training.allLogs())
+        val stats = computeStats(training.readSetLogs())
         root.addView(v12EvolutionPanel())
         root.addView(v12MuscleVolumePanel())
         root.addView(sectionTitle("Próxima carga"))
@@ -8683,7 +8682,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val sets = prefs.getString("goal_week_sets", "60")?.toIntOrNull() ?: 60
         val volume = prefs.getString("goal_week_volume", "12000")?.toIntOrNull() ?: 12000
         val weight = prefs.getString("body_weight", "").orEmpty().replace(',', '.').toDoubleOrNull()
-        val stats = computeStats(training.allLogs())
+        val stats = computeStats(training.readSetLogs())
         val outer = LinearLayout(this)
         outer.orientation = LinearLayout.VERTICAL
         outer.addView(sectionTitle("Metas da semana"))
@@ -8827,7 +8826,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun coachTips(): List<Triple<Mo2ActionIcon, String, String>> {
-        val stats = computeStats(training.allLogs())
+        val stats = computeStats(training.readSetLogs())
         val tips = mutableListOf<Triple<Mo2ActionIcon, String, String>>()
         when (training.readinessStatus()) {
             "green" -> tips += Triple(Mo2ActionIcon.Check, "Corpo pronto", "Siga o plano normalmente")
@@ -8844,7 +8843,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         if (stats.optString("avg_rpe") != "-") {
             tips += Triple(Mo2ActionIcon.Chart, "RPE médio " + stats.optString("avg_rpe"), "Acima de 9, segure. Abaixo de 7, pode subir")
         }
-        if (training.runLogs().length() == 0) tips += Triple(Mo2ActionIcon.Target, "Nenhuma corrida salva", "Use Corrida para acompanhar a meta")
+        if (training.readRunLogs().length() == 0) tips += Triple(Mo2ActionIcon.Target, "Nenhuma corrida salva", "Use Corrida para acompanhar a meta")
         tips += Triple(Mo2ActionIcon.Swap, "Academia cheia?", "Troque por um exercício do mesmo músculo")
         return tips
     }
@@ -8891,8 +8890,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val metrics = LinearLayout(this)
         metrics.orientation = LinearLayout.HORIZONTAL
         listOf(
-            "séries" to training.allLogs().length().toString(),
-            "corridas" to training.runLogs().length().toString(),
+            "séries" to training.readSetLogs().length().toString(),
+            "corridas" to training.readRunLogs().length().toString(),
             "favoritos" to favoriteCatalogIds().size.toString(),
         ).forEach { metric ->
             val column = LinearLayout(this)
@@ -8924,7 +8923,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         root.addView(drive)
 
         val lastBackup = prefs.getString("last_backup_day", "").orEmpty()
-        val recordCount = training.allLogs().length() + training.strengthSessionLogs().length() + training.runLogs().length()
+        val recordCount = training.readSetLogs().length() + training.readStrengthSessions().length() + training.readRunLogs().length()
         val health = Mo2ProgressEngine.dataHealth(
             invalidLocalCollectionCount(),
             lastBackup.let { day -> if (training.isValidDayKey(day)) daysBetween(day, training.dayKey()) else null },
@@ -9698,7 +9697,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun showDataDiagnosticsDialog() {
-        val recordCount = training.allLogs().length() + training.strengthSessionLogs().length() + training.runLogs().length()
+        val recordCount = training.readSetLogs().length() + training.readStrengthSessions().length() + training.readRunLogs().length()
         val backupDay = prefs.getString("last_backup_day", "").orEmpty()
         val backupAge = if (training.isValidDayKey(backupDay)) daysBetween(backupDay, training.dayKey()) else null
         val health = Mo2ProgressEngine.dataHealth(invalidLocalCollectionCount(), backupAge, recordCount)
@@ -11588,9 +11587,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             .put("strength_sessions", training.strengthSessionLogs())
             .put("run_logs", training.runLogs())
             .put("summary", JSONObject()
-                .put("strength_log_count", training.allLogs().length())
-                .put("strength_session_count", training.strengthSessionLogs().length())
-                .put("run_log_count", training.runLogs().length())
+                .put("strength_log_count", training.readSetLogs().length())
+                .put("strength_session_count", training.readStrengthSessions().length())
+                .put("run_log_count", training.readRunLogs().length())
                 .put("custom_plan", prefs.contains("custom_workout_plans")))
     }
 
@@ -11997,7 +11996,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             frame.background = rounded(surface2, dp(28))
             frame.clipToOutline = true
             val preview = ImageView(this)
-            preview.setImageResource(option.imageRes)
+            Mo2Photos.into(preview, option.imageRes)
             preview.scaleType = ImageView.ScaleType.CENTER_CROP
             frame.addView(preview, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             val caption = LinearLayout(this)

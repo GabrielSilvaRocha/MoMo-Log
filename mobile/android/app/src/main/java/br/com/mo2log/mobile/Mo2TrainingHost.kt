@@ -159,7 +159,7 @@ class Mo2TrainingHost private constructor(private val app: Context) {
     companion object {
         private const val TICK_MS = 1_000L
         private const val IDLE_CHECK_MS = 60_000L
-        private const val PUBLISH_DELAY_MS = 150L
+        private const val PUBLISH_DELAY_MS = 400L
 
         // Guarda so o contexto do aplicativo.
         @SuppressLint("StaticFieldLeak")

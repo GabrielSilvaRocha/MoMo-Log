@@ -318,4 +318,38 @@ class Mo2TrainingSessionTest {
 
         assertEquals(7.0, session.totalRunDistance(session.dayRun(session.runningWorkoutById("q")!!)), 0.001)
     }
+
+    @Test
+    fun savedLogsAreSeenRightAwayAndCopiesDoNotLeak() {
+        val workout = session.runningPlan.first()
+        assertFalse(session.isRunWorkoutCompleted(workout))
+        assertEquals(0, session.readSetLogs().length())
+
+        prefs.edit().putString("run_logs", """[{"id":"a","run_workout_id":"${workout.id}","day":"2026-12-28"}]""").apply()
+        prefs.edit().putString("set_logs", """[{"id":"s","exercise":"Teste","day":"2026-12-27","load":20,"reps":10}]""").apply()
+        assertTrue(session.isRunWorkoutCompleted(workout))
+        assertEquals("20", session.lastLoadFor("Teste"))
+
+        session.runLogs().remove(0)
+        session.allLogs().getJSONObject(0).put("load", 99)
+        assertTrue(session.isRunWorkoutCompleted(workout))
+        assertEquals("20", session.lastLoadFor("Teste"))
+
+        prefs.edit().putString("run_logs", "[]").putString("set_logs", "[]").apply()
+        assertFalse(session.isRunWorkoutCompleted(workout))
+        assertEquals("0", session.lastLoadFor("Teste"))
+    }
+
+    @Test
+    fun dayMathFollowsTheClock() {
+        assertEquals("2026-12-28", session.dayKey())
+        clock += 12 * 3_600_000L
+        assertEquals("2026-12-29", session.dayKey())
+        assertEquals("2027-01-01", session.addDays("2026-12-28", 4))
+        assertEquals(4L, session.signedDaysBetween("2026-12-28", "2027-01-01"))
+        assertTrue(session.isValidDayKey("2028-02-29"))
+        assertFalse(session.isValidDayKey("2026-02-30"))
+        assertFalse(session.isValidDayKey(""))
+        assertNull(session.signedDaysBetween("", "2027-01-01"))
+    }
 }
