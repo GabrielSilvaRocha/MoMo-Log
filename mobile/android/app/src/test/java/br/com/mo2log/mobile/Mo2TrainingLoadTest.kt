@@ -46,6 +46,10 @@ class Mo2TrainingLoadTest {
     @Test
     fun onlyTheNumberOfSetsChangesInTheTarget() {
         assertEquals("2 x 8-10", Mo2TrainingLoad.target("3 x 8-10", Mo2LoadLevel.Tired))
+        assertEquals("3 x 10-12 cada lado", Mo2TrainingLoad.planTarget("2 x 10-12 cada lado"))
+        assertEquals("4 x 8-10", Mo2TrainingLoad.planTarget("4 x 8-10"))
+        assertEquals("1 x 10 min", Mo2TrainingLoad.planTarget("1 x 10 min"))
+        assertEquals("10 min", Mo2TrainingLoad.planTarget("10 min"))
         assertEquals("3 x 8-10", Mo2TrainingLoad.target("4 x 8-10", Mo2LoadLevel.Tired))
         assertEquals("2 x 8-10", Mo2TrainingLoad.target("4 x 8-10", Mo2LoadLevel.LightWeek))
         assertEquals("3x12", Mo2TrainingLoad.target("5x12", Mo2LoadLevel.LightWeek))

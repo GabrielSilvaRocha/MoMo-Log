@@ -4701,7 +4701,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
         // "4 x 8-10" vira dois campos; formatos livres continuam em um so.
         val parts = Regex("^\\s*(\\d+)\\s*[xX×]\\s*(.+?)\\s*$").find(exercise.target)
-        val sets = parts?.let { stepper("Séries", it.groupValues[1], 1.0, 1.0, 10.0) }
+        val sets = parts?.let { stepper("Séries", it.groupValues[1], 1.0, minOf(it.groupValues[1].toDouble(), Mo2TrainingLoad.PlanMinimumSets.toDouble()), 10.0) }
         val target = input(if (parts == null) "Séries e repetições" else "Repetições", parts?.groupValues?.get(2) ?: exercise.target)
         val restParts = Regex("^\\s*(\\d+)\\s*s\\s*$").find(exercise.rest)
         val restStepper = restParts?.let { stepper("Descanso (s)", it.groupValues[1], 15.0, 0.0, 600.0) }
@@ -10788,7 +10788,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 nextLoad = training.startLoadFor(exercise, 0).toDoubleOrNull() ?: 0.0,
                 suggestedSetCount = training.startSetCountFor(exercise).coerceAtLeast(completedSets),
                 loadReason = comebackText(exercise.name) + " Recomece mais leve e suba de novo pelas repetições.",
-                volumeReason = "Hoje basta voltar sem dor. O próximo treino já traz as séries do plano.",
+                volumeReason = "Hoje basta voltar sem dor. A carga sobe de novo nos próximos treinos.",
             )
         }
         val lastSets = training.previousSetsFor(exercise.name).takeIf { unfinished && it.isNotEmpty() }

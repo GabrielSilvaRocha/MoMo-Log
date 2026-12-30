@@ -265,7 +265,7 @@ class Mo2TrainingSessionTest {
         history("2026-12-07")
         val sets = session.plannedSetsForCurrentExercise()
         val planned = session.defaultSetCountFor(exercise.target)
-        assertEquals(maxOf(minOf(2, planned), planned - 1), sets.length())
+        assertEquals(maxOf(minOf(3, planned), planned - 1), sets.length())
         assertEquals("45", sets.getJSONObject(0).getString("load"))
         assertEquals(low.toString(), sets.getJSONObject(0).getString("reps"))
 
