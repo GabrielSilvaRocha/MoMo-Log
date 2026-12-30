@@ -21,7 +21,7 @@ class Mo2NavigationBar(
     private var placedWidth = 0
 
     init {
-        marker.background = Mo2Drawables.rounded(context, Mo2Colors.PrimarySoft, Mo2Radius.Pill)
+        marker.background = Mo2Drawables.rounded(context, Mo2Colors.Primary, Mo2Radius.Pill)
         addView(marker, LayoutParams(context.mo2Dp(Mo2Components.NAV_MARKER_WIDTH), context.mo2Dp(Mo2Components.NAV_MARKER_HEIGHT)))
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(context.mo2Dp(Mo2Spacing.Sm), context.mo2Dp(Mo2Spacing.Xs), context.mo2Dp(Mo2Spacing.Sm), context.mo2Dp(Mo2Spacing.Xs))

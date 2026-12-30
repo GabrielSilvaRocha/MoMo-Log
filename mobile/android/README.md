@@ -429,6 +429,16 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.6.0
+
+- Trocar exercicio, Pesos disponiveis, Opcoes de dados, Acessibilidade, Avisos de voz e os filtros de exercicios usam o mesmo painel das outras telas. Pesos disponiveis mostra o que esta marcado.
+- Toda confirmacao tem o mesmo formato: apagar fica em vermelho cheio e cancelar so com contorno, em qualquer cor de destaque.
+- Avisos do proprio app no lugar dos toasts; os que so repetiam o que a tela ja mostra sairam. Excluir treino, exercicio, sessao, etapa, serie ou corrida oferece Desfazer.
+- A marca da barra inferior usa a cor cheia, os menus se destacam do fundo e as acoes de corrida usam a cor da corrida tambem no destaque verde.
+- O fundo das animacoes fica mais suave no tema escuro, e os textos deixam de usar termos tecnicos.
+- Cerca de 1.250 linhas de telas que nada mais abria foram removidas.
+- Android usa versionCode 1360 e versionName 13.6.0 no celular; o relogio segue na 13.3.3.
+
 ## v13.5.0
 
 - A tela fica onde estava depois de cada toque, em todas as abas. Voltar de uma tela interna tambem recupera a posicao, e o registro do Historico abre no lugar.

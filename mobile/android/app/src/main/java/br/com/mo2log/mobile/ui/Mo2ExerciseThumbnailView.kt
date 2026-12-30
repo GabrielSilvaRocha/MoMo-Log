@@ -4,7 +4,7 @@ import android.annotation.SuppressLint
 import android.annotation.TargetApi
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.graphics.Color
+import android.graphics.PorterDuff
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.BitmapDrawable
@@ -50,6 +50,7 @@ class Mo2ExerciseThumbnailView(
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         clipToOutline = true
         image.scaleType = ImageView.ScaleType.FIT_CENTER
+        image.setColorFilter(Mo2Colors.MediaTint, PorterDuff.Mode.MULTIPLY)
         addView(image, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(fallback, LayoutParams(px(22), px(22), Gravity.CENTER))
         addView(approximateBadge, LayoutParams(px(22), px(22), Gravity.BOTTOM or Gravity.END).apply {
@@ -89,7 +90,7 @@ class Mo2ExerciseThumbnailView(
     }
 
     private fun show(drawable: Drawable) {
-        background = Mo2Drawables.rounded(context, Color.WHITE, CornerDp)
+        background = Mo2Drawables.rounded(context, Mo2Colors.MediaTint, CornerDp)
         fallback.visibility = GONE
         image.setImageDrawable(drawable)
         setRunning(isAttachedToWindow)
