@@ -4,7 +4,6 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -82,11 +81,6 @@ class Mo2WeeklyWorkoutCarouselView(
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val displayTypeface = Mo2Fonts.display(context)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private val bitmaps: Map<Int, Bitmap?> = slides
-        .flatMap { slide -> slide.activities }
-        .map { activity -> activity.imageRes }
-        .distinct()
-        .associateWith { imageRes -> BitmapFactory.decodeResource(resources, imageRes) }
     private val autoSwitchHandler = Handler(Looper.getMainLooper())
 
     private var currentIndex = Mo2WeeklyCarouselState.normalized(initialIndex, slides.size)
@@ -111,6 +105,9 @@ class Mo2WeeklyWorkoutCarouselView(
         isFocusable = true
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         updateContentDescription()
+        slides.flatMap { it.activities }.map { it.imageRes }.distinct().forEach { imageRes ->
+            Mo2Photos.load(context, imageRes) { invalidate() }
+        }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -152,7 +149,7 @@ class Mo2WeeklyWorkoutCarouselView(
     }
 
     private fun drawPhoto(canvas: Canvas, area: RectF, imageRes: Int, from: Float, to: Float, shade: Int) {
-        val bitmap = bitmaps[imageRes]
+        val bitmap = Mo2Photos.ready(imageRes)
         if (bitmap != null) {
             canvas.drawBitmap(bitmap, sourceRect(bitmap, area), area, imagePaint)
         } else {

@@ -82,7 +82,7 @@ open class Mo2TrainingData(
     fun estimateStrengthSessionSeconds(day: String, planTitle: String): Long {
         val times = mutableListOf<Int>()
         var setCount = 0
-        val logs = allLogs()
+        val logs = readSetLogs()
         for (index in 0 until logs.length()) {
             val item = logs.getJSONObject(index)
             if (item.optString("day") != day || item.optString("plan", "Treino") != planTitle) continue
@@ -335,7 +335,7 @@ open class Mo2TrainingData(
     }
 
     fun reserveRepsFor(logIds: Set<String>): Int? {
-        val logs = allLogs()
+        val logs = readSetLogs()
         return (0 until logs.length()).map(logs::getJSONObject)
             .lastOrNull { it.optString("id") in logIds && it.optBoolean("effort_informed", false) }
             ?.optInt("rir", -1)?.takeIf { it >= 0 }
@@ -366,7 +366,7 @@ open class Mo2TrainingData(
 
     fun currentStrengthSessionCompletion(): JSONObject? {
         val plan = currentPlan()
-        val sessions = strengthSessionLogs()
+        val sessions = readStrengthSessions()
         val index = findStrengthSessionIndex(sessions, dayKey(), plan.id, plan.title)
         return if (index >= 0) sessions.getJSONObject(index) else null
     }
@@ -415,7 +415,7 @@ open class Mo2TrainingData(
     /** Series do ultimo treino antes de hoje, na ordem em que foram feitas. */
     fun previousSetsFor(exercise: String): List<Mo2LoadSet> {
         val today = dayKey()
-        val logs = allLogs()
+        val logs = readSetLogs()
         val past = (0 until logs.length()).map(logs::getJSONObject)
             .filter { it.optString("exercise") == exercise && it.optString("day") < today }
         val usable = past.filterNot { it.optBoolean("reduced_day", false) }.ifEmpty { past }
@@ -427,7 +427,7 @@ open class Mo2TrainingData(
     /** Dias desde o ultimo treino com este exercicio, sem contar hoje. */
     fun daysAwayFrom(exercise: String): Long? {
         val today = dayKey()
-        val logs = allLogs()
+        val logs = readSetLogs()
         val last = (0 until logs.length()).map(logs::getJSONObject)
             .filter { it.optString("exercise") == exercise }
             .map { it.optString("day") }
@@ -471,7 +471,7 @@ open class Mo2TrainingData(
 
     /** Series mais novas primeiro. Dias de treino reduzido so contam quando nao ha nenhum treino normal. */
     fun recentSetsForExercise(exercise: String, limit: Int): List<JSONObject> {
-        val logs = allLogs()
+        val logs = readSetLogs()
         val all = (logs.length() - 1 downTo 0).asSequence()
             .map(logs::getJSONObject)
             .filter { it.optString("exercise") == exercise }
@@ -496,7 +496,7 @@ open class Mo2TrainingData(
         exercise.catalogExerciseId?.let { "catalog:$it" } ?: normalized(exercise.name)
 
     fun customAvailableWeightsFor(exercise: ExercisePlan): List<Double>? {
-        val map = safeObject("exercise_available_weights")
+        val map = readObject("exercise_available_weights")
         val key = exerciseWeightKey(exercise)
         val legacyKey = normalized(exercise.name)
         val storedKey = when {
@@ -510,6 +510,43 @@ open class Mo2TrainingData(
             values.optDouble(index, Double.NaN).takeIf { value -> value.isFinite() }?.let { value -> result.add(value) }
         }
         return Mo2ProgressEngine.normalizeAvailableWeights(result)
+    }
+
+    private val arrayReads = ConcurrentHashMap<String, Pair<String, JSONArray>>()
+    private val objectReads = ConcurrentHashMap<String, Pair<String, JSONObject>>()
+
+    @Volatile
+    private var setLogsRead: Triple<String, Map<String, String>, JSONArray>? = null
+
+    /**
+     * So para consultar: o mesmo texto salvo e lido uma vez, e nao a cada pergunta da tela.
+     * Quem vai mudar e salvar usa [safeArray], que devolve uma copia propria.
+     */
+    private fun readArray(key: String): JSONArray {
+        val raw = prefs.getString(key, null) ?: "[]"
+        arrayReads[key]?.let { (known, value) -> if (known == raw) return value }
+        return safeArray(key).also { arrayReads[key] = raw to it }
+    }
+
+    private fun readObject(key: String): JSONObject {
+        val raw = prefs.getString(key, null) ?: "{}"
+        objectReads[key]?.let { (known, value) -> if (known == raw) return value }
+        return safeObject(key).also { objectReads[key] = raw to it }
+    }
+
+    /** Corridas so para consulta; para mudar, [runLogs]. */
+    fun readRunLogs(): JSONArray = readArray("run_logs")
+
+    /** Treinos concluidos so para consulta; para mudar, [strengthSessionLogs]. */
+    fun readStrengthSessions(): JSONArray = readArray("strength_session_logs")
+
+    /** Series so para consulta; para mudar, [allLogs]. */
+    fun readSetLogs(): JSONArray {
+        val raw = prefs.getString("set_logs", null) ?: "[]"
+        setLogsRead?.let { (known, names, value) -> if (known == raw && names === catalogCurrentNamesCache) return value }
+        val logs = allLogs()
+        catalogCurrentNamesCache?.let { names -> setLogsRead = Triple(raw, names, logs) }
+        return logs
     }
 
     /** Series de exercicios renomeados ou unidos aparecem com o nome atual, entao historico e recordes seguem juntos. */
@@ -560,7 +597,7 @@ open class Mo2TrainingData(
     }
 
     fun lastSetFor(exercise: String): JSONObject? {
-        val logs = allLogs()
+        val logs = readSetLogs()
         for (i in logs.length() - 1 downTo 0) {
             val item = logs.getJSONObject(i)
             if (item.optString("exercise") == exercise) return item
@@ -715,7 +752,7 @@ open class Mo2TrainingData(
     }
 
     private fun runLogFor(workoutId: String): JSONObject? {
-        val logs = runLogs()
+        val logs = readRunLogs()
         return (0 until logs.length()).map(logs::getJSONObject).firstOrNull { it.optString("run_workout_id") == workoutId }
     }
 
@@ -738,7 +775,7 @@ open class Mo2TrainingData(
 
     /** Maior corrida dos ultimos 30 dias, zero se nao houve nenhuma; nulo para quem nunca registrou. */
     fun longestRecentRun(): Double? {
-        val logs = runLogs()
+        val logs = readRunLogs()
         if (logs.length() == 0) return null
         val oldest = addDays(dayKey(), -30)
         return (0 until logs.length()).map(logs::getJSONObject)
@@ -775,7 +812,7 @@ open class Mo2TrainingData(
     fun plannedRunResults(monday: String): List<Mo2PlannedRunResult> {
         val workouts = runningPlan.filter { !it.isRace && Mo2TrainingLoad.mondayOf(scheduledDayFor(it)) == monday }
         if (workouts.isEmpty()) return emptyList()
-        val logs = runLogs()
+        val logs = readRunLogs()
         val logByWorkout = (0 until logs.length()).map(logs::getJSONObject).associateBy { it.optString("run_workout_id") }
         return workouts.map { workout ->
             val distance = totalRunDistance(workout)
@@ -798,7 +835,7 @@ open class Mo2TrainingData(
 
     /** Provas, testes e treinos fortes completos. Corridas leves, marcadas a mao ou com numeros impossiveis ficam fora. */
     fun raceEvidence(): List<Mo2RaceEvidence> {
-        val logs = runLogs()
+        val logs = readRunLogs()
         val plan = runningPlan.associateBy { it.id }
         return (0 until logs.length()).map(logs::getJSONObject).mapNotNull { log ->
             val distance = log.optDouble("distance", 0.0)
@@ -840,7 +877,7 @@ open class Mo2TrainingData(
     fun plannedTodayRun(): RunningWorkout? {
         if (isRaceCycleCompleted()) return null
         runningPlan.firstOrNull { workout ->
-            !isRunWorkoutCompleted(workout) && scheduledDayFor(workout) == dayKey()
+            scheduledDayFor(workout) == dayKey() && !isRunWorkoutCompleted(workout)
         }?.let { return it }
         if (hasFiveKmCycle()) {
             return Mo2FiveKmPlan.nextWorkout(runningPlan, dayKey(), completedRunWorkoutIds())
@@ -855,7 +892,7 @@ open class Mo2TrainingData(
     }
 
     fun scheduledDayFor(workout: RunningWorkout): String {
-        val override = safeObject("running_schedule_overrides").optString(workout.id)
+        val override = readObject("running_schedule_overrides").optString(workout.id)
         if (isValidDayKey(override)) return override
         if (isValidDayKey(workout.scheduledDate)) {
             val shift = prefs.getInt("running_goal_schedule_shift_days", 0)
@@ -888,38 +925,22 @@ open class Mo2TrainingData(
         return hasRaceCycle() && (goalDaysUntilRace()?.let { it < 0L } ?: false)
     }
 
+    @Volatile
+    private var completedRunsRead: Pair<JSONArray, Set<String>>? = null
+
     fun completedRunWorkoutIds(): Set<String> {
-        val result = mutableSetOf<String>()
-        val logs = runLogs()
-        for (index in 0 until logs.length()) {
-            logs.getJSONObject(index).optString("run_workout_id")
-                .takeIf { it.isNotBlank() }
-                ?.let(result::add)
-        }
-        return result
+        val logs = readRunLogs()
+        completedRunsRead?.let { (known, ids) -> if (known === logs) return ids }
+        return (0 until logs.length()).map { logs.getJSONObject(it).optString("run_workout_id") }
+            .filterTo(HashSet()) { it.isNotBlank() }
+            .also { completedRunsRead = logs to it }
     }
 
-    fun isValidDayKey(value: String): Boolean {
-        if (!Regex("\\d{4}-\\d{2}-\\d{2}").matches(value)) return false
-        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        parser.isLenient = false
-        return try {
-            parser.parse(value) != null
-        } catch (_: Exception) {
-            false
-        }
-    }
+    fun isValidDayKey(value: String): Boolean = Mo2Days.parse(value) != null
 
     fun runningWorkoutById(id: String): RunningWorkout? = runningPlan.firstOrNull { it.id == id }
 
-    fun isRunWorkoutCompleted(workout: RunningWorkout): Boolean {
-        val logs = runLogs()
-        for (i in 0 until logs.length()) {
-            val item = logs.getJSONObject(i)
-            if (item.optString("run_workout_id") == workout.id) return true
-        }
-        return false
-    }
+    fun isRunWorkoutCompleted(workout: RunningWorkout): Boolean = workout.id in completedRunWorkoutIds()
 
     fun totalRunDistance(workout: RunningWorkout): Double = workout.stages.sumOf { it.distanceKm }
 
@@ -1085,6 +1106,9 @@ open class Mo2TrainingData(
     fun goalDaysUntilRace(): Long? = signedDaysBetween(dayKey(), goalRaceDay())
 
     fun signedDaysBetween(from: String, to: String): Long? {
+        val first = Mo2Days.parse(from)
+        val last = Mo2Days.parse(to)
+        if (first != null && last != null) return last.toEpochDay() - first.toEpochDay()
         val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         parser.isLenient = false
         return runCatching {
@@ -1095,6 +1119,7 @@ open class Mo2TrainingData(
     }
 
     fun addDays(day: String, amount: Int): String {
+        Mo2Days.parse(day)?.let { return it.plusDays(amount.toLong()).toString() }
         val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         parser.isLenient = false
         val calendar = Calendar.getInstance()
@@ -1111,7 +1136,7 @@ open class Mo2TrainingData(
     fun isRaceEve(day: String): Boolean = hasRaceCycle() && Mo2PersonalPlanRules.isRaceEve(day, goalRaceDay())
 
     fun isPlanCompletedToday(plan: WorkoutPlan): Boolean {
-        val sessions = strengthSessionLogs()
+        val sessions = readStrengthSessions()
         val index = findStrengthSessionIndex(sessions, dayKey(), plan.id, plan.title)
         return index >= 0 && sessions.getJSONObject(index).optString("status", "completed") == "completed"
     }
@@ -1143,9 +1168,28 @@ open class Mo2TrainingData(
         return mins.toString().padStart(2, '0') + ":" + secs.toString().padStart(2, '0')
     }
 
-    fun dayKey() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now()))
+    /** Perguntados centenas de vezes por tela; so mudam na virada do dia ou do fuso. */
+    private class Today(val minute: Long, val zone: String, val day: String, val week: String)
 
-    fun weekKey() = SimpleDateFormat("YYYY-ww", Locale.US).format(Date(now()))
+    @Volatile
+    private var today: Today? = null
+
+    private fun today(): Today {
+        val time = now()
+        val minute = Math.floorDiv(time, 60_000L)
+        val zone = java.util.TimeZone.getDefault().id
+        today?.let { if (it.minute == minute && it.zone == zone) return it }
+        val date = Date(time)
+        return Today(
+            minute, zone,
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date),
+            SimpleDateFormat("YYYY-ww", Locale.US).format(date),
+        ).also { today = it }
+    }
+
+    fun dayKey(): String = today().day
+
+    fun weekKey(): String = today().week
 
     fun timeKey() = SimpleDateFormat("HH:mm", Locale("pt", "BR")).format(Date(now()))
 
