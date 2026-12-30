@@ -117,8 +117,9 @@ class Mo2ExerciseThumbnailView(
     }
 
     @TargetApi(Build.VERSION_CODES.P)
-    private fun decodeAnimated(assetPath: String): Drawable =
-        ImageDecoder.decodeDrawable(ImageDecoder.createSource(context.assets, assetPath)) { imageDecoder, info, _ ->
+    private fun decodeAnimated(assetPath: String): Drawable {
+        val source = ImageDecoder.createSource(context.assets, assetPath)
+        val fit = ImageDecoder.OnHeaderDecodedListener { imageDecoder, info, _ ->
             val scale = px(WidthDp).toFloat() / max(info.size.width, 1)
             if (scale < 1f) {
                 imageDecoder.setTargetSize(
@@ -127,6 +128,9 @@ class Mo2ExerciseThumbnailView(
                 )
             }
         }
+        // Parada, guarda so o primeiro quadro: a lista inteira ocupa bem menos memoria.
+        return if (animate) ImageDecoder.decodeDrawable(source, fit) else BitmapDrawable(resources, ImageDecoder.decodeBitmap(source, fit))
+    }
 
     private fun px(value: Int): Int = (value * density).roundToInt()
 
