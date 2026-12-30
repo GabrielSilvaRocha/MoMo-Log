@@ -273,6 +273,7 @@ class RemoteExerciseMediaView(
     context: Context,
     private val links: List<String>,
     private val showSourceLabel: Boolean = true,
+    private val fillHeight: Boolean = false,
 ) : LinearLayout(context) {
     private companion object {
         const val BundledMediaPrefix = "asset://"
@@ -302,9 +303,9 @@ class RemoteExerciseMediaView(
 
         image.scaleType = ImageView.ScaleType.FIT_CENTER
         image.setColorFilter(Mo2Colors.MediaTint, PorterDuff.Mode.MULTIPLY)
-        image.adjustViewBounds = true
+        image.adjustViewBounds = !fillHeight
         image.minimumHeight = 0
-        addView(image, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(image, if (fillHeight) LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f) else LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
         status.text = "Carregando mídia de execução..."
         status.setTextColor(Mo2Colors.TextSecondary)
@@ -471,6 +472,8 @@ class RemoteExerciseMediaView(
 
 class MainActivity : Activity(), Mo2TrainingScreen {
     private companion object {
+        const val CATALOG_PAGE_SIZE = 30
+        const val ALTERNATIVES_SHOWN = 8
         const val HISTORY_PAGE_SIZE = 10
         const val BACKUP_FILE_REQUEST_CODE = 2401
         const val GOOGLE_ACCOUNT_REQUEST_CODE = 2402
@@ -577,12 +580,16 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     /** Registro do Historico que a pessoa acabou de abrir ou fechar; ele fica parado enquanto o resto se ajusta. */
     private var historyAnchor: String? = null
     private var alternativesHeight = "" to 0
+    private var alternativesOpenFor = ""
     private class PageAnchor(val tag: String, val top: Int, val height: Int)
 
     /** Serie concluida pelo ultimo toque, para animar so ela. */
     private var justCompletedSet: Int? = null
     private var noticeBar: View? = null
-    private val runningSettingsSections = setOf("forecast", "coach", "voice")
+    private var restBarShown = false
+    private var restTimerLine: View? = null
+    private var catalogVisibleExercises = CATALOG_PAGE_SIZE
+    private val runningSettingsSections = setOf("coach", "voice")
     private val workoutSwapExecutor = Executors.newSingleThreadExecutor()
     private var workoutSwapTask: Future<*>? = null
     private var workoutSwapRequestGeneration = 0
@@ -686,6 +693,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     override fun onTrainingTick() {
         restTimerText?.text = training.restTimerDisplay()
+        refreshRestLine()
         refreshRunningSessionViews()
     }
 
@@ -802,6 +810,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
         when {
+            currentTab == "exercises" && shownPage?.depth == 2 -> closeCatalogExercise()
             currentTab == "running" && shownPage?.depth == 1 -> openFromNavigation("running")
             secondaryNavItems.any { it.id == currentTab } -> switchTab("more")
             currentTab != "home" -> switchTab("home")
@@ -1039,6 +1048,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 run != null -> "active"
                 runDetail -> "detail:$selectedRunId"
                 prefs.getBoolean("running_full_plan_open", false) -> "plan"
+                prefs.getBoolean("running_forecast_open", false) || requestedSection == "forecast" -> "forecast"
                 prefs.getBoolean("running_settings_open", false) || requestedSection in runningSettingsSections -> "settings"
                 else -> ""
             }
@@ -1047,7 +1057,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             else -> ""
         }
         val inner = secondary || (currentTab == "running" && part.isNotEmpty())
-        return Mo2Page("$currentTab|$part", tab, if (inner) 1 else 0)
+        val exerciseDetail = currentTab == "exercises" && part.isNotEmpty()
+        return Mo2Page("$currentTab|$part", tab, if (exerciseDetail) 2 else if (inner) 1 else 0)
     }
 
     /** Uma tela refeita antes de aparecer ainda nao rolou; vale a posicao que ela ia receber. */
@@ -1067,6 +1078,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val previousTab = shownPage?.tab
         shownPage = page
         restTimerText = null
+        restTimerLine = null
         runningCountdownText = null
         runningCountdownRing = null
         runningPausedHeader = null
@@ -1120,6 +1132,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val focusedRunningSubpage = currentTab == "running" &&
             (prefs.getBoolean("running_detail_open", false) ||
                 prefs.getBoolean("running_full_plan_open", false) ||
+                prefs.getBoolean("running_forecast_open", false) ||
                 prefs.getBoolean("running_settings_open", false))
         val focusedStrengthSession = currentTab == "workout"
         val customPageChrome = currentTab == "exercises"
@@ -1153,6 +1166,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         if (!focusedRunningSession) addEarbudBattery(body)
         content.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         val navigation = if (focusedRunningSession) null else bottomNav(previousTab)
+        val restBar = if (currentTab == "workout" && training.restTimerRemainingSeconds() > 0L) restBar() else null
+        if (restBar != null) content.addView(restBar)
         if (navigation != null) content.addView(navigation)
         applySystemBarInsets(content, root, navigation)
         setContentView(content)
@@ -1161,6 +1176,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         restoreScroll(scroll, root, restoredScroll, anchor)
         pageScrollTarget?.let { target -> scrollPageToTarget(root, target, smooth = move.stays) }
         if (!firstPage) Mo2Motion.enterPage(scroll, move)
+        if (restBar != null && !restBarShown) Mo2Motion.riseIn(restBar)
+        restBarShown = restBar != null
 
         shownRunId = training.activeRunningWorkout()?.id
         training.notice?.let { text ->
@@ -1460,7 +1477,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         root.addView(moreMenuSection(
             "Biblioteca",
             listOf(
-                MoreMenuItem("exercises", "Exercícios", "GIFs, técnica e alternativas", Mo2ActionIcon.Dumbbell),
+                MoreMenuItem("exercises", "Exercícios", "Imagens, técnica e alternativas", Mo2ActionIcon.Dumbbell),
             ),
         ))
         val accountItems = mutableListOf(
@@ -1942,7 +1959,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             strengthByDay[dayIndex].orEmpty().forEach { (planIndex, plan) ->
                 activities.add(
                     Mo2WeeklyWorkoutActivity(
-                        title = strengthCarouselTitle(plan),
+                        title = strengthPlanName(plan),
                         imageRes = homeActivityImage(dayIndex, "workout", plan.homeCardKey),
                         destination = "workout",
                         planIndex = planIndex,
@@ -2005,10 +2022,14 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         return name + ", " + formatDayForDisplay(day)
     }
 
-    private fun strengthCarouselTitle(plan: WorkoutPlan): String {
+    /** Nome do treino em todas as telas; registros antigos continuam gravados com o titulo do plano. */
+    private fun strengthPlanName(plan: WorkoutPlan): String {
         val name = strengthPlanShortName(plan)
         return if (plan.title.contains(name)) plan.title else plan.title + ", " + name
     }
+
+    private fun strengthPlanName(title: String): String =
+        plans.firstOrNull { it.title == title }?.let(::strengthPlanName) ?: title
 
     private fun homeActivityImage(dayIndex: Int, destination: String, homeCardKey: String?): Int {
         return when (destination) {
@@ -2109,7 +2130,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             val isRaceEve = isRaceEve(calendarDay)
             val title = when {
                 strengthPlan != null && running != null -> strengthPlan.title + " + " + running.title
-                strengthPlan != null -> strengthCarouselTitle(strengthPlan)
+                strengthPlan != null -> strengthPlanName(strengthPlan)
                 running != null -> running.title
                 isRaceEve -> "Descanso total"
                 else -> "Descanso"
@@ -2151,7 +2172,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                     runningCompleted,
                 ),
                 isToday = dayIndex == todayIndex,
-                strengthTitle = strengthPlan?.let(::strengthCarouselTitle).orEmpty(),
+                strengthTitle = strengthPlan?.let { strengthPlanName(it) }.orEmpty(),
                 strengthMeta = strengthEntries.sumOf { it.second.exercises.size }.toString() + " exercícios" +
                     when (if (dayIndex == todayIndex) training.todayLoadLevel() else training.weekLoadLevel(calendarDay)) {
                         Mo2LoadLevel.Normal -> ""
@@ -2312,17 +2333,26 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     /** Pergunta do dia e, quando ela ou a semana reduzem o treino, o que mudou e como voltar. */
     private fun readinessCheckInPanel(change: String?): View {
-        val box = card(surface)
+        val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("Como você está hoje?", white, 18f, true))
+        box.layoutParams = matchWrap(top = Mo2Spacing.Xs, bottom = Mo2Spacing.Xs)
         val states = listOf(Mo2TrainingLoad.Green to "Bem", Mo2TrainingLoad.Yellow to "Cansado", Mo2TrainingLoad.Red to "Esgotado")
         val status = training.readinessStatus()
-        box.addView(
-            connectedGroup(states.map { (_, text) -> text to text }, states.indexOfFirst { it.first == status }) { index ->
-                saveReadinessStatus(states[index].first)
-            },
-            matchWrap(top = Mo2Spacing.Md),
-        )
+        val group = connectedGroup(
+            states.map { (_, text) -> text to "Hoje estou" }, states.indexOfFirst { it.first == status },
+            Mo2Colors.PrimarySoft, Mo2Colors.OnPrimarySoft, compact = true,
+        ) { index -> saveReadinessStatus(states[index].first) }
+        val question = LinearLayout(this)
+        question.gravity = Gravity.CENTER_VERTICAL
+        if (isTightLayout()) {
+            question.orientation = LinearLayout.VERTICAL
+            question.addView(label("Hoje estou", white, 16f, true), matchWrap(bottom = Mo2Spacing.Xs))
+            question.addView(group, matchWrap())
+        } else {
+            question.addView(label("Hoje estou", white, 16f, true).apply { setPadding(dp(Mo2Spacing.Xs), 0, dp(Mo2Spacing.Md), 0) })
+            question.addView(group, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        box.addView(question)
         if (change == null) return box
         val full = training.isFullTrainingToday()
         val notice = LinearLayout(this)
@@ -2340,7 +2370,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             render()
         }
         notice.addView(toggle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(Mo2Spacing.Md) })
-        box.addView(notice, matchWrap(top = Mo2Spacing.Md))
+        box.addView(notice, matchWrap(top = Mo2Spacing.Sm))
         return box
     }
 
@@ -2403,12 +2433,12 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         training.ensureStrengthSessionStarted()
         root.addView(strengthLoadPanel())
-        lightWeeksOffer()?.let(root::addView)
-        root.addView(workoutProgressPanel())
         val register = registerPanel()
         if (requestedSection == "workout_current") pageScrollTarget = register
         root.addView(register)
+        root.addView(workoutProgressPanel())
         root.addView(smartStrengthCoachPanel())
+        lightWeeksOffer()?.let(root::addView)
         root.addView(sectionTitle("Exercícios"))
         val list = exerciseList()
         root.addView(list)
@@ -2422,7 +2452,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(Mo2Spacing.Xs), dp(Mo2Spacing.Md), 0, dp(Mo2Spacing.Lg))
+        row.setPadding(dp(Mo2Spacing.Xs), 0, 0, dp(Mo2Spacing.Sm))
         row.addView(screenTitle("Treino"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         val more = workoutIconButton(Mo2ActionIcon.More, white, surface, "Opções do treino")
         more.setOnClickListener { anchor -> showWorkoutMenu(anchor) }
@@ -2464,7 +2494,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val texts = LinearLayout(this)
         texts.orientation = LinearLayout.VERTICAL
         texts.addView(label("Treino concluído", onSoft, 14f, true))
-        texts.addView(label(completion.optString("plan_title", training.currentPlan().title), onSoft, 24f, true))
+        texts.addView(label(strengthPlanName(completion.optString("plan_title", training.currentPlan().title)), onSoft, 24f, true))
         head.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(Mo2Spacing.Lg) })
         box.addView(head)
 
@@ -2650,6 +2680,30 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         sheet.show()
     }
 
+    /** Descanso em andamento, preso acima do menu em qualquer ponto da pagina. */
+    private fun restBar(): View {
+        val bar = LinearLayout(this)
+        bar.orientation = LinearLayout.VERTICAL
+        bar.setPadding(dp(Mo2Spacing.Sm), dp(Mo2Spacing.Xs), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Sm))
+        val frame = FrameLayout(this)
+        frame.background = rounded(Mo2Colors.PrimarySoft, dp(Mo2Radius.Lg))
+        frame.clipToOutline = true
+        frame.addView(restTimerPanel())
+        val line = View(this)
+        line.setBackgroundColor(green)
+        line.pivotX = 0f
+        frame.addView(line, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(3), Gravity.BOTTOM))
+        restTimerLine = line
+        refreshRestLine()
+        bar.addView(frame)
+        return bar
+    }
+
+    private fun refreshRestLine() {
+        val duration = prefs.getInt("rest_timer_duration_secs", 0).coerceAtLeast(1)
+        restTimerLine?.scaleX = (training.restTimerRemainingSeconds() / duration.toFloat()).coerceIn(0f, 1f)
+    }
+
     private fun restTimerPanel(): View {
         val active = training.restTimerRemainingSeconds() > 0L
         val onSoft = Mo2Colors.OnPrimarySoft
@@ -2706,7 +2760,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
 
         if (requestedSection in runningSettingsSections) {
-            prefs.edit().putBoolean("running_settings_open", true).apply()
+            prefs.edit().putBoolean("running_settings_open", true).putBoolean("running_forecast_open", false).apply()
+        } else if (requestedSection == "forecast") {
+            requestedSection = ""
+            prefs.edit().putBoolean("running_forecast_open", true).apply()
         }
         if (prefs.getBoolean("running_detail_open", false)) {
             val detail = training.runningWorkoutById(selectedRunId)?.let(training::dayRun)
@@ -2718,6 +2775,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         if (prefs.getBoolean("running_full_plan_open", false)) {
             root.addView(runningFullPlanPanel())
+            return
+        }
+        if (prefs.getBoolean("running_forecast_open", false)) {
+            root.addView(runningForecastScreen())
             return
         }
         if (prefs.getBoolean("running_settings_open", false)) {
@@ -3452,8 +3513,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             "Meta de " + training.formatDuration(goalTargetSeconds()) + " nos " + goalDistanceLabel(),
             Mo2ActionIcon.Chart,
         ) {
-            prefs.edit().putBoolean("running_settings_open", true).apply()
-            requestedSection = "forecast"
+            prefs.edit().putBoolean("running_forecast_open", true).apply()
             render()
         }
     }
@@ -3645,6 +3705,17 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         menu.show()
     }
 
+    private fun runningForecastScreen(): View {
+        val screen = LinearLayout(this)
+        screen.orientation = LinearLayout.VERTICAL
+        screen.addView(runningSubpageHeader("Previsão da prova", "O tempo provável pelas suas corridas fortes") {
+            prefs.edit().putBoolean("running_forecast_open", false).apply()
+            render()
+        })
+        screen.addView(runningRaceForecastPanel())
+        return screen
+    }
+
     private fun runningSettingsScreen(): View {
         val screen = LinearLayout(this)
         screen.orientation = LinearLayout.VERTICAL
@@ -3653,9 +3724,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             requestedSection = ""
             render()
         })
-        val forecast = runningRaceForecastPanel()
-        screen.addView(forecast)
-        if (requestedSection == "forecast") pageScrollTarget = forecast
+        screen.addView(lineGroup(listOf(lineRow(
+            "Meta da prova", goalDistanceLabel(),
+            iconCircle(Mo2ActionIcon.Target, Mo2Tone.Running, 44), lineValue(training.formatDuration(goalTargetSeconds())),
+        ) { showRunningGoalDialog() }), surface))
         racePaceSetting()?.let(screen::addView)
         val coach = runningSmartCoachPanel()
         screen.addView(coach)
@@ -3689,6 +3761,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             .putBoolean("running_detail_open", true)
             .putBoolean("running_full_plan_open", false)
             .putBoolean("running_settings_open", false)
+            .putBoolean("running_forecast_open", false)
             .apply()
         render()
     }
@@ -4063,7 +4136,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val speedValue = LinearLayout(this)
         speedValue.orientation = LinearLayout.VERTICAL
         speedValue.gravity = Gravity.CENTER
-        runningSpeedText = label("", white, 36f, true).apply {
+        runningSpeedText = label("", white, if (isTightLayout()) 26f else 36f, true).apply {
             typeface = Mo2Fonts.Medium
             gravity = Gravity.CENTER
             includeFontPadding = false
@@ -4324,7 +4397,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         plans.forEachIndexed { index, plan ->
             activities.add(PlannedActivity(
                 training.workoutPlanDayIndex(plan, index),
-                plan.title,
+                strengthPlanName(plan),
                 plan.exercises.size.toString() + " exercícios",
                 false,
             ))
@@ -4468,8 +4541,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         box.addView(top)
         val short = strengthPlanShortName(plan)
         val prefix = plan.title.removeSuffix(short).trim(' ', '—', '–', '-', ',')
-        if (prefix.isNotBlank() && prefix != plan.title) box.addView(label(prefix, onSoft, 14f, true), matchWrap(top = Mo2Spacing.Xs))
-        box.addView(label(if (prefix.isBlank() || prefix == plan.title) plan.title else short, onSoft, 26f, true))
+        val split = prefix.isNotBlank() && short != plan.title.removePrefix("Treino ")
+        if (split) box.addView(label(prefix, onSoft, 14f, true), matchWrap(top = Mo2Spacing.Xs))
+        box.addView(label(if (split) short else plan.title, onSoft, 26f, true))
         box.addView(statTiles(listOf(
             plan.exercises.size.toString() to if (plan.exercises.size == 1) "exercício" else "exercícios",
             plan.exercises.sumOf { training.defaultSetCountFor(it.target) }.toString() to "séries",
@@ -4615,7 +4689,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
         val plan = plans[planIndex.coerceIn(plans.indices)]
-        confirmAction("Remover " + plan.title + "?", "O treino sai do planejamento. Seu histórico permanece salvo.", "Remover") {
+        confirmAction("Remover " + strengthPlanName(plan) + "?", "O treino sai do planejamento. Seu histórico permanece salvo.", "Remover") {
             changeWithUndo("Treino removido.") {
                 val updated = plans.toMutableList()
                 updated.removeAt(planIndex)
@@ -4628,7 +4702,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun showPlanExerciseEditorSheet(planIndex: Int, exerciseIndex: Int) {
         val plan = plans[planIndex.coerceIn(plans.indices)]
         val exercise = plan.exercises[exerciseIndex.coerceIn(plan.exercises.indices)]
-        val sheet = sheet(Mo2ActionIcon.Dumbbell, exercise.name, plan.title)
+        val sheet = sheet(Mo2ActionIcon.Dumbbell, exercise.name, strengthPlanName(plan))
 
         // "4 x 8-10" vira dois campos; formatos livres continuam em um so.
         val parts = Regex("^\\s*(\\d+)\\s*[xX×]\\s*(.+?)\\s*$").find(exercise.target)
@@ -5149,12 +5223,13 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         sheet.show()
     }
 
-    private fun exerciseThumbnail(exercise: CatalogExercise?): Mo2ExerciseThumbnailView {
-        val animate = !prefs.getBoolean("accessibility_reduce_motion", false)
-        return Mo2ExerciseThumbnailView(this, muted, surface3, animate).also { thumbnail ->
+    private fun exerciseThumbnail(
+        exercise: CatalogExercise?,
+        animate: Boolean = !prefs.getBoolean("accessibility_reduce_motion", false),
+    ): Mo2ExerciseThumbnailView =
+        Mo2ExerciseThumbnailView(this, muted, surface3, animate).also { thumbnail ->
             thumbnail.bind(exercise?.links.orEmpty(), exercise?.mediaNote.orEmpty().isNotBlank())
         }
-    }
 
     /** Area de toque de 48dp no canto; tocar explica o que a animacao tem de diferente. */
     private fun addApproximateMediaBadge(frame: FrameLayout, exercise: CatalogExercise) {
@@ -6331,8 +6406,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
         box.addView(historyActivityRow(
-            false, plan, lines,
-            overflowButton("Opções de $plan", listOf(
+            false, strengthPlanName(plan), lines,
+            overflowButton("Opções de " + strengthPlanName(plan), listOf(
                 (if (expanded) "Ocultar séries" else "Ver e editar séries") to toggle,
                 "Excluir treino" to { showDeleteStrengthHistorySessionDialog(activity) },
             )),
@@ -7256,17 +7331,17 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         syncCatalogPrefs()
         val catalogItems = training.catalogCache
         if (catalogItems == null) {
-            root.addView(exerciseCatalogAppBar(-1, "Todos", null))
+            root.addView(exerciseCatalogAppBar(-1, "Todos"))
             val loading = card(surface)
             loading.orientation = LinearLayout.VERTICAL
-            loading.addView(label("Carregando biblioteca...", white, 18f, true))
-            loading.addView(label("Preparando exercícios, filtros e mídias locais.", muted, 14f, false))
+            loading.addView(label("Abrindo o catálogo...", white, 18f, true))
+            loading.addView(label("Isso leva só um instante.", muted, 14f, false))
             root.addView(loading)
             loadExerciseCatalogAsync()
             return
         }
         if (catalogItems.isEmpty()) {
-            root.addView(exerciseCatalogAppBar(0, "Todos", null))
+            root.addView(exerciseCatalogAppBar(0, "Todos"))
             val empty = card()
             empty.orientation = LinearLayout.VERTICAL
             empty.addView(label("Catálogo indisponível", white, 20f, true))
@@ -7275,49 +7350,120 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
 
+        val selected = prefs.getString("catalog_selected", null)?.let { id -> catalogItems.firstOrNull { it.id == id } }
+        if (selected == null) {
+            renderExerciseList(root, catalogItems)
+        } else {
+            renderExerciseDetail(root, selected, renderGeneration)
+        }
+    }
+
+    private fun renderExerciseList(root: LinearLayout, catalogItems: List<CatalogExercise>) {
         val favoriteIds = favoriteCatalogIds()
         val hiddenIds = training.hiddenCatalogIds()
-        val muscleOptions = listOf("Todos", "Favoritos", "Ocultos", "Pernas") +
-            catalogItems.map { it.muscle }.distinct().sorted()
-        val savedMuscle = prefs.getString("catalog_muscle", "Todos") ?: "Todos"
-        val selectedMuscle = if (muscleOptions.contains(savedMuscle)) savedMuscle else "Todos"
-        val currentQuery = prefs.getString("catalog_query", "") ?: ""
-
-        val filtered = catalogItems
-            .filter { exercise ->
-                Mo2ExerciseCatalogUiRules.matchesFilter(
-                    filter = selectedMuscle,
-                    muscle = exercise.muscle,
-                    isFavorite = exercise.id in favoriteIds,
-                    isHidden = exercise.id in hiddenIds,
-                )
-            }
-            .filter { matchesCatalogQuery(it, currentQuery) }
-        val selectedId = prefs.getString("catalog_selected", null)
-        val selected = filtered.firstOrNull { it.id == selectedId } ?: filtered.firstOrNull()
-
-        root.addView(exerciseCatalogAppBar(catalogItems.size, selectedMuscle, selected))
-        root.addView(exerciseSearchBar(currentQuery))
-        root.addView(exerciseQuickFilters(selectedMuscle))
-
-        if (selected == null) {
-            val empty = card()
-            empty.orientation = LinearLayout.VERTICAL
-            empty.addView(label("Nenhum exercício encontrado", white, 20f, true))
-            empty.addView(label("Tente outro grupo muscular ou ajuste a busca.", muted, 15f, false))
-            val reset = actionButton("Limpar busca e filtros", green, onGreen)
-            reset.setOnClickListener {
-                prefs.edit()
-                    .remove("catalog_query")
-                    .putString("catalog_muscle", "Todos")
-                    .remove("catalog_selected")
-                    .apply()
-                render()
-            }
-            empty.addView(buttonParams(reset))
-            root.addView(empty)
-            return
+        val muscleOptions = listOf("Todos", "Favoritos", "Ocultos", "Pernas") + catalogItems.map { it.muscle }.distinct()
+        val selectedMuscle = (prefs.getString("catalog_muscle", "Todos") ?: "Todos").takeIf { it in muscleOptions } ?: "Todos"
+        val listed = catalogItems.filter { exercise ->
+            Mo2ExerciseCatalogUiRules.matchesFilter(
+                filter = selectedMuscle,
+                muscle = exercise.muscle,
+                isFavorite = exercise.id in favoriteIds,
+                isHidden = exercise.id in hiddenIds,
+            )
         }
+        val host = LinearLayout(this)
+        host.orientation = LinearLayout.VERTICAL
+        val count = label("", muted, 14f, false)
+        var found = emptyList<CatalogExercise>()
+        val group = LinearLayout(this)
+        group.orientation = LinearLayout.VERTICAL
+
+        fun showMore() {
+            val shown = group.childCount
+            if (shown >= found.size) return
+            catalogVisibleExercises = maxOf(catalogVisibleExercises, shown + CATALOG_PAGE_SIZE)
+            found.subList(shown, catalogVisibleExercises.coerceAtMost(found.size)).forEach { exercise ->
+                group.addView(exerciseCatalogListRow(exercise, exercise.id in favoriteIds).apply { layoutParams = matchWrap() })
+            }
+            styleSegments(group)
+        }
+
+        fun search(query: String) {
+            found = listed.filter { matchesCatalogQuery(it, query) }
+            count.text = when (found.size) {
+                0 -> ""
+                1 -> "1 exercício"
+                else -> found.size.toString() + " exercícios"
+            }
+            group.removeAllViews()
+            host.removeAllViews()
+            if (found.isEmpty()) host.addView(emptyExerciseResult(selectedMuscle, query)) else host.addView(group)
+            showMore()
+        }
+
+        root.addView(exerciseCatalogAppBar(catalogItems.size, selectedMuscle))
+        root.addView(exerciseSearchBar(prefs.getString("catalog_query", "").orEmpty()) { query ->
+            catalogVisibleExercises = CATALOG_PAGE_SIZE
+            search(query)
+        })
+        root.addView(exerciseQuickFilters(selectedMuscle))
+        root.addView(count, matchWrap(top = Mo2Spacing.Md, bottom = Mo2Spacing.Sm).apply { marginStart = dp(Mo2Spacing.Xs) })
+        root.addView(host)
+        search(prefs.getString("catalog_query", "").orEmpty())
+        // A lista cresce sozinha perto do fim, sem botao.
+        pageScrollView?.let { scroll ->
+            scroll.setOnScrollChangeListener { _, _, y, _, _ ->
+                if (y + scroll.height * 2 > root.height && group.childCount < found.size) scroll.post { showMore() }
+            }
+        }
+    }
+
+    private fun emptyExerciseResult(filter: String, query: String): View {
+        val empty = card(surface)
+        empty.orientation = LinearLayout.VERTICAL
+        empty.addView(label("Nenhum exercício encontrado", white, 20f, true))
+        empty.addView(label(
+            if (filter == "Favoritos" && query.isBlank()) "Toque no coração de um exercício para guardar aqui." else "Tente outro nome ou outro músculo.",
+            muted, 14f, false,
+        ))
+        empty.addView(buttonParams(primaryAction("Ver todos") {
+            prefs.edit().remove("catalog_query").putString("catalog_muscle", "Todos").apply()
+            catalogVisibleExercises = CATALOG_PAGE_SIZE
+            hideKeyboard()
+            render()
+        }))
+        return empty
+    }
+
+    private fun openCatalogExercise(exercise: CatalogExercise) {
+        hideKeyboard()
+        prefs.edit().putString("catalog_selected", exercise.id).apply()
+        render()
+    }
+
+    private fun closeCatalogExercise() {
+        prefs.edit().remove("catalog_selected").apply()
+        render()
+    }
+
+    private fun exerciseDetailAppBar(selected: CatalogExercise): View {
+        val row = LinearLayout(this)
+        row.gravity = Gravity.CENTER_VERTICAL
+        val back = exerciseIconButton(Mo2ActionIcon.Back, white, "Voltar para Exercícios", surfaceColor = surface, strokeColor = null)
+        back.setOnClickListener { closeCatalogExercise() }
+        row.addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
+        row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        val hidden = selected.id in training.hiddenCatalogIds()
+        row.addView(overflowButton("Opções do exercício", listOf(
+            "Editar exercício" to { showEditCatalogExerciseDialog(selected) },
+            (if (hidden) "Mostrar no catálogo" else "Ocultar do catálogo") to { toggleHiddenCatalogExercise(selected) },
+        )))
+        return row
+    }
+
+    private fun renderExerciseDetail(root: LinearLayout, selected: CatalogExercise, renderGeneration: Int) {
+        val favoriteIds = favoriteCatalogIds()
+        root.addView(exerciseDetailAppBar(selected))
 
         val favorite = favoriteIds.contains(selected.id)
         val mediaFrame = FrameLayout(this)
@@ -7332,7 +7478,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.CENTER,
         ))
-        val playbackButton = exerciseIconButton(Mo2ActionIcon.Pause, white, "Pausar ou reproduzir GIF", surfaceColor = surface)
+        val playbackButton = exerciseIconButton(Mo2ActionIcon.Pause, white, "Pausar ou reproduzir animação", surfaceColor = surface)
         val playbackIcon = playbackButton.getChildAt(0) as Mo2ActionIconView
         playbackButton.setOnClickListener {
             val playing = media.togglePlayback()
@@ -7360,9 +7506,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         )
         favoriteButton.setOnClickListener { toggleFavorite(selected) }
         titleRow.addView(favoriteButton, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(Mo2Spacing.Sm) })
-        val editButton = exerciseIconButton(Mo2ActionIcon.Edit, white, "Editar título, descrição e GIF")
-        editButton.setOnClickListener { showEditCatalogExerciseDialog(selected) }
-        titleRow.addView(editButton, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(6) })
         summary.addView(titleRow)
         val tags = LinearLayout(this)
         Mo2ExerciseCatalogUiRules.displayTags(
@@ -7422,7 +7565,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
         val manualAlternatives = manualAlternativeIdsFor(selected.id)
         root.addView(exerciseSectionHeading(
-            if (manualAlternatives == null) "Alternativas" else "Alternativas personalizadas",
+            if (manualAlternatives == null) "Alternativas" else "Suas alternativas",
             "Editar",
         ) { showEditCatalogAlternativesDialog(selected) })
         val alternativesHost = LinearLayout(this)
@@ -7433,74 +7576,43 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         root.addView(alternativesHost)
         Thread {
             val alternatives = alternativesFor(selected)
-            val alternativeIds = alternatives.map(CatalogExercise::id).toSet()
-            val preferred = preferredAlternativeFor(selected)?.takeIf { it.id in alternativeIds }
+            val preferred = preferredAlternativeFor(selected)?.id
             runOnUiThread {
-                if (currentTab != "exercises" || exerciseRenderGeneration != renderGeneration) {
-                    return@runOnUiThread
-                }
-                alternativesHost.removeAllViews()
-                if (alternatives.isEmpty()) {
-                    alternativesHost.addView(label(
-                        "Nenhum outro exercício do catálogo trabalha este mesmo músculo. Toque em Editar para escolher um.",
-                        muted,
-                        14f,
-                        false,
-                    ))
-                }
-                alternatives.forEach { alternative ->
-                    alternativesHost.addView(
-                        exerciseAlternativeRow(
-                            selected,
-                            alternative,
-                            preferred?.id == alternative.id,
-                        ),
-                    )
-                }
-                if (alternatives.isNotEmpty()) {
-                    for (index in 0 until alternativesHost.childCount) alternativesHost.getChildAt(index).layoutParams = matchWrap()
-                    styleSegments(alternativesHost)
-                }
+                if (currentTab != "exercises" || exerciseRenderGeneration != renderGeneration) return@runOnUiThread
+                showAlternatives(alternativesHost, selected, alternatives, preferred)
                 alternativesHost.minimumHeight = 0
                 alternativesHost.post { if (alternativesHost.height > 0) alternativesHeight = selected.id to alternativesHost.height }
             }
         }.start()
+    }
 
-        val relatedItems = if (currentQuery.isBlank() && selectedMuscle == "Todos") {
-            catalogItems.filter { exercise ->
-                exercise.id != selected.id &&
-                    exercise.muscle == selected.muscle &&
-                    exercise.id !in hiddenIds
-            }
-        } else {
-            filtered.filter { it.id != selected.id }
+    private fun showAlternatives(host: LinearLayout, selected: CatalogExercise, alternatives: List<CatalogExercise>, preferred: String?) {
+        host.removeAllViews()
+        if (alternatives.isEmpty()) {
+            host.addView(label(
+                "Nenhum outro exercício trabalha este mesmo músculo. Toque em Editar para escolher um.", muted, 14f, false,
+            ))
+            return
         }
-        val relatedTitle = when {
-            currentQuery.isNotBlank() -> "Resultados (" + filtered.size + ")"
-            selectedMuscle !in setOf("Todos", "Favoritos", "Ocultos") -> selectedMuscle
-            else -> "Mais para " + selected.muscle
+        val group = LinearLayout(this)
+        group.orientation = LinearLayout.VERTICAL
+        fun add(items: List<CatalogExercise>) {
+            items.forEach { group.addView(exerciseAlternativeRow(selected, it, it.id == preferred).apply { layoutParams = matchWrap() }) }
+            styleSegments(group)
         }
-        root.addView(exerciseSectionHeading(relatedTitle))
-        if (relatedItems.isEmpty()) {
-            root.addView(label("Nenhum outro exercício neste recorte.", muted, 14f, false))
-        } else {
-            val resultLimit = prefs.getInt("catalog_compact_result_limit", 8).coerceIn(8, 48)
-            val related = LinearLayout(this)
-            related.orientation = LinearLayout.VERTICAL
-            relatedItems.take(resultLimit).forEach { exercise ->
-                related.addView(exerciseCatalogListRow(exercise, exercise.id in favoriteIds).apply { layoutParams = matchWrap() })
+        val shown = if (alternativesOpenFor == selected.id) alternatives.size else ALTERNATIVES_SHOWN
+        add(alternatives.take(shown))
+        host.addView(group)
+        val hidden = alternatives.drop(shown)
+        if (hidden.isNotEmpty()) {
+            val more = tonalAction("Ver mais " + hidden.size) {}
+            more.setOnClickListener {
+                alternativesOpenFor = selected.id
+                host.removeView(more)
+                add(hidden)
+                host.post { alternativesHeight = selected.id to host.height }
             }
-            root.addView(styleSegments(related))
-            if (relatedItems.size > resultLimit) {
-                val more = actionButton("Mostrar mais", surface2, green)
-                more.setOnClickListener {
-                    prefs.edit()
-                        .putInt("catalog_compact_result_limit", (resultLimit + 8).coerceAtMost(48))
-                        .apply()
-                    render()
-                }
-                root.addView(buttonParams(more))
-            }
+            host.addView(buttonParams(more))
         }
     }
 
@@ -7521,7 +7633,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun exerciseCatalogAppBar(
         catalogSize: Int,
         selectedFilter: String,
-        selected: CatalogExercise?,
     ): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
@@ -7537,8 +7648,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         title.includeFontPadding = false
         titleColumn.addView(title)
         titleColumn.addView(label(
-            if (catalogSize < 0) "Carregando biblioteca" else
-                catalogSize.toString() + " movimentos na sua biblioteca",
+            if (catalogSize < 0) "Abrindo o catálogo" else
+                catalogSize.toString() + " exercícios no catálogo",
             muted,
             13f,
             false,
@@ -7558,19 +7669,18 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             prefs.edit()
                 .putString("catalog_muscle", if (selectedFilter == "Favoritos") "Todos" else "Favoritos")
                 .remove("catalog_selected")
-                .putInt("catalog_compact_result_limit", 8)
                 .apply()
             render()
         }
         row.addView(favorites, LinearLayout.LayoutParams(dp(48), dp(48)))
 
         val more = exerciseIconButton(Mo2ActionIcon.More, white, "Mais opções", surfaceColor = bg, strokeColor = null)
-        more.setOnClickListener { anchor -> showExerciseCatalogMenu(anchor, selected, selectedFilter) }
+        more.setOnClickListener { anchor -> showExerciseCatalogMenu(anchor, selectedFilter) }
         row.addView(more, LinearLayout.LayoutParams(dp(48), dp(48)))
         return row
     }
 
-    private fun exerciseSearchBar(currentQuery: String): View {
+    private fun exerciseSearchBar(currentQuery: String, onSearch: (String) -> Unit): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
@@ -7579,7 +7689,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         searchBox.orientation = LinearLayout.HORIZONTAL
         searchBox.gravity = Gravity.CENTER_VERTICAL
         searchBox.setPadding(dp(Mo2Spacing.Md), 0, dp(Mo2Spacing.Xs), 0)
-        searchBox.background = rounded(surface2, dp(Mo2Radius.Sm), border)
+        searchBox.background = rounded(surface2, dp(Mo2Radius.Pill))
 
         searchBox.addView(
             Mo2ActionIconView(this, Mo2ActionIcon.Search, muted),
@@ -7608,13 +7718,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         )
         clear.visibility = if (currentQuery.isBlank()) View.GONE else View.VISIBLE
         clear.setOnClickListener {
-            prefs.edit()
-                .remove("catalog_query")
-                .remove("catalog_selected")
-                .putInt("catalog_compact_result_limit", 8)
-                .apply()
+            search.setText("")
             hideKeyboard()
-            render()
         }
         searchBox.addView(clear, LinearLayout.LayoutParams(dp(48), dp(48)))
         row.addView(searchBox, LinearLayout.LayoutParams(0, dp(56), 1f))
@@ -7625,26 +7730,24 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             marginStart = dp(Mo2Spacing.Sm)
         })
 
+        val refresh = Runnable { onSearch(search.textValue()) }
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) {
                 clear.visibility = if (value.isNullOrBlank()) View.GONE else View.VISIBLE
             }
             override fun afterTextChanged(value: Editable?) {
-                prefs.edit().putString("catalog_query", value?.toString().orEmpty()).apply()
+                val query = value?.toString().orEmpty()
+                prefs.edit().putString("catalog_query", query).apply()
+                search.removeCallbacks(refresh)
+                search.postDelayed(refresh, 150L)
             }
         })
         search.setOnEditorActionListener { _, actionId, _ ->
             if (actionId != EditorInfo.IME_ACTION_SEARCH && actionId != EditorInfo.IME_ACTION_DONE) {
                 return@setOnEditorActionListener false
             }
-            prefs.edit()
-                .putString("catalog_query", search.textValue())
-                .remove("catalog_selected")
-                .putInt("catalog_compact_result_limit", 8)
-                .apply()
             hideKeyboard()
-            render()
             true
         }
 
@@ -7653,7 +7756,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply {
-                topMargin = dp(Mo2Spacing.Xl)
+                topMargin = dp(Mo2Spacing.Md)
             }
         }
     }
@@ -7683,7 +7786,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 prefs.edit()
                     .putString("catalog_muscle", filter)
                     .remove("catalog_selected")
-                    .putInt("catalog_compact_result_limit", 8)
                     .apply()
                 render()
             }
@@ -7884,21 +7986,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         row.isFocusable = true
         row.contentDescription = "Abrir " + alternative.name
         row.setOnClickListener {
-            prefs.edit()
-                .putString("catalog_selected", alternative.id)
-                .putString("catalog_muscle", "Todos")
-                .remove("catalog_query")
-                .apply()
-            render()
+            openCatalogExercise(alternative)
         }
 
-        val iconBox = FrameLayout(this)
-        iconBox.background = rounded(Mo2Colors.PrimarySoft, dp(Mo2Radius.Pill))
-        iconBox.addView(
-            Mo2ActionIconView(this, Mo2ActionIcon.Dumbbell, Mo2Colors.OnPrimarySoft),
-            FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER),
-        )
-        row.addView(iconBox, LinearLayout.LayoutParams(dp(44), dp(44)))
+        row.addView(exerciseThumbnail(alternative, animate = false), LinearLayout.LayoutParams(dp(72), dp(54)))
 
         val textColumn = LinearLayout(this)
         textColumn.orientation = LinearLayout.VERTICAL
@@ -7959,16 +8050,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         row.isFocusable = true
         row.contentDescription = "Abrir " + exercise.name
         row.setOnClickListener {
-            prefs.edit().putString("catalog_selected", exercise.id).apply()
-            render()
+            openCatalogExercise(exercise)
         }
-        val iconBox = FrameLayout(this)
-        iconBox.background = rounded(Mo2Colors.PrimarySoft, dp(Mo2Radius.Pill))
-        iconBox.addView(
-            Mo2ActionIconView(this, Mo2ActionIcon.Dumbbell, Mo2Colors.OnPrimarySoft),
-            FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER),
-        )
-        row.addView(iconBox, LinearLayout.LayoutParams(dp(44), dp(44)))
+        row.addView(exerciseThumbnail(exercise, animate = false), LinearLayout.LayoutParams(dp(72), dp(54)))
 
         val textColumn = LinearLayout(this)
         textColumn.orientation = LinearLayout.VERTICAL
@@ -8013,7 +8097,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun showExerciseCatalogMenu(
         anchor: View,
-        selected: CatalogExercise?,
         selectedFilter: String,
     ) {
         val popup = PopupMenu(this, anchor)
@@ -8024,14 +8107,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             1,
             if (selectedFilter == "Ocultos") "Voltar ao catálogo" else "Ver exercícios ocultos",
         )
-        if (selected != null) {
-            popup.menu.add(
-                0,
-                3,
-                2,
-                if (selected.id in training.hiddenCatalogIds()) "Restaurar exercício" else "Ocultar exercício",
-            )
-        }
         popup.menu.add(0, 4, 3, "Apagar imagens baixadas (" + mediaCacheSizeLabel() + ")")
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -8043,7 +8118,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                         .apply()
                     render()
                 }
-                3 -> selected?.let(::toggleHiddenCatalogExercise)
                 4 -> clearMediaCache()
             }
             true
@@ -8063,7 +8137,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             prefs.edit()
                 .putString("catalog_muscle", chosen)
                 .remove("catalog_selected")
-                .putInt("catalog_compact_result_limit", 8)
                 .apply()
             sheet.dismiss()
             render()
@@ -8138,12 +8211,12 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 day, end,
             ) {
                 if (already) {
-                    notice("Este exercício já está em " + plan.title + ".")
+                    notice("Este exercício já está em " + strengthPlanName(plan) + ".")
                     return@lineRow
                 }
                 sheet.dismiss()
                 replacePlanExercises(index, plan.exercises + planExerciseFromCatalog(exercise))
-                notice(exercise.name + " adicionado a " + plan.title + ".", long = true)
+                notice(exercise.name + " adicionado a " + strengthPlanName(plan) + ".", long = true)
             }
         }))
         sheet.show()
@@ -9510,7 +9583,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun accessibilitySummary(): String {
         val enabled = mutableListOf<String>()
-        if (prefs.getBoolean("accessibility_large_text", false)) enabled.add("texto ampliado")
+        if (prefs.getBoolean("accessibility_large_text", false)) enabled.add("Texto ampliado")
         if (prefs.getBoolean("accessibility_reduce_motion", false)) enabled.add("movimento reduzido")
         return if (enabled.isEmpty()) "Padrão" else enabled.joinToString(" e ")
     }
@@ -9741,6 +9814,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         selected: Int,
         accent: Int = green,
         onAccent: Int = onGreen,
+        compact: Boolean = false,
         onSelect: (Int) -> Unit,
     ): View {
         val scroll = HorizontalScrollView(this)
@@ -9754,8 +9828,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             button.gravity = Gravity.CENTER
             button.maxLines = 1
             button.ellipsize = TextUtils.TruncateAt.END
-            button.minWidth = dp(if (options.size > 3) 92 else 72)
-            button.setPadding(dp(Mo2Spacing.Md), 0, dp(Mo2Spacing.Md), 0)
+            button.minWidth = dp(if (options.size > 3) 92 else if (compact) 56 else 72)
+            val side = dp(if (compact) Mo2Spacing.Sm else Mo2Spacing.Md)
+            button.setPadding(side, 0, side, 0)
             button.background = Mo2Drawables.connected(
                 this, if (active) accent else surface2, index == 0, index == options.lastIndex, active,
             )
@@ -9763,7 +9838,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             button.isSelected = active
             button.isFocusable = true
             button.setOnClickListener { if (!active) onSelect(index) }
-            row.addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(52), 1f).apply {
+            row.addView(button, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(if (compact) 48 else 52), 1f).apply {
                 marginStart = if (index == 0) 0 else dp(3)
             })
         }
@@ -9923,13 +9998,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             val frame = FrameLayout(this)
             frame.background = Mo2Drawables.corners(this, surface2, 32, 32, 6, 6)
             frame.clipToOutline = true
-            val media = RemoteExerciseMediaView(this, matched!!.links, showSourceLabel = false)
+            val media = RemoteExerciseMediaView(this, matched!!.links, showSourceLabel = false, fillHeight = true)
             media.background = null
             media.setPadding(0, 0, 0, 0)
-            frame.minimumHeight = exerciseMediaMinHeight()
-            frame.addView(media, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER,
-            ))
+            frame.addView(media, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             val chip = label(position, android.graphics.Color.WHITE, 13f, true)
             chip.gravity = Gravity.CENTER
             chip.setPadding(dp(Mo2Spacing.Md), 0, dp(Mo2Spacing.Md), 0)
@@ -9942,12 +10014,14 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 setMargins(dp(14), dp(14), 0, 0)
             })
             addApproximateMediaBadge(frame, matched)
-            panel.addView(frame, matchWrap())
+            // Baixa o bastante para tres series caberem na primeira tela.
+            val mediaHeight = (resources.configuration.screenHeightDp * 0.18f).roundToInt().coerceIn(128, 176)
+            panel.addView(frame, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(mediaHeight)))
         }
 
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
-        box.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg))
+        box.setPadding(dp(Mo2Spacing.Lg), dp(Mo2Spacing.Md), dp(Mo2Spacing.Lg), dp(Mo2Spacing.Lg))
         val top = if (hasMedia) 6 else 32
         box.background = Mo2Drawables.corners(this, surface, top, top, 32, 32)
         panel.addView(box, matchWrap().apply { topMargin = if (hasMedia) dp(3) else 0 })
@@ -9957,7 +10031,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val titles = LinearLayout(this)
         titles.orientation = LinearLayout.VERTICAL
         if (!hasMedia) titles.addView(label(position, muted, 14f, true))
-        titles.addView(label(exercise.name, white, 26f, true))
+        titles.addView(label(exercise.name, white, 22f, true))
         titleRow.addView(titles, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         fun step(icon: Mo2ActionIcon, delta: Int, description: String) {
             val enabled = selectedExerciseIndex + delta in 0 until total
@@ -9997,21 +10071,17 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         chips.addView(toggle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)))
         attributes.addView(chips)
-        box.addView(attributes, matchWrap(top = Mo2Spacing.Xs, bottom = Mo2Spacing.Sm))
+        box.addView(attributes, matchWrap(bottom = Mo2Spacing.Xs))
 
         if (matched != null && isEquipmentUnavailable(matched.equipment)) {
             box.addView(label("Equipamento indisponível: " + matched.equipment, danger, 14f, true), matchWrap(bottom = Mo2Spacing.Sm))
         }
         if (!hasMedia) box.addView(label("Imagem de execução ainda não disponível.", muted, 14f, false), matchWrap(bottom = Mo2Spacing.Sm))
-        box.addView(technique, matchWrap(bottom = Mo2Spacing.Md))
+        box.addView(technique, matchWrap(bottom = Mo2Spacing.Sm))
 
         val previous = training.previousSetsFor(exercise.name)
         if (previous.isNotEmpty() && sets.length() > 0) {
-            val today = (0 until sets.length()).map(sets::getJSONObject).map {
-                Mo2LoadSet(it.optString("load").replace(',', '.').toDoubleOrNull() ?: 0.0, it.optString("reps").toIntOrNull() ?: 0, null)
-            }
-            box.addView(label("Última: " + Mo2LoadProgression.setsLabel(previous, ::formatLoad), muted, 14f, false))
-            box.addView(label("Hoje: " + Mo2LoadProgression.setsLabel(today, ::formatLoad), white, 14f, true), matchWrap(bottom = Mo2Spacing.Sm))
+            box.addView(label("Última: " + Mo2LoadProgression.setsLabel(previous, ::formatLoad), muted, 14f, false), matchWrap(bottom = Mo2Spacing.Sm))
             if (training.comebackLevelFor(exercise.name) != null) {
                 box.addView(label(comebackText(exercise.name) + " Hoje é para voltar aos poucos.", Mo2Colors.Warning, 14f, false), matchWrap(bottom = Mo2Spacing.Sm))
             }
@@ -10031,7 +10101,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             box.addView(tonalAction(text, green) { showExerciseEffortSheet { render() } },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(Mo2Spacing.Sm) })
         }
-        box.addView(restTimerPanel(), matchWrap(top = Mo2Spacing.Md))
+        // Com o tempo correndo, o descanso fica preso acima do menu.
+        if (training.restTimerRemainingSeconds() <= 0L) box.addView(restTimerPanel(), matchWrap(top = Mo2Spacing.Md))
 
         val actions = LinearLayout(this)
         actions.orientation = LinearLayout.HORIZONTAL
@@ -10366,7 +10437,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         bar.elevation = dp(6).toFloat()
         bar.isClickable = true
         bar.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-        bar.addView(label(message, bg, 14f, false), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        bar.addView(label(message, bg, 14f, false).apply { setPadding(0, dp(Mo2Spacing.Sm), 0, dp(Mo2Spacing.Sm)) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         if (action != null) {
             val inverse = Mo2Theme.brandPalette(this, dark = !Mo2Colors.palette.isDark).primary
             val button = label(action.first, inverse, 16f, true)
@@ -11207,7 +11278,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             exerciseCounts.entries.joinToString("\n") { entry -> "- " + entry.key + ": " + entry.value + " séries" }
         }
         val message = listOf(
-            "Treino: " + training.currentPlan().title,
+            "Treino: " + strengthPlanName(training.currentPlan()),
             "Séries: " + exerciseCounts.values.sum(),
             "Exercícios feitos: " + exerciseCounts.size,
             "Volume: " + totalVolume.roundToInt() + " kg",
@@ -11226,7 +11297,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             smartCoachLines().joinToString("\n"),
         ).joinToString("\n")
 
-        val sheet = sheet(Mo2ActionIcon.Check, "Treino concluído", training.currentPlan().title)
+        val sheet = sheet(Mo2ActionIcon.Check, "Treino concluído", strengthPlanName(training.currentPlan()))
         val hero = heroBox()
         val onSoft = Mo2Colors.OnPrimarySoft
         hero.addView(label("Volume levantado", onSoft, 14f, true))
@@ -12311,6 +12382,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 .putBoolean("running_detail_open", false)
                 .putBoolean("running_full_plan_open", false)
                 .putBoolean("running_settings_open", false)
+                .putBoolean("running_forecast_open", false)
                 .apply()
             render()
             return
@@ -12320,7 +12392,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun switchTab(tab: String) {
         currentTab = tab
-        prefs.edit().putString("current_tab", tab).apply()
+        // Exercicios sempre abre pela lista.
+        prefs.edit().putString("current_tab", tab).remove("catalog_selected").apply()
         render()
     }
 

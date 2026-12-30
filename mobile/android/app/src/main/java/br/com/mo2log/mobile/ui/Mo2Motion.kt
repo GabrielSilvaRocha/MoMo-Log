@@ -53,6 +53,15 @@ object Mo2Motion {
             .setInterpolator(DecelerateInterpolator(1.6f)).withLayer().start()
     }
 
+    /** Barra que aparece na base da tela. */
+    fun riseIn(view: View) {
+        if (!enabled) return
+        view.alpha = 0f
+        view.translationY = view.context.mo2Dp(48).toFloat()
+        view.animate().alpha(1f).translationY(0f).setDuration(PAGE_MILLIS)
+            .setInterpolator(DecelerateInterpolator(1.6f)).start()
+    }
+
     /** O bloco cresce ou encolhe a partir da altura que tinha antes de a tela ser refeita. */
     fun resizeFrom(view: View, oldHeight: Int): Boolean {
         val target = view.height

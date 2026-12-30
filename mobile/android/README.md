@@ -429,6 +429,16 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.7.0
+
+- Treino abre com as series a vista: a pergunta do dia virou uma linha ("Hoje estou"), a imagem ficou mais baixa e o progresso e as semanas leves desceram.
+- Com o descanso correndo, o tempo e os botoes ficam presos acima do menu em qualquer ponto da pagina.
+- Exercicios abre pela lista, com imagens e busca enquanto a pessoa digita. O detalhe tem a propria tela, com uma lista so de alternativas.
+- A previsao da prova saiu dos Ajustes da corrida e ganhou a propria tela.
+- O botao voltar do celular fecha tambem o detalhe do exercicio antes de sair da aba.
+- Cada treino aparece com o mesmo nome em todas as telas. Os registros antigos continuam gravados como estavam.
+- Android usa versionCode 1370 e versionName 13.7.0 no celular; o relogio segue na 13.3.3.
+
 ## v13.6.0
 
 - Trocar exercicio, Pesos disponiveis, Opcoes de dados, Acessibilidade, Avisos de voz e os filtros de exercicios usam o mesmo painel das outras telas. Pesos disponiveis mostra o que esta marcado.

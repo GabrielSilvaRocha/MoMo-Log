@@ -662,6 +662,7 @@ class Mo2TrainingSession(
             .putBoolean("running_detail_open", false)
             .putBoolean("running_full_plan_open", false)
             .putBoolean("running_settings_open", false)
+            .putBoolean("running_forecast_open", false)
             .putString("running_session_started_at", timestamp())
             .remove("running_active_pause_started_at")
             .remove("running_start_announced")
