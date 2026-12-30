@@ -27,6 +27,9 @@ object Mo2TrainingLoad {
     const val Yellow = "yellow"
     const val Red = "red"
 
+    /** Series que um exercicio do plano tem, no minimo. So os dias reduzidos ficam abaixo disso. */
+    const val PlanMinimumSets = 3
+
     private const val RaceWeekDays = 6L
     private const val MinimumSets = 2
     private const val SameLoad = 0.001
@@ -36,6 +39,7 @@ object Mo2TrainingLoad {
     private const val ReturnTolerance = 1.15
     private const val ReturnGrowth = 1.10
     private val titleDistance = Regex("(\\d+(?:[.,]\\d+)?) km")
+    private val minutes = Regex("\\d\\s*min", RegexOption.IGNORE_CASE)
     private val leadingSets = Regex("^(\\s*)(\\d+)(?=\\s*[xX×])")
 
     /** A semana da prova sao os 6 dias anteriores e o proprio dia, qualquer que seja o dia da semana. */
@@ -70,6 +74,13 @@ object Mo2TrainingLoad {
     fun target(planned: String, level: Mo2LoadLevel): String = leadingSets.replace(planned) { match ->
         match.groupValues[1] + sets(match.groupValues[2].toInt(), level)
     }
+
+    /** "2 x 8-10" vira "3 x 8-10". Alvos sem series ou em minutos ficam iguais. */
+    fun planTarget(saved: String): String =
+        if (minutes.containsMatchIn(saved)) saved
+        else leadingSets.replace(saved) { match ->
+            match.groupValues[1] + match.groupValues[2].toInt().coerceAtLeast(PlanMinimumSets)
+        }
 
     fun plan(planned: WorkoutPlan, level: Mo2LoadLevel): WorkoutPlan =
         if (level == Mo2LoadLevel.Normal) planned

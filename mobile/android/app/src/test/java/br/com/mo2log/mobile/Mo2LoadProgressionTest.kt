@@ -93,14 +93,6 @@ class Mo2LoadProgressionTest {
         assertEquals(listOf(8, 8), Mo2LoadProgression.repGoals(emptyList(), List(2) { 0.0 }, 8) { 12 })
     }
 
-    @Test
-    fun setsAreDescribedWithTheLoadOnlyOnce() {
-        val kg = { value: Double -> value.toInt().toString() + " kg" }
-        assertEquals("10, 10 e 8 com 20 kg", Mo2LoadProgression.setsLabel(last(10, 10, 8, rpe = null), kg))
-        assertEquals("12 com 10 kg e 8 com 20 kg", Mo2LoadProgression.setsLabel(listOf(Mo2LoadSet(10.0, 12, null), Mo2LoadSet(20.0, 8, null)), kg))
-        assertEquals("15 repetições", Mo2LoadProgression.setsLabel(listOf(Mo2LoadSet(0.0, 15, null)), kg))
-    }
-
     private val farWeights = listOf(20.0, 25.0, 30.0)
 
     @Test

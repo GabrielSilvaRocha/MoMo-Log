@@ -145,16 +145,6 @@ object Mo2LoadProgression {
         }
     }
 
-    /** "10, 10 e 8 com 20 kg"; a carga so aparece uma vez quando nao muda. */
-    fun setsLabel(sets: List<Mo2LoadSet>, formatLoad: (Double) -> String): String {
-        fun joined(items: List<String>) =
-            if (items.size < 2) items.joinToString() else items.dropLast(1).joinToString(", ") + " e " + items.last()
-        val sameLoad = sets.all { abs(it.load - sets.first().load) < SameLoad }
-        if (!sameLoad) return joined(sets.map { it.reps.toString() + " com " + formatLoad(it.load) })
-        val reps = joined(sets.map { it.reps.toString() })
-        return if (sets.first().load > 0.0) reps + " com " + formatLoad(sets.first().load) else "$reps repetições"
-    }
-
     private fun isBigJump(load: Double, next: Double): Boolean = next > load * (1.0 + BigJump) + SameLoad
 
     private fun higher(load: Double, available: List<Double>?, step: (Double) -> Double): Double =

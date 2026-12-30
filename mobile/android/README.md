@@ -429,6 +429,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.7.3
+
+- No Treino, a carga e as repeticoes da ultima vez aparecem embaixo dos valores de hoje, em cada serie, no lugar da linha "Ultima".
+- Na volta de uma pausa, o aviso e uma faixa curta: "Volta leve apos 5 semanas".
+- Todo exercicio do plano tem pelo menos 3 series, tambem nos treinos ja salvos e na volta de uma pausa. Semana leve, semana da prova e check-in continuam reduzindo.
+- O historico nao muda.
+- Android usa versionCode 1373 e versionName 13.7.3 no celular; o relogio segue na 13.3.3.
+
 ## v13.7.2
 
 - O Historico abre mais rapido: os registros sao lidos uma vez, e nao a cada painel, e a conferencia das datas ficou leve.

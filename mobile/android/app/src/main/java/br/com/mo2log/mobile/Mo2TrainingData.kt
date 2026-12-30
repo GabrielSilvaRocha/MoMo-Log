@@ -438,11 +438,11 @@ open class Mo2TrainingData(
 
     fun comebackLevelFor(exercise: String): Mo2LoadLevel? = Mo2LoadProgression.comebackLevel(daysAwayFrom(exercise))
 
-    /** Na volta de uma pausa o exercicio abre com uma serie a menos. Um dia ja reduzido nao perde outra. */
+    /** Na volta de uma pausa o exercicio abre com uma serie a menos, sem passar de tres para duas. */
     fun startSetCountFor(exercise: ExercisePlan, level: Mo2LoadLevel = todayLoadLevel()): Int {
         val planned = defaultSetCountFor(exercise.target)
         if (level != Mo2LoadLevel.Normal || comebackLevelFor(exercise.name) == null) return planned
-        return Mo2TrainingLoad.sets(planned, Mo2LoadLevel.Tired)
+        return Mo2TrainingLoad.sets(planned, Mo2LoadLevel.Tired).coerceAtLeast(minOf(planned, Mo2TrainingLoad.PlanMinimumSets))
     }
 
     /** Carga com que a serie abre: a ultima usada. Se so as primeiras series tinham subido, cada uma repete a sua. */
@@ -618,7 +618,7 @@ open class Mo2TrainingData(
                     val exercise = exercisesArray.getJSONObject(j)
                     exercises.add(ExercisePlan(
                         name = exercise.optString("name").ifBlank { "Exercício" },
-                        target = exercise.optString("target").ifBlank { "3 x 10" },
+                        target = Mo2TrainingLoad.planTarget(exercise.optString("target").ifBlank { "3 x 10" }),
                         rest = exercise.optString("rest").ifBlank { "60s" },
                         notes = exercise.optString("notes").ifBlank { "Sem notas." },
                         catalogExerciseId = exercise.optString("catalogExerciseId")

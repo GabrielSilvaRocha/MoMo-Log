@@ -4701,7 +4701,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
         // "4 x 8-10" vira dois campos; formatos livres continuam em um so.
         val parts = Regex("^\\s*(\\d+)\\s*[xX×]\\s*(.+?)\\s*$").find(exercise.target)
-        val sets = parts?.let { stepper("Séries", it.groupValues[1], 1.0, 1.0, 10.0) }
+        val sets = parts?.let { stepper("Séries", it.groupValues[1], 1.0, minOf(it.groupValues[1].toDouble(), Mo2TrainingLoad.PlanMinimumSets.toDouble()), 10.0) }
         val target = input(if (parts == null) "Séries e repetições" else "Repetições", parts?.groupValues?.get(2) ?: exercise.target)
         val restParts = Regex("^\\s*(\\d+)\\s*s\\s*$").find(exercise.rest)
         val restStepper = restParts?.let { stepper("Descanso (s)", it.groupValues[1], 15.0, 0.0, 600.0) }
@@ -10086,13 +10086,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
         val previous = training.previousSetsFor(exercise.name)
         if (previous.isNotEmpty() && sets.length() > 0) {
-            box.addView(label("Última: " + Mo2LoadProgression.setsLabel(previous, ::formatLoad), muted, 14f, false), matchWrap(bottom = Mo2Spacing.Sm))
-            if (training.comebackLevelFor(exercise.name) != null) {
-                box.addView(label(comebackText(exercise.name) + " Hoje é para voltar aos poucos.", Mo2Colors.Warning, 14f, false), matchWrap(bottom = Mo2Spacing.Sm))
-            }
+            if (training.comebackLevelFor(exercise.name) != null) box.addView(comebackNotice(exercise.name), matchWrap(bottom = Mo2Spacing.Sm))
         }
         for (index in 0 until sets.length()) {
-            box.addView(plannedSetRow(index, sets.length(), sets.getJSONObject(index)))
+            box.addView(plannedSetRow(index, sets.length(), sets.getJSONObject(index), previous.getOrNull(index)))
         }
         if (sets.length() > 0 && training.countDonePlannedSets(sets) >= sets.length()) {
             val reserve = training.reserveRepsFor(training.plannedSetLogIds())
@@ -10200,7 +10197,20 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         return chip
     }
 
-    private fun plannedSetRow(index: Int, count: Int, item: JSONObject): View {
+    /** Aviso curto de que as cargas de hoje voltam mais leves depois de uma pausa. */
+    private fun comebackNotice(exercise: String): View {
+        val notice = LinearLayout(this)
+        notice.gravity = Gravity.CENTER_VERTICAL
+        notice.setPadding(dp(14), dp(10), dp(14), dp(10))
+        notice.background = rounded(Mo2Colors.WarningSoft, dp(14))
+        notice.addView(Mo2ActionIconView(this, Mo2ActionIcon.History, Mo2Colors.OnWarningSoft), LinearLayout.LayoutParams(dp(20), dp(20)))
+        notice.addView(label("Volta leve após ${weeksAwayFrom(exercise)} semanas", Mo2Colors.OnWarningSoft, 14f, false),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(Mo2Spacing.Sm) })
+        return notice
+    }
+
+    /** [before] e a mesma serie do ultimo treino, mostrada embaixo dos valores de hoje. */
+    private fun plannedSetRow(index: Int, count: Int, item: JSONObject, before: Mo2LoadSet?): View {
         val done = item.optBoolean("done", false)
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
@@ -10225,10 +10235,12 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         row.addView(number, LinearLayout.LayoutParams(dp(36), dp(56)))
 
         val storedLoad = item.optString("load", training.lastLoadFor(training.currentExercise().name))
-        val load = plannedSetField(row, editableLoadText(storedLoad), "kg", "Carga da série ${index + 1}")
+        val load = plannedSetField(row, editableLoadText(storedLoad), "kg", "Carga da série ${index + 1}",
+            before?.load?.takeIf { it > 0.0 }?.let(training::loadInputText))
         load.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         val reps = plannedSetField(
             row, item.optString("reps", training.defaultRepsFor(training.currentExercise().target)), "reps", "Repetições da série ${index + 1}",
+            before?.reps?.takeIf { it > 0 }?.toString(),
         )
         reps.inputType = InputType.TYPE_CLASS_NUMBER
 
@@ -10282,8 +10294,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         ).apply { layoutParams = matchWrap().apply { topMargin = if (index == 0) 0 else dp(3) } }
     }
 
-    /** Campo de serie: numero grande e unidade sempre visivel. */
-    private fun plannedSetField(row: LinearLayout, value: String, unit: String, description: String): EditText {
+    /** Campo de serie: numero grande, unidade sempre visivel e, embaixo, o valor da ultima vez. */
+    private fun plannedSetField(row: LinearLayout, value: String, unit: String, description: String, before: String?): EditText {
         val box = LinearLayout(this)
         box.gravity = Gravity.CENTER
         box.background = rounded(bg, dp(14))
@@ -10297,22 +10309,39 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         field.setTextColor(white)
         field.textSize = accessibleTextSize(20f)
         field.typeface = Mo2Fonts.Medium
-        field.contentDescription = description
+        field.contentDescription = if (before == null) description else "$description, antes $before $unit"
         field.setSelectAllOnFocus(true)
         field.setOnFocusChangeListener { _, focused ->
             box.background = rounded(bg, dp(14), if (focused) green else null)
         }
-        box.addView(field, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT))
-        box.addView(label(unit, muted, 14f, false).apply {
+        val today = LinearLayout(this)
+        today.gravity = Gravity.CENTER
+        today.addView(field, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+            if (before == null) LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT))
+        today.addView(label(unit, muted, 14f, false).apply {
             setPadding(dp(Mo2Spacing.Xs), 0, 0, 0)
             maxLines = 1
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         })
+        box.orientation = LinearLayout.VERTICAL
+        box.addView(today, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+            if (before == null) LinearLayout.LayoutParams.MATCH_PARENT else LinearLayout.LayoutParams.WRAP_CONTENT))
+        if (before != null) {
+            field.includeFontPadding = false
+            box.addView(label("antes $before", muted, 12f, false).apply {
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                maxLines = 1
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
         box.setOnClickListener {
             field.requestFocus()
             (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(field, 0)
         }
-        row.addView(box, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginEnd = dp(Mo2Spacing.Sm) })
+        // Com letra ampliada as duas linhas passam de 56 dp.
+        val height = if (before == null) 56 else (accessibleTextSize(42f) * resources.configuration.fontScale).roundToInt().coerceAtLeast(56)
+        row.addView(box, LinearLayout.LayoutParams(0, dp(height), 1f).apply { marginEnd = dp(Mo2Spacing.Sm) })
         return field
     }
 
@@ -10718,7 +10747,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun comebackText(exercise: String): String =
-        "Você ficou " + ((training.daysAwayFrom(exercise) ?: 0L) / 7L) + " semanas sem este exercício."
+        "Você ficou " + weeksAwayFrom(exercise) + " semanas sem este exercício."
+
+    private fun weeksAwayFrom(exercise: String): Long = (training.daysAwayFrom(exercise) ?: 0L) / 7L
 
     private fun strengthAdjustmentFor(exercise: ExercisePlan): StrengthAdjustment {
         val recent = training.recentSetsForExercise(exercise.name, 8)
@@ -10757,7 +10788,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 nextLoad = training.startLoadFor(exercise, 0).toDoubleOrNull() ?: 0.0,
                 suggestedSetCount = training.startSetCountFor(exercise).coerceAtLeast(completedSets),
                 loadReason = comebackText(exercise.name) + " Recomece mais leve e suba de novo pelas repetições.",
-                volumeReason = "Hoje basta voltar sem dor. O próximo treino já traz as séries do plano.",
+                volumeReason = "Hoje basta voltar sem dor. A carga sobe de novo nos próximos treinos.",
             )
         }
         val lastSets = training.previousSetsFor(exercise.name).takeIf { unfinished && it.isNotEmpty() }
