@@ -113,6 +113,11 @@ import br.com.mo2log.mobile.ui.Mo2NavIconView
 import br.com.mo2log.mobile.ui.Mo2Radius
 import br.com.mo2log.mobile.ui.Mo2EffortPicker
 import br.com.mo2log.mobile.ui.Mo2MonthPickerView
+import br.com.mo2log.mobile.ui.Mo2PageMove
+import br.com.mo2log.mobile.ui.Mo2PageMotion
+import br.com.mo2log.mobile.ui.Mo2Page
+import br.com.mo2log.mobile.ui.Mo2NavigationBar
+import br.com.mo2log.mobile.ui.Mo2Motion
 import br.com.mo2log.mobile.ui.Mo2Sheet
 import br.com.mo2log.mobile.ui.Mo2Spacing
 import br.com.mo2log.mobile.ui.Mo2StageStripView
@@ -570,6 +575,18 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private var requestedSection = ""
     private var pageScrollTarget: View? = null
     private var pageScrollView: ScrollView? = null
+    private var shownPage: Mo2Page? = null
+    private val pageScrolls = mutableMapOf<String, Int>()
+    private var pendingScroll: Int? = null
+
+    /** Registro do Historico que a pessoa acabou de abrir ou fechar; ele fica parado enquanto o resto se ajusta. */
+    private var historyAnchor: String? = null
+    private var alternativesHeight = "" to 0
+    private class PageAnchor(val tag: String, val top: Int, val height: Int)
+
+    /** Serie concluida pelo ultimo toque, para animar so ela. */
+    private var justCompletedSet: Int? = null
+    private val runningSettingsSections = setOf("forecast", "coach", "voice")
     private val workoutSwapExecutor = Executors.newSingleThreadExecutor()
     private var workoutSwapTask: Future<*>? = null
     private var workoutSwapRequestGeneration = 0
@@ -680,7 +697,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     override fun onTrainingChanged() {
         when {
             training.pendingRunSummary != null || training.notice != null -> render()
-            currentTab == "workout" -> renderWorkoutInPlace()
+            currentTab == "workout" -> render()
             // A corrida comecou ou foi cancelada pelo relogio.
             shownRunId != training.activeRunningWorkout()?.id -> if (currentTab == "running" || currentTab == "home") render()
             currentTab == "running" -> refreshRunningSessionViews()
@@ -697,7 +714,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val before = Mo2Colors.palette
         Mo2Theme.apply(this)
         if (before == Mo2Colors.palette && !force) return
-        val scrollY = pageScrollView?.scrollY ?: 0
         val typed = pageTextFields().map { field -> field.text.toString() }
         render()
         val fields = pageTextFields()
@@ -706,7 +722,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 if (field.text.toString() != typed[index]) field.setText(typed[index])
             }
         }
-        pageScrollView?.let { scroll -> scroll.post { scroll.scrollTo(0, scrollY) } }
     }
 
     /** Campos da pagina em ordem, para manter o que foi digitado e ainda nao foi salvo. */
@@ -791,6 +806,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
         when {
+            currentTab == "running" && shownPage?.depth == 1 -> openFromNavigation("running")
             secondaryNavItems.any { it.id == currentTab } -> switchTab("more")
             currentTab != "home" -> switchTab("home")
             else -> super.onBackPressed()
@@ -1015,12 +1031,44 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         editor.apply()
     }
 
-    private fun render(preserveWorkoutScroll: Boolean = false) {
-        val previousWorkoutScroll = if (preserveWorkoutScroll && currentTab == "workout") {
-            pageScrollView?.scrollY
-        } else {
-            null
+    /** Mesma chave, mesma tela: a rolagem fica onde estava. Chave nova entra com movimento e comeca no topo. */
+    private fun currentPage(): Mo2Page {
+        val secondary = secondaryNavItems.any { it.id == currentTab }
+        val tab = primaryNavItems.indexOfFirst { it.id == if (secondary) "more" else currentTab }.coerceAtLeast(0)
+        val run = training.activeRunningWorkout()
+        val runDetail = prefs.getBoolean("running_detail_open", false) && training.runningWorkoutById(selectedRunId) != null
+        val part = when (currentTab) {
+            "workout" -> if (training.currentStrengthSessionCompletion() != null) "done" else ""
+            "running" -> when {
+                run != null -> "active"
+                runDetail -> "detail:$selectedRunId"
+                prefs.getBoolean("running_full_plan_open", false) -> "plan"
+                prefs.getBoolean("running_settings_open", false) || requestedSection in runningSettingsSections -> "settings"
+                else -> ""
+            }
+            "plan_editor" -> prefs.getString("plan_editor_mode", "overview").orEmpty()
+            "exercises" -> prefs.getString("catalog_selected", "").orEmpty()
+            else -> ""
         }
+        val inner = secondary || (currentTab == "running" && part.isNotEmpty())
+        return Mo2Page("$currentTab|$part", tab, if (inner) 1 else 0)
+    }
+
+    /** Uma tela refeita antes de aparecer ainda nao rolou; vale a posicao que ela ia receber. */
+    private fun currentScroll(): Int = pendingScroll ?: pageScrollView?.scrollY ?: 0
+
+    private fun render() {
+        val page = if (cloudGate == CloudGate.Open) currentPage() else null
+        val move = page?.let { Mo2PageMotion.between(shownPage, it) } ?: Mo2PageMove(stays = false)
+        val firstPage = shownPage == null
+        shownPage?.let { pageScrolls[it.key] = currentScroll() }
+        val restoredScroll = if (page != null && (move.stays || move.returns)) pageScrolls[page.key] ?: 0 else 0
+        val anchor = historyAnchor?.takeIf { move.stays }?.let { tag ->
+            pageRoot?.findViewWithTag<View>(tag)?.let { view -> PageAnchor(tag, pageTopOf(view) - currentScroll(), view.height) }
+        }
+        historyAnchor = null
+        val previousTab = shownPage?.tab
+        shownPage = page
         restTimerText = null
         runningCountdownText = null
         runningCountdownRing = null
@@ -1056,9 +1104,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         Mo2ProgressMemory.reduceMotion = prefs.getBoolean("accessibility_reduce_motion", false)
         Mo2ProgressMemory.enterScreen(currentTab)
 
-        val page = LinearLayout(this)
-        page.orientation = LinearLayout.VERTICAL
-        page.setBackgroundColor(bg)
+        val content = LinearLayout(this)
+        content.orientation = LinearLayout.VERTICAL
+        content.setBackgroundColor(bg)
 
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(bg)
@@ -1106,26 +1154,16 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val body = FrameLayout(this)
         body.addView(scroll, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         if (!focusedRunningSession) addEarbudBattery(body)
-        page.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        val navigation = if (focusedRunningSession) null else bottomNav()
-        if (navigation != null) page.addView(navigation)
-        applySystemBarInsets(page, root, navigation)
-        setContentView(page)
+        content.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        val navigation = if (focusedRunningSession) null else bottomNav(previousTab)
+        if (navigation != null) content.addView(navigation)
+        applySystemBarInsets(content, root, navigation)
+        setContentView(content)
         refreshEarbudBattery()
 
-        pageScrollTarget?.let { target ->
-            scrollPageToTarget(root, target)
-        } ?: previousWorkoutScroll?.let { scrollY ->
-            // Antes do primeiro desenho, para a pagina nao piscar no topo.
-            scroll.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
-                override fun onPreDraw(): Boolean {
-                    scroll.viewTreeObserver.removeOnPreDrawListener(this)
-                    val maxScroll = (root.height - scroll.height).coerceAtLeast(0)
-                    scroll.scrollTo(0, scrollY.coerceIn(0, maxScroll))
-                    return true
-                }
-            })
-        }
+        restoreScroll(scroll, root, restoredScroll, anchor)
+        pageScrollTarget?.let { target -> scrollPageToTarget(root, target, smooth = move.stays) }
+        if (!firstPage) Mo2Motion.enterPage(scroll, move)
 
         shownRunId = training.activeRunningWorkout()?.id
         training.notice?.let { text ->
@@ -1134,7 +1172,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         training.pendingRunSummary?.let { summary ->
             training.pendingRunSummary = null
-            page.post { showRunningWorkoutSummary(summary) }
+            Mo2Haptics.workoutFinished(this)
+            content.post { showRunningWorkoutSummary(summary) }
         }
     }
 
@@ -1177,20 +1216,41 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         if (root.paddingBottom != bottom) root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, bottom)
     }
 
-    private fun renderWorkoutInPlace() {
-        render(preserveWorkoutScroll = true)
+    /** Antes do primeiro desenho, para a pagina nao piscar no topo. */
+    private fun restoreScroll(scroll: ScrollView, root: LinearLayout, scrollY: Int, anchor: PageAnchor?) {
+        pendingScroll = null
+        if (scrollY == 0 && anchor == null) return
+        pendingScroll = scrollY
+        scroll.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                scroll.viewTreeObserver.removeOnPreDrawListener(this)
+                if (scroll !== pageScrollView) return true
+                pendingScroll = null
+                val anchored = anchor?.let { root.findViewWithTag<View>(it.tag) }
+                val wanted = if (anchor != null && anchored != null) pageTopOf(anchored) - anchor.top else scrollY
+                scroll.scrollTo(0, wanted.coerceIn(0, (root.height - scroll.height).coerceAtLeast(0)))
+                // O quadro com a altura final e pulado: o bloco parte da altura antiga.
+                return anchor == null || anchored == null || !Mo2Motion.resizeFrom(anchored, anchor.height)
+            }
+        })
     }
 
-    private fun scrollPageToTarget(root: LinearLayout, target: View) {
+    private fun pageTopOf(view: View): Int {
+        var top = view.top
+        var parent = view.parent
+        while (parent is View && parent !== pageRoot) {
+            top += parent.top
+            parent = parent.parent
+        }
+        return top
+    }
+
+    private fun scrollPageToTarget(root: LinearLayout, target: View, smooth: Boolean) {
         val scroll = pageScrollView ?: return
         scroll.post {
-            var targetTop = target.top
-            var parent = target.parent
-            while (parent is View && parent !== root) {
-                targetTop += parent.top
-                parent = parent.parent
-            }
-            scroll.scrollTo(0, (targetTop - dp(Mo2Spacing.Md)).coerceAtLeast(0))
+            if (root !== pageRoot) return@post
+            val top = (pageTopOf(target) - dp(Mo2Spacing.Md)).coerceAtLeast(0)
+            if (smooth && Mo2Motion.enabled) scroll.smoothScrollTo(0, top) else scroll.scrollTo(0, top)
             requestedSection = ""
         }
     }
@@ -1307,35 +1367,30 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         return row
     }
 
-    private fun bottomNav(): View {
+    private fun bottomNav(previousTab: Int?): View {
         val wrap = LinearLayout(this)
         wrap.orientation = LinearLayout.VERTICAL
         wrap.setBackgroundColor(surface)
-
-        val row = LinearLayout(this)
-        row.orientation = LinearLayout.HORIZONTAL
-        row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(Mo2Spacing.Sm), dp(Mo2Spacing.Xs), dp(Mo2Spacing.Sm), dp(Mo2Spacing.Xs))
-        primaryNavItems.forEach { item ->
-            val active = isBottomNavActive(item.id)
+        val selected = primaryNavItems.indexOfFirst { isBottomNavActive(it.id) }
+        val buttons = primaryNavItems.mapIndexed { index, item ->
             val icon = when (item.id) {
                 "home" -> Mo2NavIcon.Home
                 "workout" -> Mo2NavIcon.Strength
                 "running" -> Mo2NavIcon.Running
                 else -> Mo2NavIcon.More
             }
-            val button = Mo2Components.bottomNavigationItem(
+            Mo2Components.bottomNavigationItem(
                 context = this,
                 title = item.title,
                 icon = icon,
-                active = active,
-                onClick = { switchTab(item.id) },
+                active = index == selected,
+                onClick = { openFromNavigation(item.id) },
             )
-            val params = LinearLayout.LayoutParams(0, dp(64), 1f)
-            params.setMargins(dp(2), 0, dp(2), 0)
-            row.addView(button, params)
         }
-        wrap.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(76)))
+        wrap.addView(
+            Mo2NavigationBar(this, buttons, selected, previousTab ?: selected),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(76)),
+        )
         return wrap
     }
 
@@ -2939,9 +2994,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             .setView(sheet)
             .create()
         dialog.setOnDismissListener {
-            if (currentTab == "workout") renderWorkoutInPlace()
+            if (currentTab == "workout") render()
         }
-        showWorkoutBottomSheet(dialog, sheet, 0.82f)
+        showWorkoutBottomSheet(dialog, 0.82f)
     }
 
     private fun restTimerPanel(): View {
@@ -2999,7 +3054,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
 
-        if (requestedSection in setOf("forecast", "coach", "voice")) {
+        if (requestedSection in runningSettingsSections) {
             prefs.edit().putBoolean("running_settings_open", true).apply()
         }
         if (prefs.getBoolean("running_detail_open", false)) {
@@ -4297,8 +4352,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             header.contentDescription = "Semana $week, " + if (expanded) "aberta" else "fechada"
             header.setOnClickListener {
                 prefs.edit().putInt("running_plan_expanded_week", if (expanded) 0 else week).apply()
+                historyAnchor = "plan_week:$week"
                 render()
             }
+            weekCard.tag = "plan_week:$week"
             weekCard.addView(header)
             if (expanded) {
                 weekWorkouts.forEach { workout ->
@@ -7326,6 +7383,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             sets.groupBy { it.optString("exercise", "Exercício") }.forEach { entry -> box.addView(strengthHistoryExercise(entry.key, entry.value, entry.key in partial)) }
             if (skipped.isNotEmpty()) box.addView(label("Pulado: " + skipped.joinToString(", "), muted, 14f, false), matchWrap(top = Mo2Spacing.Md))
         }
+        box.tag = "history:$expansionKey"
         box.isFocusable = true
         box.setOnClickListener { toggle() }
         return box
@@ -7421,6 +7479,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             val notes = item.optString("feedback_notes").ifBlank { item.optString("notes") }
             if (notes.isNotBlank() && notes != "Treino guiado pelo app.") box.addView(label(notes, muted, 14f, false), matchWrap(top = Mo2Spacing.Md))
         }
+        box.tag = "history:$expansionKey"
         if (stages.length() > 0) {
             box.isFocusable = true
             box.setOnClickListener { toggle() }
@@ -7451,6 +7510,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun toggleHistoryExpansion(preference: String, key: String, expanded: Boolean) {
+        historyAnchor = "history:$key"
         prefs.edit().putString(preference, if (expanded) "" else key).apply()
         render()
     }
@@ -8423,7 +8483,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         ) { showEditCatalogAlternativesDialog(selected) })
         val alternativesHost = LinearLayout(this)
         alternativesHost.orientation = LinearLayout.VERTICAL
-        alternativesHost.minimumHeight = dp(64)
+        // A lista chega depois; guardar a altura dela mantem a rolagem no lugar.
+        alternativesHost.minimumHeight = if (alternativesHeight.first == selected.id) alternativesHeight.second else dp(64)
         alternativesHost.addView(label("Carregando alternativas...", muted, 14f, false))
         root.addView(alternativesHost)
         Thread {
@@ -8456,6 +8517,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                     for (index in 0 until alternativesHost.childCount) alternativesHost.getChildAt(index).layoutParams = matchWrap()
                     styleSegments(alternativesHost)
                 }
+                alternativesHost.minimumHeight = 0
+                alternativesHost.post { if (alternativesHost.height > 0) alternativesHeight = selected.id to alternativesHost.height }
             }
         }.start()
 
@@ -10012,6 +10075,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun renderCloudGate() {
         pageScrollView = null
+        pendingScroll = null
+        pageScrolls.clear()
         pageRoot = null
         val page = LinearLayout(this)
         page.orientation = LinearLayout.VERTICAL
@@ -10529,7 +10594,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         cancel.setOnClickListener { dialog.dismiss() }
         sheet.addView(buttonParams(cancel))
         dialog = AlertDialog.Builder(this).setView(sheet).create()
-        showWorkoutBottomSheet(dialog, sheet, 0.76f)
+        showWorkoutBottomSheet(dialog, 0.76f)
     }
 
     private fun showBackupImportSheet() {
@@ -10601,7 +10666,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         sheet.addView(buttonParams(done))
         dialog = AlertDialog.Builder(this).setView(sheet).create()
-        showWorkoutBottomSheet(dialog, sheet, 0.58f)
+        showWorkoutBottomSheet(dialog, 0.58f)
     }
 
     private fun showVoiceSettingsSheet() {
@@ -10643,7 +10708,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         sheet.addView(buttonParams(done))
         dialog = AlertDialog.Builder(this).setView(sheet).create()
-        showWorkoutBottomSheet(dialog, sheet, 0.68f)
+        showWorkoutBottomSheet(dialog, 0.68f)
     }
 
     private fun showDataDiagnosticsDialog() {
@@ -11129,7 +11194,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             button.setOnClickListener {
                 selectedExerciseIndex += delta
                 prefs.edit().putInt("selected_exercise", selectedExerciseIndex).apply()
-                renderWorkoutInPlace()
+                render()
             }
             titleRow.addView(button, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(6) })
         }
@@ -11190,7 +11255,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 Mo2LoadProgression.MaxReserveReps -> "Sobraram $reserve ou mais repetições"
                 else -> "Sobraram $reserve repetições"
             }
-            box.addView(tonalAction(text, green) { showExerciseEffortSheet { renderWorkoutInPlace() } },
+            box.addView(tonalAction(text, green) { showExerciseEffortSheet { render() } },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(Mo2Spacing.Sm) })
         }
         box.addView(restTimerPanel(), matchWrap(top = Mo2Spacing.Md))
@@ -11284,7 +11349,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
         row.setPadding(dp(Mo2Spacing.Xs), dp(10), dp(10), dp(10))
-        row.background = plannedSetRowBackground(index, count, done)
+        val background = plannedSetRowBackground(index, count, done)
+        row.background = background
 
         val number = label((index + 1).toString(), if (done) Mo2Colors.OnPrimarySoft else muted, 16f, true)
         number.gravity = Gravity.CENTER
@@ -11317,7 +11383,12 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         check.foreground = Mo2Drawables.rippleForeground(this, Mo2Colors.Ripple, Mo2Radius.Pill)
         if (done) {
-            check.addView(Mo2ActionIconView(this, Mo2ActionIcon.Check, onGreen), FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+            val mark = Mo2ActionIconView(this, Mo2ActionIcon.Check, onGreen)
+            check.addView(mark, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+            if (justCompletedSet == index) {
+                justCompletedSet = null
+                Mo2Motion.completeSet(background, surface2, Mo2Colors.PrimarySoft, check, mark)
+            }
         }
         check.isFocusable = true
         check.contentDescription = if (done) "Desmarcar série " + (index + 1) else "Concluir série " + (index + 1)
@@ -11393,15 +11464,20 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun completePlannedSet(index: Int, loadRaw: String, repsRaw: String) {
         hideKeyboard()
-        when (training.completePlannedSet(index, loadRaw, repsRaw)) {
+        val result = training.completePlannedSet(index, loadRaw, repsRaw)
+        if (result != Mo2SetResult.Ignored) {
+            justCompletedSet = index
+            Mo2Haptics.setDone(window.decorView)
+        }
+        when (result) {
             Mo2SetResult.Ignored -> Unit
             Mo2SetResult.ExerciseDone -> {
-                renderWorkoutInPlace()
+                render()
                 showExerciseEffortSheet { moveAfterExerciseCompleted() }
             }
             Mo2SetResult.SetDone -> {
                 Toast.makeText(this, "Série concluída. Descanso iniciado.", Toast.LENGTH_SHORT).show()
-                renderWorkoutInPlace()
+                render()
                 if (shouldAskNotification()) askNotification()
             }
         }
@@ -11451,7 +11527,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         hideKeyboard()
         training.uncompletePlannedSet(index, loadRaw, repsRaw)
         Toast.makeText(this, "Série desmarcada e removida do histórico.", Toast.LENGTH_SHORT).show()
-        renderWorkoutInPlace()
+        render()
     }
 
     private fun addPlannedSetForCurrentExercise() {
@@ -11463,14 +11539,14 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             .put("reps", repGoalForAddedSet(adjustment, sets.length()))
             .put("done", false))
         training.savePlannedSets(sets)
-        renderWorkoutInPlace()
+        render()
     }
 
     private fun deletePlannedSet(index: Int) {
         val sets = training.plannedSetsForCurrentExercise()
         if (sets.length() <= 1) {
             Toast.makeText(this, "Mantenha pelo menos uma série.", Toast.LENGTH_SHORT).show()
-            renderWorkoutInPlace()
+            render()
             return
         }
         val setKey = training.plannedSetKey()
@@ -11482,13 +11558,13 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         sets.remove(index)
         training.savePlannedSets(sets)
         if (logId.isNotBlank()) training.removeSetLogById(logId)
-        renderWorkoutInPlace()
+        render()
         showUndoBar("Série ${index + 1} excluída") {
             // Devolve a serie e o registro as posicoes originais, sem tocar no restante.
             val editor = prefs.edit().putString(setKey, insertJson(training.safeArray(setKey), index, removed).toString())
             if (removedLog != null) editor.putString("set_logs", insertJson(training.allLogs(), logIndex, removedLog).toString())
             editor.apply()
-            renderWorkoutInPlace()
+            render()
         }
     }
 
@@ -11624,12 +11700,13 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         replacePlanExercises(selectedPlanIndex.coerceIn(plans.indices), reordered)
         prefs.edit().putInt("selected_exercise", selectedExerciseIndex).apply()
         Toast.makeText(this, "Ordem dos exercícios atualizada.", Toast.LENGTH_SHORT).show()
-        renderWorkoutInPlace()
+        render()
     }
 
     private fun finishStrengthWorkout() {
         hideKeyboard()
         val completion = training.finishStrengthWorkout()
+        Mo2Haptics.workoutFinished(this)
         render()
         showWorkoutSummaryPopup(completion)
     }
@@ -11715,7 +11792,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
         Toast.makeText(this, "Exercício concluído. Primeiro pendente aberto.", Toast.LENGTH_SHORT).show()
-        renderWorkoutInPlace()
+        render()
     }
 
     private fun nextPendingSetLine(sets: JSONArray): String {
@@ -12492,15 +12569,16 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         dialog = AlertDialog.Builder(this)
             .setView(sheet)
             .create()
-        showWorkoutBottomSheet(dialog, sheet, 0.88f)
+        showWorkoutBottomSheet(dialog, 0.88f)
     }
 
     private fun showWorkoutBottomSheet(
         dialog: AlertDialog,
-        animatedView: View,
         heightFraction: Float,
     ) {
-        dialog.setOnShowListener { animatedView.startAnimation(smoothPopupAnimation()) }
+        dialog.window?.setWindowAnimations(
+            if (prefs.getBoolean("accessibility_reduce_motion", false)) R.style.Mo2_NoMotion else R.style.Mo2_SheetMotion,
+        )
         dialog.show()
         dialog.window?.let { window ->
             window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
@@ -12557,7 +12635,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         prefs.edit().remove(training.plannedSetKey()).apply()
         training.catalogMatchCache[training.normalized(recommended.name)] = recommended
         Toast.makeText(this, "Exercício trocado por " + recommended.name + ".", Toast.LENGTH_SHORT).show()
-        renderWorkoutInPlace()
+        render()
     }
 
     private fun showWorkoutSummaryPopup(completion: JSONObject) {
@@ -13815,6 +13893,24 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         return ((distance / speed) * 60.0).roundToInt().toString() + " min"
     }
 
+    /** Tocar na aba em que a pessoa ja esta volta ao comeco dela. */
+    private fun openFromNavigation(tab: String) {
+        if (tab != currentTab) {
+            switchTab(tab)
+            return
+        }
+        if (shownPage?.depth == 1) {
+            prefs.edit()
+                .putBoolean("running_detail_open", false)
+                .putBoolean("running_full_plan_open", false)
+                .putBoolean("running_settings_open", false)
+                .apply()
+            render()
+            return
+        }
+        pageScrollView?.let { if (Mo2Motion.enabled) it.smoothScrollTo(0, 0) else it.scrollTo(0, 0) }
+    }
+
     private fun switchTab(tab: String) {
         currentTab = tab
         prefs.edit().putString("current_tab", tab).apply()
@@ -13852,7 +13948,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         if (seconds <= 0) return
         training.startRestTimer(seconds, exercise)
         Toast.makeText(this, "Descanso iniciado: " + training.formatDuration(seconds.toLong()), Toast.LENGTH_SHORT).show()
-        if (currentTab == "workout") renderWorkoutInPlace() else render()
+        render()
     }
 
     private fun adjustRestTime(seconds: Int) {
@@ -13861,13 +13957,13 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
         Toast.makeText(this, if (seconds > 0) "+30s no descanso." else "-30s no descanso.", Toast.LENGTH_SHORT).show()
-        if (currentTab == "workout") renderWorkoutInPlace() else render()
+        render()
     }
 
     private fun clearRestTimer() {
         training.clearRestTimer()
         Toast.makeText(this, "Descanso parado.", Toast.LENGTH_SHORT).show()
-        if (currentTab == "workout") renderWorkoutInPlace() else render()
+        render()
     }
 
     private fun restTimerSubtitle(): String {

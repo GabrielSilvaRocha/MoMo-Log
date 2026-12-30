@@ -17,7 +17,7 @@ import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
-import android.view.animation.DecelerateInterpolator
+import br.com.mo2log.mobile.R
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -195,6 +195,7 @@ class Mo2Sheet(
         dialog.window?.let { window ->
             window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             window.setGravity(Gravity.BOTTOM)
+            window.setWindowAnimations(if (reduceMotion) R.style.Mo2_NoMotion else R.style.Mo2_SheetMotion)
             window.decorView.setPadding(dp(8), 0, dp(8), dp(8))
             window.setSoftInputMode(
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN,
@@ -209,11 +210,6 @@ class Mo2Sheet(
             it.gravity = Gravity.BOTTOM
             panel.layoutParams = it
         }
-        if (!reduceMotion) {
-            panel.translationY = dp(56).toFloat()
-            panel.alpha = 0f
-            panel.animate().translationY(0f).alpha(1f).setDuration(240L).setInterpolator(DecelerateInterpolator(1.8f)).start()
-        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -224,10 +220,14 @@ class Mo2Sheet(
                 MotionEvent.ACTION_DOWN -> start = event.rawY
                 MotionEvent.ACTION_MOVE -> panel.translationY = max(0f, event.rawY - start)
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                    if (panel.translationY > dp(96)) dialog.dismiss() else panel.animate().translationY(0f).setDuration(160L).start()
+                    if (panel.translationY > dp(96)) dialog.dismiss() else settle()
             }
             true
         }
+    }
+
+    private fun settle() {
+        if (reduceMotion) panel.translationY = 0f else panel.animate().translationY(0f).setDuration(160L).start()
     }
 
     private fun dp(value: Int) = context.mo2Dp(value)

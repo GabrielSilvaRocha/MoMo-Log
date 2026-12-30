@@ -12,6 +12,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 object Mo2Components {
+    const val NAV_MARKER_WIDTH = 64
+    const val NAV_MARKER_HEIGHT = 32
+
     fun label(
         context: Context,
         text: String,
@@ -226,17 +229,13 @@ object Mo2Components {
         item.contentDescription = if (active) "$title, selecionado" else title
         item.setOnClickListener { onClick() }
 
+        // A marca da aba e desenhada atras, pela Mo2NavigationBar.
         val indicator = FrameLayout(context)
-        indicator.background = Mo2Drawables.rounded(
-            context,
-            if (active) Mo2Colors.PrimarySoft else Color.TRANSPARENT,
-            Mo2Radius.Pill,
-        )
         indicator.addView(
             Mo2NavIconView(context, icon, color),
             FrameLayout.LayoutParams(context.mo2Dp(24), context.mo2Dp(24), Gravity.CENTER),
         )
-        item.addView(indicator, LinearLayout.LayoutParams(context.mo2Dp(64), context.mo2Dp(32)))
+        item.addView(indicator, LinearLayout.LayoutParams(context.mo2Dp(NAV_MARKER_WIDTH), context.mo2Dp(NAV_MARKER_HEIGHT)))
 
         val label = label(context, title, labelColor, Mo2Type.Label, true)
         label.gravity = Gravity.CENTER
