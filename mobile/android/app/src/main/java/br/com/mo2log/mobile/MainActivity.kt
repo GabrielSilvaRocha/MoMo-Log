@@ -94,6 +94,7 @@ import br.com.mo2log.mobile.ui.Mo2AvatarView
 import br.com.mo2log.mobile.ui.Mo2FieldBackground
 import br.com.mo2log.mobile.ui.Mo2CalendarDayView
 import br.com.mo2log.mobile.ui.Mo2HistoryChartView
+import br.com.mo2log.mobile.ui.Mo2Palette
 import br.com.mo2log.mobile.ui.Mo2Palettes
 import br.com.mo2log.mobile.ui.Mo2ProgressMemory
 import br.com.mo2log.mobile.ui.Mo2ProgressRingView
@@ -285,6 +286,8 @@ class RemoteExerciseMediaView(
     private val frames = mutableListOf<Bitmap>()
     private var frameIndex = 0
     private var framePlaybackPaused = false
+    var failed = false
+        private set
 
     private val frameLoop = object : Runnable {
         override fun run() {
@@ -311,7 +314,8 @@ class RemoteExerciseMediaView(
         status.setTextColor(Mo2Colors.TextSecondary)
         status.textSize = 13f
         status.gravity = Gravity.CENTER
-        addView(status, LayoutParams(LayoutParams.MATCH_PARENT, 34))
+        addView(status, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        if (fillHeight) status.visibility = GONE
 
         if (links.isEmpty()) {
             status.text = "Mídia indisponível para este exercício"
@@ -382,6 +386,7 @@ class RemoteExerciseMediaView(
                     }
                     if (!showSourceLabel) status.visibility = GONE
                 } else {
+                    failed = true
                     status.visibility = VISIBLE
                     status.text = "Não foi possível carregar a mídia agora"
                 }
@@ -586,6 +591,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     /** Serie concluida pelo ultimo toque, para animar so ela. */
     private var justCompletedSet: Int? = null
     private var noticeBar: View? = null
+    private var workoutMedia: Pair<Pair<List<String>, Mo2Palette>, RemoteExerciseMediaView>? = null
     private var restBarShown = false
     private var restTimerLine: View? = null
     private var catalogVisibleExercises = CATALOG_PAGE_SIZE
@@ -2705,7 +2711,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     private fun restTimerPanel(): View {
-        val active = training.restTimerRemainingSeconds() > 0L
         val onSoft = Mo2Colors.OnPrimarySoft
         val box = LinearLayout(this)
         box.orientation = LinearLayout.HORIZONTAL
@@ -2716,8 +2721,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val timerBox = LinearLayout(this)
         timerBox.orientation = LinearLayout.VERTICAL
         timerBox.addView(label("Descanso", onSoft, 13f, true))
-        val idleSeconds = training.restSecondsFor(training.currentExercise().name).toLong()
-        val timer = label(if (active) training.restTimerDisplay() else training.formatDuration(idleSeconds), onSoft, 26f, true)
+        val timer = label(training.restTimerDisplay(), onSoft, 26f, true)
         timer.typeface = Mo2Fonts.Medium
         timer.fontFeatureSettings = "tnum"
         timer.maxLines = 1
@@ -2727,29 +2731,25 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         timerBox.contentDescription = restTimerSubtitle()
         box.addView(timerBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
-        fun step(text: String, seconds: Int, description: String, enabled: Boolean) {
+        fun step(text: String, seconds: Int, description: String) {
             val button = label(text, onSoft, 16f, true)
             button.gravity = Gravity.CENTER
             button.foreground = Mo2Drawables.rippleForeground(this, Mo2Colors.Ripple, Mo2Radius.Pill)
             button.contentDescription = description
             button.isFocusable = true
-            button.isEnabled = enabled
-            button.alpha = if (enabled) 1f else 0.5f
-            if (enabled) button.setOnClickListener { adjustRestTime(seconds) }
+            button.setOnClickListener { adjustRestTime(seconds) }
             box.addView(button, LinearLayout.LayoutParams(dp(if (isTightLayout()) 48 else 52), dp(56)))
         }
-        step("−30", -30, "Reduzir descanso em 30 segundos", active)
-        step("+30", 30, "Adicionar 30 segundos ao descanso", true)
-        val toggle = workoutIconButton(
-            if (active) Mo2ActionIcon.Stop else Mo2ActionIcon.Play,
+        step("−30", -30, "Reduzir descanso em 30 segundos")
+        step("+30", 30, "Adicionar 30 segundos ao descanso")
+        val stop = workoutIconButton(
+            Mo2ActionIcon.Stop,
             onGreen,
             green,
-            if (active) "Parar descanso" else "Iniciar descanso",
+            "Parar descanso",
         )
-        toggle.setOnClickListener {
-            if (active) clearRestTimer() else startRestTimerForCurrentExercise()
-        }
-        box.addView(toggle, LinearLayout.LayoutParams(dp(if (isTightLayout()) 56 else 64), dp(56)).apply { marginStart = dp(Mo2Spacing.Xs) })
+        stop.setOnClickListener { clearRestTimer() }
+        box.addView(stop, LinearLayout.LayoutParams(dp(if (isTightLayout()) 56 else 64), dp(56)).apply { marginStart = dp(Mo2Spacing.Xs) })
         return box
     }
 
@@ -9983,6 +9983,16 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
     }
 
+    /** Refazer a tela com o mesmo exercicio reaproveita a imagem ja aberta, que segue sem piscar. */
+    private fun workoutMediaView(links: List<String>): RemoteExerciseMediaView {
+        val key = links to Mo2Colors.palette
+        workoutMedia?.takeIf { (shown, view) -> shown == key && !view.failed }?.let { (_, view) ->
+            (view.parent as? ViewGroup)?.removeView(view)
+            return view
+        }
+        return RemoteExerciseMediaView(this, links, showSourceLabel = false, fillHeight = true).also { workoutMedia = key to it }
+    }
+
     private fun registerPanel(): View {
         val exercise = training.currentExercise()
         val matched = training.catalogMatchForWorkoutExercise(exercise)
@@ -9998,7 +10008,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             val frame = FrameLayout(this)
             frame.background = Mo2Drawables.corners(this, surface2, 32, 32, 6, 6)
             frame.clipToOutline = true
-            val media = RemoteExerciseMediaView(this, matched!!.links, showSourceLabel = false, fillHeight = true)
+            val media = workoutMediaView(matched!!.links)
             media.background = null
             media.setPadding(0, 0, 0, 0)
             frame.addView(media, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -10015,7 +10025,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             })
             addApproximateMediaBadge(frame, matched)
             // Baixa o bastante para tres series caberem na primeira tela.
-            val mediaHeight = (resources.configuration.screenHeightDp * 0.18f).roundToInt().coerceIn(128, 176)
+            val mediaHeight = (resources.configuration.screenHeightDp * 0.16f).roundToInt().coerceIn(128, 176)
             panel.addView(frame, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(mediaHeight)))
         }
 
@@ -10101,8 +10111,6 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             box.addView(tonalAction(text, green) { showExerciseEffortSheet { render() } },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(Mo2Spacing.Sm) })
         }
-        // Com o tempo correndo, o descanso fica preso acima do menu.
-        if (training.restTimerRemainingSeconds() <= 0L) box.addView(restTimerPanel(), matchWrap(top = Mo2Spacing.Md))
 
         val actions = LinearLayout(this)
         actions.orientation = LinearLayout.HORIZONTAL
@@ -10114,7 +10122,17 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         swap.contentDescription = "Trocar exercício"
         swap.setOnClickListener { swapCurrentExerciseForRecommended() }
         actions.addView(swap, LinearLayout.LayoutParams(0, dp(56), 1f))
+        // Sempre presente: o tempo aparece preso acima do menu e a pagina nao muda de altura quando ele acaba.
+        val rest = actionButton("Descansar", surface2, white)
+        rest.contentDescription = "Iniciar descanso de " + exercise.rest
+        rest.setOnClickListener { startRestTimerForCurrentExercise() }
+        actions.addView(rest, LinearLayout.LayoutParams(0, dp(56), 1.25f))
         box.addView(spacedRow(actions))
+        for (index in 0 until actions.childCount) {
+            val button = actions.getChildAt(index) as Button
+            button.setPadding(dp(Mo2Spacing.Xs), 0, dp(Mo2Spacing.Xs), 0)
+            fitText(button, singleLine = true)
+        }
         val finish = actionButton("Concluir treino", green, onGreen)
         finish.textSize = accessibleTextSize(18f)
         finish.setOnClickListener { requestFinishStrengthWorkout() }
@@ -10192,7 +10210,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(Mo2Spacing.Xs), dp(10), dp(10), dp(10))
+        row.setPadding(dp(Mo2Spacing.Xs), dp(6), dp(10), dp(6))
         val background = plannedSetRowBackground(index, count, done)
         row.background = background
 
