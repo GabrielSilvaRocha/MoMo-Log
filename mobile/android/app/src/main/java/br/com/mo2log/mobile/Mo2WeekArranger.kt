@@ -20,7 +20,7 @@ data class Mo2ArrangedWeek(val runs: Map<String, Int>, val strength: Map<String,
  * 1. pernas nunca no dia de uma corrida;
  * 2. no dia seguinte ao de pernas, so descanso ou corrida leve;
  * 3. treino forte e longao em dias sem musculacao, quando couber;
- * 4. sem pernas nos tres dias antes da prova, e sem treino na vespera e no dia dela.
+ * 4. sem pernas dos tres dias antes ate dois dias depois da prova, e sem musculacao na vespera, no dia e no dia seguinte.
  * Entre as opcoes que cumprem as regras, vence a que muda menos dias.
  */
 object Mo2WeekArranger {
@@ -34,11 +34,12 @@ object Mo2WeekArranger {
     private const val MoveRun = 5
     private const val MoveStrength = 3
     private const val LegsRestDays = 3
+    private const val LegsDaysAfterRace = 2
     private const val MostRunsToMove = 6
 
     /**
      * @param moveRuns falso quando as corridas ja estao decididas e so a musculacao se adapta
-     * @param raceDay dia da prova principal, contado desta segunda-feira: 7 e domingo, 8 a segunda seguinte
+     * @param raceDay dia da prova principal, contado desta segunda-feira: 0 e o domingo anterior, 8 a segunda seguinte
      * @param nextMonday tipo da corrida da segunda seguinte, para nao fazer pernas na vespera de um longao
      * @param firstDay primeiro dia que ainda pode receber um treino mudado de lugar
      */
@@ -102,11 +103,11 @@ object Mo2WeekArranger {
     ): Int {
         val today = kinds[day].orEmpty()
         val tomorrow = if (day == 7) listOfNotNull(nextMonday) else kinds[day + 1].orEmpty()
-        if (Mo2RunKind.Race in today || (raceDay != null && raceDay - day in 0..1)) return Forbidden
+        if (Mo2RunKind.Race in today || (raceDay != null && raceDay - day in -1..1)) return Forbidden
         var cost = if (day == slot.day) 0 else MoveStrength
         if (day >= 6 && day != slot.day && !weekendUsed) cost += NewWeekend
         if (slot.legs) {
-            if (today.isNotEmpty() || (raceDay != null && raceDay - day in 0..LegsRestDays)) return Forbidden
+            if (today.isNotEmpty() || (raceDay != null && raceDay - day in -LegsDaysAfterRace..LegsRestDays)) return Forbidden
             if (isDemanding(tomorrow) || Mo2RunKind.Race in tomorrow) cost += AfterLegs
         } else if (isDemanding(today)) {
             cost += HardWithStrength
@@ -133,11 +134,12 @@ object Mo2WeekArranger {
 
     /** Tipo de cada corrida de uma semana, na mesma ordem. */
     fun kinds(week: List<RunningWorkout>): List<Mo2RunKind> {
+        val easySpeed = week.filterNot { it.isRace }.mapNotNull { it.stages.singleOrNull()?.speedKmh }.maxOrNull()
         val first = week.map { run ->
             when {
                 run.isRace -> Mo2RunKind.Race
                 run.stages.lastOrNull()?.title == Mo2RacePaceLongRuns.StageTitle -> Mo2RunKind.Long
-                isHard(run) -> Mo2RunKind.Hard
+                isHard(run) || isFasterThanWeek(run, easySpeed) -> Mo2RunKind.Hard
                 else -> Mo2RunKind.Easy
             }
         }
@@ -148,6 +150,12 @@ object Mo2WeekArranger {
         if (distance(week[longest]) < maxOf(LongMinimumKm, second * LongShare)) return first
         return first.mapIndexed { index, kind -> if (index == longest) Mo2RunKind.Long else kind }
     }
+
+    /** Um progressivo muda pouco de ritmo dentro dele, mas passa bem do ritmo das corridas leves da semana. */
+    private fun isFasterThanWeek(run: RunningWorkout, easySpeed: Double?): Boolean =
+        easySpeed != null && run.stages.size > 1 && run.stages
+            .filter { it.speedKmh >= easySpeed * FasterShare && !it.title.startsWith("Acelera", ignoreCase = true) }
+            .sumOf { it.distanceKm } >= HardMinimumKm
 
     /** Aceleracoes curtas no fim de uma corrida leve nao contam como treino forte. */
     private fun isHard(run: RunningWorkout): Boolean {
@@ -160,6 +168,7 @@ object Mo2WeekArranger {
 
     private const val HardMinimumKm = 1.0
     private const val HardMinimumStages = 3
+    private const val FasterShare = 1.05
     private const val LongMinimumKm = 5.0
     private const val LongShare = 1.15
 }

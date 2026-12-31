@@ -91,7 +91,7 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
         val overrides = data.safeObject("running_schedule_overrides")
         val runs = slots(runsOf(monday, moved)) { run -> overrides.has(run.id) || data.isRunWorkoutCompleted(run) }
         val nextMonday = slots(runsOf(data.addDays(monday, 7), moved)) { true }.firstOrNull { it.day == 1 }?.kind
-        val race = if (data.hasRaceCycle()) data.signedDaysBetween(monday, data.goalRaceDay())?.toInt()?.plus(1)?.takeIf { it in 1..10 } else null
+        val race = if (data.hasRaceCycle()) data.signedDaysBetween(monday, data.goalRaceDay())?.toInt()?.plus(1)?.takeIf { it in -1..10 } else null
         return Mo2WeekArranger.arrange(runs, strength, moveRuns, race, nextMonday, firstDay)
     }
 
@@ -363,9 +363,12 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
         val FiveKmRange = 900L..3_600L
         private const val MostArchived = 6
 
-        /** Treinos de pernas pelo nome; sem nenhum nome claro, pela figura escolhida para o treino. */
+        /**
+         * Treinos de pernas pelo nome; sem nenhum nome claro, pela figura escolhida para o treino.
+         * "Posterior" sozinho nao conta: pode ser o deltoide, em um treino de costas.
+         */
         fun legPlans(plans: List<WorkoutPlan>): Set<Int> {
-            val words = Regex("perna|inferior|quadr[ií]ceps|posterior|gl[uú]teo|\\bleg", RegexOption.IGNORE_CASE)
+            val words = Regex("perna|inferiores|quadr[ií]ceps|posterior(es)? d[ae] coxa|gl[uú]teo|panturrilha|\\bleg", RegexOption.IGNORE_CASE)
             val named = plans.indices.filter { words.containsMatchIn(plans[it].title + " " + plans[it].focus) }
             return named.ifEmpty { plans.indices.filter { plans[it].homeCardKey == Mo2WorkoutHomeCard.Legs } }.toSet()
         }

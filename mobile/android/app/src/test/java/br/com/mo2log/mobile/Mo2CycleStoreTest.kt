@@ -36,7 +36,9 @@ class Mo2CycleStoreTest {
             .putLong("running_goal_5k_seconds", 4800L)
             .putString("running_goal_title", "Circuito")
             .putString("custom_workout_plans", JSONArray(listOf(
-                plan("a", "Treino A", "Empurrar", 2), plan("b", "Treino B", "Puxar", 3), plan("c", "Treino C", "Pernas e estabilidade", 5),
+                plan("a", "Treino A — Empurrar", "Peito, ombros, tríceps e core; prioridade corrida; RIR 2–3", 2),
+                plan("b", "Treino B — Puxar", "Costas, deltoide posterior, bíceps e core; RIR 2–3", 3),
+                plan("c", "Treino C — Pernas e estabilidade", "Quadríceps, glúteos, posteriores, panturrilhas e tibial; RIR 2–3; joelho monitorado", 5),
             )).toString())
             .apply()
     }
@@ -92,6 +94,8 @@ class Mo2CycleStoreTest {
             val legs = data.addDays(monday, store.strengthWeek(monday).getValue("c") - 1)
             assertFalse(data.runningPlan.any { data.scheduledDayFor(it) == legs })
         }
+        assertEquals(2, store.strengthWeek("2027-03-22")["a"])
+        assertNull("pernas no dia seguinte a prova", store.strengthWeek("2027-03-22")["c"])
         assertNull(store.rearrangement())
         assertEquals(data.runningPlan.map { it.scheduledDate }.sorted(), data.runningPlan.map { it.scheduledDate })
     }
@@ -192,6 +196,9 @@ class Mo2CycleStoreTest {
     fun legWorkoutsAreFoundByName() {
         fun plan(title: String, focus: String, card: String = "") = WorkoutPlan(title, title, focus, emptyList(), 1, card)
         assertEquals(setOf(1), Mo2CycleStore.legPlans(listOf(plan("A", "Empurrar", "legs"), plan("B", "Inferiores"))))
+        assertEquals(setOf(1), Mo2CycleStore.legPlans(listOf(
+            plan("Puxar", "Costas, deltoide posterior e bíceps"), plan("C", "Quadríceps, glúteos, posteriores"),
+        )))
         assertEquals(setOf(0), Mo2CycleStore.legPlans(listOf(plan("A", "Dia 1", "legs"), plan("B", "Dia 2", "push"))))
     }
 }

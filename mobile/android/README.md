@@ -429,6 +429,13 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.8.1
+
+- Um treino de costas com "deltoide posterior" no foco deixa de ser tratado como treino de pernas; antes ele tomava o dia sem corrida e empurrava pernas para o sabado.
+- O dia seguinte a prova e livre de musculacao, e pernas so voltam dois dias depois dela.
+- Corrida progressiva conta como treino forte ao montar a semana.
+- Android usa versionCode 1381 e versionName 13.8.1 no celular; o relogio segue na 13.3.3.
+
 ## v13.8.0
 
 - O app cria ciclos de corrida para uma prova de 5 a 42,2 km: data, distancia, tempo alvo, dias de corrida e ponto de partida. As regras estao em `docs/product/ciclos-de-corrida.md` e rodam no aparelho.
