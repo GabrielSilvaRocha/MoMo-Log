@@ -104,7 +104,7 @@ object Mo2TrainingLoad {
 
     /** So o check-in mexe na corrida: as semanas leves e a da prova ja estao no proprio plano de corrida. */
     fun run(planned: RunningWorkout, readiness: String): RunningWorkout {
-        if (planned.isRace) return planned
+        if (planned.isAnyRace) return planned
         val (distanceShare, speedShare) = when (readiness) {
             Yellow -> 1.0 to 0.95
             Red -> 0.6 to 0.9
@@ -131,7 +131,7 @@ object Mo2TrainingLoad {
 
     /** Encurta as etapas por igual e acerta a distancia que o titulo mostra. */
     fun shorten(planned: RunningWorkout, share: Double): RunningWorkout {
-        if (planned.isRace || share >= 1.0 || share <= 0.0) return planned
+        if (planned.isAnyRace || share >= 1.0 || share <= 0.0) return planned
         val stages = planned.stages.map { it.copy(distanceKm = ((it.distanceKm * share * 100.0).roundToInt() / 100.0).coerceAtLeast(0.05)) }
         val before = planned.stages.sumOf { it.distanceKm }
         val title = titleDistance.replace(planned.title) { match ->

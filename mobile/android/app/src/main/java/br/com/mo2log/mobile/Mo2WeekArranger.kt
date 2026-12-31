@@ -30,6 +30,7 @@ object Mo2WeekArranger {
     private const val SameDayStrength = 500
     private const val HardWithStrength = 300
     private const val HardNeighbours = 200
+    private const val LegsAfterTuneUp = 200
     private const val NewWeekend = 40
     private const val MoveRun = 5
     private const val MoveStrength = 3
@@ -41,6 +42,7 @@ object Mo2WeekArranger {
      * @param moveRuns falso quando as corridas ja estao decididas e so a musculacao se adapta
      * @param raceDay dia da prova principal, contado desta segunda-feira: 0 e o domingo anterior, 8 a segunda seguinte
      * @param nextMonday tipo da corrida da segunda seguinte, para nao fazer pernas na vespera de um longao
+     * @param previousRaceDay a prova principal que acabou de passar, contada do mesmo jeito
      * @param firstDay primeiro dia que ainda pode receber um treino mudado de lugar
      */
     fun arrange(
@@ -50,6 +52,7 @@ object Mo2WeekArranger {
         raceDay: Int? = null,
         nextMonday: Mo2RunKind? = null,
         firstDay: Int = 1,
+        previousRaceDay: Int? = null,
     ): Mo2ArrangedWeek {
         var bestCost = Int.MAX_VALUE
         var best: Mo2ArrangedWeek? = null
@@ -79,7 +82,7 @@ object Mo2WeekArranger {
                 }
                 val candidates = (1..7).filter { it == slot.day || it >= firstDay }.sortedBy { abs(it - slot.day) }
                 for (day in candidates) {
-                    var step = dayCost(slot, day, kinds, raceDay, nextMonday, weekendUsed)
+                    var step = dayCost(slot, day, kinds, listOfNotNull(previousRaceDay, raceDay), nextMonday, weekendUsed)
                     if (step >= Forbidden) continue
                     if ((0 until index).any { days[it] == day }) step += SameDayStrength
                     days[index] = day
@@ -97,18 +100,19 @@ object Mo2WeekArranger {
         slot: Mo2StrengthSlot,
         day: Int,
         kinds: Map<Int, List<Mo2RunKind>>,
-        raceDay: Int?,
+        raceDays: List<Int>,
         nextMonday: Mo2RunKind?,
         weekendUsed: Boolean,
     ): Int {
         val today = kinds[day].orEmpty()
         val tomorrow = if (day == 7) listOfNotNull(nextMonday) else kinds[day + 1].orEmpty()
-        if (Mo2RunKind.Race in today || (raceDay != null && raceDay - day in -1..1)) return Forbidden
+        if (Mo2RunKind.Race in today || raceDays.any { it - day in -1..1 }) return Forbidden
         var cost = if (day == slot.day) 0 else MoveStrength
         if (day >= 6 && day != slot.day && !weekendUsed) cost += NewWeekend
         if (slot.legs) {
-            if (today.isNotEmpty() || (raceDay != null && raceDay - day in -LegsDaysAfterRace..LegsRestDays)) return Forbidden
+            if (today.isNotEmpty() || raceDays.any { it - day in -LegsDaysAfterRace..LegsRestDays }) return Forbidden
             if (isDemanding(tomorrow) || Mo2RunKind.Race in tomorrow) cost += AfterLegs
+            if (Mo2RunKind.Race in kinds[day - 1].orEmpty()) cost += LegsAfterTuneUp
         } else if (isDemanding(today)) {
             cost += HardWithStrength
         }
@@ -134,10 +138,10 @@ object Mo2WeekArranger {
 
     /** Tipo de cada corrida de uma semana, na mesma ordem. */
     fun kinds(week: List<RunningWorkout>): List<Mo2RunKind> {
-        val easySpeed = week.filterNot { it.isRace }.mapNotNull { it.stages.singleOrNull()?.speedKmh }.maxOrNull()
+        val easySpeed = week.filterNot { it.isAnyRace }.mapNotNull { it.stages.singleOrNull()?.speedKmh }.maxOrNull()
         val first = week.map { run ->
             when {
-                run.isRace -> Mo2RunKind.Race
+                run.isAnyRace -> Mo2RunKind.Race
                 run.stages.lastOrNull()?.title == Mo2RacePaceLongRuns.StageTitle -> Mo2RunKind.Long
                 isHard(run) || isFasterThanWeek(run, easySpeed) -> Mo2RunKind.Hard
                 else -> Mo2RunKind.Easy

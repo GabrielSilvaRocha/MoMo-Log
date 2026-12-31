@@ -1,6 +1,6 @@
 # Ciclos de corrida
 
-Regras do gerador (`Mo2CyclePlanner`), da semana (`Mo2WeekArranger`) e de como os ciclos são guardados (`Mo2CycleStore`). Tudo roda no aparelho, sem internet e sem IA: os mesmos dados geram sempre o mesmo ciclo.
+Regras do gerador (`Mo2CyclePlanner`), da semana (`Mo2WeekArranger`) das várias provas (`Mo2SeasonPlanner`, `Mo2TuneUps`) e de como os ciclos são guardados (`Mo2CycleStore`). Tudo roda no aparelho, sem internet e sem IA: os mesmos dados geram sempre o mesmo ciclo.
 
 ## Distâncias
 
@@ -39,9 +39,22 @@ Distâncias no meio ficam em proporção. O mínimo de semanas cresce quando a m
 
 O dia salvo no plano de musculação não é alterado: ele vira a preferência. Sem um dia livre, pernas ficam fora daquela semana, com aviso.
 
+## Várias provas
+
+- **Principal:** cada uma tem a sua preparação, que começa na segunda-feira depois da prova anterior e parte da maior corrida e da maior semana dos 30 dias anteriores. A primeira precisa de 14 dias; entre duas principais, no mínimo 7.
+- **Curta antes de longa:** a base da primeira já cresce pensando na segunda, dentro do aumento seguro. A redução continua sendo a da prova mais próxima.
+- **Preparo:** substitui o treino forte da semana. A véspera e os dias de descanso (1 até 16 km, 3 até 30 km, 6 acima disso) ficam sem corrida; treino forte a menos de 3 dias vira leve; longão em dia de descanso vai para o lugar do treino forte da semana dele. Se um longão saiu, os seguintes encurtam para o aumento seguro.
+- **Preparo a menos de 7 dias de uma principal:** corrida em ritmo leve, e não conta para a previsão.
+- **Pernas** ficam longe da prova principal que passou, mesmo com o plano já na seguinte.
+- **Plano em andamento:** as provas de preparo podem entrar, mudar e sair. O que elas tiram fica guardado e volta. Corridas feitas ou de dias passados nunca mudam.
+- **Data da principal:** em um ciclo criado no app, os treinos são refeitos a partir da segunda-feira seguinte. Em plano de fora, ou com a prova perto demais, o plano inteiro anda junto com a data, como antes.
+
 ## Dados
 
-- `running_cycle_next`: ciclo guardado até a prova atual passar.
+- `running_cycle_next`: preparações guardadas até a prova atual passar; as seguintes ficam em `later`.
+- `running_cycle_current`: pedido que gerou o plano atual.
+- `running_cycle_tune_ups`: provas de preparo do plano atual e os treinos que elas tiraram.
+- `running_previous_race_day`: última prova principal, para a musculação da semana seguinte.
 - `running_cycle_archive`: últimos 6 ciclos que saíram do plano.
 - `strength_follow_runs`: liga a musculação em volta da corrida.
 - `strength_week_days`: semanas com dias decididos ao mudar uma corrida de data.

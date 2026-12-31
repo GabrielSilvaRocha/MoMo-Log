@@ -429,6 +429,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.9.0
+
+- Um ciclo pode ter varias provas: cada principal ganha preparacao, reducao e recuperacao proprias, partindo do que a anterior deixou.
+- Prova de preparo entra no lugar do treino forte da semana. Tambem vale para o ciclo em andamento, em Metas > Provas de preparo, com comparacao antes de salvar.
+- Mudar a data da prova de um ciclo criado no app refaz so os treinos futuros, com comparacao. Planos de fora do app continuam sendo reposicionados.
+- Corrige a falha ao montar um ciclo curto logo depois de uma maratona.
+- Android usa versionCode 1390 e versionName 13.9.0 no celular; o relogio segue na 13.3.3.
+
 ## v13.8.1
 
 - Um treino de costas com "deltoide posterior" no foco deixa de ser tratado como treino de pernas; antes ele tomava o dia sem corrida e empurrava pernas para o sabado.
