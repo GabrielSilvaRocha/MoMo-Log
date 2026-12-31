@@ -1078,9 +1078,12 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun currentScroll(): Int = pendingScroll ?: pageScrollView?.scrollY ?: 0
 
     private fun render() {
-        if (cloudGate == CloudGate.Open && training.cycles.startDue()) {
-            selectedRunId = ""
-            notice("O ciclo novo começou: " + goalTitle() + ".")
+        if (cloudGate == CloudGate.Open) {
+            training.cycles.startDue()
+            if (training.cycles.takeStarted()) {
+                selectedRunId = ""
+                notice("O ciclo novo começou: " + goalTitle() + ".", long = true)
+            }
         }
         val page = if (cloudGate == CloudGate.Open) currentPage() else null
         val move = page?.let { Mo2PageMotion.between(shownPage, it) } ?: Mo2PageMove(stays = false)
@@ -2902,14 +2905,24 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
         screen.addView(sectionTitle("Distância"))
         val presets = listOf(5.0 to "5", 10.0 to "10", 15.0 to "15", 21.1 to "21,1", 42.2 to "42,2")
-        screen.addView(connectedGroup(
-            presets.map { it.second to it.second + " quilômetros" }, presets.indexOfFirst { it.first == draft.distanceKm },
-            Mo2Colors.Running, bg, compact = true,
-        ) { index ->
-            draft.distanceKm = presets[index].first
-            draft.targetSeconds = null
-            render()
-        })
+        val row = LinearLayout(this)
+        presets.forEachIndexed { index, (value, text) ->
+            val active = value == draft.distanceKm
+            val chip = fitText(label(text, if (active) bg else muted, 16f, true), singleLine = true)
+            chip.gravity = Gravity.CENTER
+            chip.isFocusable = true
+            chip.isSelected = active
+            chip.contentDescription = "$text quilômetros"
+            chip.background = Mo2Drawables.connected(this, if (active) Mo2Colors.Running else surface2, index == 0, index == presets.lastIndex, active)
+            chip.foreground = Mo2Drawables.rippleForeground(this, Mo2Colors.Ripple, 12)
+            chip.setOnClickListener {
+                draft.distanceKm = value
+                draft.targetSeconds = null
+                render()
+            }
+            row.addView(chip, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = if (index == 0) 0 else dp(3) })
+        }
+        screen.addView(row)
         screen.addView(lineGroup(listOf(
             lineRow("Quilômetros", "De 5 a 42,2 km", iconCircle(Mo2ActionIcon.Edit, Mo2Tone.Running, 44), lineValue(Mo2RaceForecastRules.distanceLabel(draft.distanceKm))) {
                 showCycleNumberSheet("Distância da prova", "Quilômetros", draft.distanceKm, 0.5, 5.0, 42.2, 1) {
@@ -3160,7 +3173,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         texts.addView(label("Semana " + (index + 1) + " · " + phase, white, 16f, true))
         val dates = formatDayForDisplay(week.monday) + " a " + formatDayForDisplay(training.addDays(week.monday, 6))
         texts.addView(label(if (week.phase == Mo2CyclePhase.Race) dates else dates + " · maior treino " + racePaceKmText(week.longKm) + " km", muted, 14f, false))
-        top.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        top.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(Mo2Spacing.Md) })
         val km = Math.round(week.distanceKm).toString() + " km"
         top.addView(lineValue(km, Mo2Colors.Running))
         row.addView(top, matchWrap())
@@ -3195,7 +3208,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         pill.gravity = Gravity.CENTER
         pill.background = rounded(if (run != null) Mo2Colors.RunningSoft else if (gym.isEmpty()) surface3 else Mo2Colors.PrimarySoft, dp(Mo2Radius.Pill))
         pill.layoutParams = LinearLayout.LayoutParams(dp(52), dp(40))
-        val items = gym + listOfNotNull(run?.let { it.title + ", " + Mo2RaceForecastRules.distanceLabel(training.totalRunDistance(it)) })
+        val items = gym + listOfNotNull(run?.let { it.title.substringBefore(" — ").trim() + ", " + Mo2RaceForecastRules.distanceLabel(training.totalRunDistance(it)) })
         lineRow(items.firstOrNull() ?: "Descanso", items.drop(1).joinToString("\n") { "Depois, " + it.replaceFirstChar(Char::lowercase) }, pill)
     }, color)
 
@@ -3230,10 +3243,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             lineRow("Treinos", "", null, lineValue(next.workouts.count { !it.isRace }.toString() + " em " + next.workouts.maxOf { it.week } + " semanas")),
         )))
         sheet.add(label("O plano atual continua até a prova. No dia do começo, o ciclo novo entra no lugar dele e o atual fica guardado.", muted, 14f, false), Mo2Spacing.Md)
-        sheet.actions(runAction("Refazer com a forma atual") {
+        sheet.actions(runAction("Refazer") {
             sheet.dismiss()
             openNewCycle(next)
-        }, tonalAction("Apagar este ciclo", Mo2Colors.Error) {
+        }, tonalAction("Apagar", Mo2Colors.Error) {
             sheet.dismiss()
             changeWithUndo("Próximo ciclo apagado.") { training.cycles.dropNext() }
         })
@@ -4326,7 +4339,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val current = training.scheduledDayFor(workout)
         val sheet = sheet(Mo2ActionIcon.Calendar, "Reagendar", workout.title, Mo2Tone.Running)
         val chosen = label("", white, 19f, true)
-        val strengthChange = label("", Mo2Colors.OnRunningSoft, 14f, true)
+        val strengthChange = label("", Mo2Colors.OnRunningSoft, 14f, true).apply { setPadding(dp(Mo2Spacing.Xs), 0, 0, 0) }
         fun show(day: String) {
             chosen.text = runCatching {
                 SimpleDateFormat("EEEE, d 'de' MMMM", Locale("pt", "BR")).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day)!!)

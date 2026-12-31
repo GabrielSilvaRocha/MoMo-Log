@@ -93,6 +93,7 @@ class Mo2CycleStoreTest {
             assertFalse(data.runningPlan.any { data.scheduledDayFor(it) == legs })
         }
         assertNull(store.rearrangement())
+        assertEquals(data.runningPlan.map { it.scheduledDate }.sorted(), data.runningPlan.map { it.scheduledDate })
     }
 
     @Test
@@ -147,7 +148,10 @@ class Mo2CycleStoreTest {
         goTo("2027-03-28")
         assertFalse(store.startDue())
         goTo("2027-03-29")
+        assertFalse(store.takeStarted())
         assertTrue(store.startDue())
+        assertTrue(store.takeStarted())
+        assertFalse(store.takeStarted())
         assertNull(store.next())
         assertEquals("2027-07-04", data.goalRaceDay())
         assertEquals(1, data.currentRunningPlanWeek())

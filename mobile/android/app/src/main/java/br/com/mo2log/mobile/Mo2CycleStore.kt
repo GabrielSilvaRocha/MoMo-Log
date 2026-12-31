@@ -176,7 +176,7 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
         }
         val editor = prefs.edit()
             .putBoolean(FollowKey, true)
-            .putString("custom_running_plan", JSONArray(runs.sortedBy { it.optInt("week") * 10 + it.optInt("dayIndex") }).toString())
+            .putString("custom_running_plan", JSONArray(runs.sortedBy { it.optString("scheduledDate") }).toString())
         saveStrengthWeeks(editor, mapOf(data.currentMonday() to planDays()))
         editor.apply()
     }
@@ -259,8 +259,14 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
         val next = next() ?: return false
         if (next.request.startDay > data.dayKey() || waitsForRace()) return false
         start(prefs.edit(), next)
+        startedNow = true
         return true
     }
+
+    private var startedNow = false
+
+    /** Verdadeiro uma vez depois da troca, mesmo que ela tenha acontecido antes de a tela abrir. */
+    fun takeStarted(): Boolean = startedNow.also { startedNow = false }
 
     /** A prova atual mudou de data: refaz o ciclo guardado a partir dela. Falso quando nao cabe mais. */
     fun refitNext(): Boolean {
