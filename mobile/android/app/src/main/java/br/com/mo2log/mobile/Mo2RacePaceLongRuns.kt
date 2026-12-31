@@ -48,7 +48,7 @@ object Mo2RacePaceLongRuns {
     fun segments(plan: List<RunningWorkout>, choice: Mo2RacePaceChoice, dayOf: (RunningWorkout) -> String): Map<String, Double> {
         val race = plan.firstOrNull { it.isRace }?.let(dayOf)?.let(::parse) ?: return emptyMap()
         val start = parse(choice.fromDay) ?: return emptyMap()
-        val longRuns = plan.filterNot { it.isRace }
+        val longRuns = plan.filterNot { it.isAnyRace }
             .mapNotNull { run -> parse(dayOf(run))?.let { it to run } }
             .filter { it.first.isBefore(race) }
             .groupBy { Mo2TrainingLoad.mondayOf(it.first.toString()) }

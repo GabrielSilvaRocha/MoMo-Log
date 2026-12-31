@@ -55,15 +55,19 @@ class Mo2CycleStoreTest {
         clock = Calendar.getInstance().apply { clear(); set(date.year, date.monthValue - 1, date.dayOfMonth, 12, 0, 0) }.timeInMillis
     }
 
-    private fun build(race: String, km: Double): Mo2CyclePlan {
+    private fun base(): Mo2CycleRequest {
         val base = store.baseline()
         val (days, longDay) = store.usualDays()
         val previous = store.waitsForRace()
-        return Mo2CyclePlanner.build(Mo2CycleRequest(
-            "cycle-$race", store.nextStartDay(), race, km, 7200, days, longDay, base.longestKm, base.weeklyKm, base.fiveKmSeconds,
+        return Mo2CycleRequest(
+            "cycle-1", store.nextStartDay(), "", 0.0, 0, days, longDay, base.longestKm, base.weeklyKm, base.fiveKmSeconds,
             data.goalRaceDay().takeIf { previous }, if (previous) 13.0 else 0.0,
-        ), store.strengthSlots())
+        )
     }
+
+    private fun season(vararg races: Mo2CycleRace) = Mo2SeasonPlanner.build(base(), races.toList(), store.strengthSlots())
+
+    private fun season(race: String, km: Double, name: String = "") = season(Mo2CycleRace(race, km, 7200, name))
 
     private fun day(id: String) = data.scheduledDayFor(data.runningWorkoutById(id)!!)
 
@@ -140,11 +144,12 @@ class Mo2CycleStoreTest {
     @Test
     fun nextCycleWaitsForTheRaceAndThenStarts() {
         currentCycle()
-        val plan = build("2027-07-04", 21.1)
+        val parts = season("2027-07-04", 21.1, "Meia de julho")
+        val plan = parts.single().plan
         assertEquals("2027-03-29", plan.request.startDay)
         assertEquals(13.0, plan.request.longestKm, 0.0)
         val running = prefs.getString("custom_running_plan", "")
-        store.save(plan, "Meia de julho")
+        store.save(parts)
         assertEquals(running, prefs.getString("custom_running_plan", ""))
         assertEquals(plan.workouts.map { it.id to it.scheduledDate }, store.next()!!.workouts.map { it.id to it.scheduledDate })
         assertEquals(plan.request, store.next()!!.request)
@@ -171,7 +176,7 @@ class Mo2CycleStoreTest {
     @Test
     fun nextCycleFollowsANewDateForTheCurrentRace() {
         currentCycle()
-        store.save(build("2027-07-04", 21.1), "Meia")
+        store.save(season("2027-07-04", 21.1))
         prefs.edit().putString("running_plan_race_day", "2027-04-10").putInt("running_goal_schedule_shift_days", 14).apply()
         assertTrue(store.refitNext())
         assertEquals("2027-04-12", store.next()!!.request.startDay)
@@ -183,7 +188,7 @@ class Mo2CycleStoreTest {
     fun afterTheRaceTheCycleStartsAtOnce() {
         currentCycle("2027-04-01")
         assertEquals("2027-04-01", store.nextStartDay())
-        store.save(build("2027-07-04", 10.0), "10 km")
+        store.save(season("2027-07-04", 10.0))
         assertNull(store.next())
         assertEquals("2027-07-04", data.goalRaceDay())
         assertEquals("2027-03-29", data.goalStartDay())
@@ -200,5 +205,128 @@ class Mo2CycleStoreTest {
             plan("Puxar", "Costas, deltoide posterior e bíceps"), plan("C", "Quadríceps, glúteos, posteriores"),
         )))
         assertEquals(setOf(0), Mo2CycleStore.legPlans(listOf(plan("A", "Dia 1", "legs"), plan("B", "Dia 2", "push"))))
+    }
+
+    private val tenK = Mo2CycleRace("2027-02-14", 10.0, 3_600, "10 km de fevereiro", main = false)
+
+    @Test
+    fun aTuneUpEntersTheCurrentPlanAndLeavesIt() {
+        currentCycle()
+        store.applyRearrangement(store.rearrangement()!!)
+        val before = data.runningPlan
+        val raw = prefs.getString("custom_running_plan", "")
+        val edit = store.editTuneUps(listOf(tenK))
+        assertEquals(raw, prefs.getString("custom_running_plan", ""))
+        assertEquals(listOf("2027-02-08", "2027-02-15"), edit.weeks.map { it.monday })
+        store.apply(edit)
+        assertEquals(listOf(tenK), store.openTuneUps())
+        val prep = data.runningPlan.single { it.isTuneUp }
+        assertEquals("2027-02-14", data.scheduledDayFor(prep))
+        assertEquals(10.0, data.totalRunDistance(prep), 0.01)
+        assertTrue(data.runningPlan.none { data.scheduledDayFor(it) == "2027-02-15" })
+        for (monday in listOf("2027-02-08", "2027-02-15")) {
+            val week = store.strengthWeek(monday)
+            assertEquals(edit.weeks.first { it.monday == monday }.strengthAfter, week)
+            val legs = data.addDays(monday, week.getValue("c") - 1)
+            assertFalse(data.runningPlan.any { data.scheduledDayFor(it) == legs })
+            assertEquals(if (monday == "2027-02-08") 3 else 5, week["c"])
+        }
+        store.apply(store.editTuneUps(emptyList()))
+        assertEquals(before, data.runningPlan)
+        assertTrue(store.tuneUps().isEmpty())
+    }
+
+    @Test
+    fun tuneUpsSurviveTheNewWeekAndTheShift() {
+        currentCycle()
+        prefs.edit().putInt("running_goal_schedule_shift_days", 7).putString("running_plan_race_day", "2027-04-03").apply()
+        val clean = data.runningPlan.map { it.id to data.scheduledDayFor(it) }
+        store.apply(store.editTuneUps(listOf(tenK, tenK.copy(day = "2027-03-07", name = ""))))
+        assertEquals(listOf("2027-02-14", "2027-03-07"), data.runningPlan.filter { it.isTuneUp }.map(data::scheduledDayFor))
+        val races = store.takeOutTuneUps()
+        assertEquals(clean, data.runningPlan.map { it.id to data.scheduledDayFor(it) })
+        store.putBackTuneUps(races)
+        store.applyRearrangement(store.rearrangement()!!)
+        assertEquals(listOf("2027-02-14", "2027-03-07"), store.openTuneUps().map { it.day })
+        assertEquals(1, data.runningPlan.count { data.scheduledDayFor(it) == "2027-02-14" })
+    }
+
+    @Test
+    fun aRunAlreadyDoneIsNeverTouchedByATuneUp() {
+        currentCycle("2027-02-11")
+        prefs.edit().putString("run_logs", """[{"day":"2027-02-11","run_workout_id":"r10-4","distance":5.5,"duration_seconds":2000}]""").apply()
+        val before = data.runningPlan.filter { data.scheduledDayFor(it) <= "2027-02-11" }
+        store.apply(store.editTuneUps(listOf(tenK)))
+        assertEquals(before, data.runningPlan.filter { data.scheduledDayFor(it) <= "2027-02-11" })
+    }
+
+    @Test
+    fun severalRacesWaitTheirTurn() {
+        currentCycle()
+        store.save(season(
+            Mo2CycleRace("2027-07-04", 21.1, 7_200, "Meia"), Mo2CycleRace("2027-05-30", 10.0, 3_300, main = false),
+            Mo2CycleRace("2027-09-19", 10.0, 3_200, "Dez"),
+        ))
+        assertEquals(listOf("Meia", "Dez"), store.upcoming().map { it.name })
+        assertEquals(listOf("2027-05-30", "2027-07-04", "2027-09-19"), store.upcomingRaces().map { it.day })
+        assertEquals(listOf(false, true, true), store.upcomingRaces().map { it.main })
+        goTo("2027-03-29")
+        assertTrue(store.startDue())
+        assertEquals("2027-07-04", data.goalRaceDay())
+        assertEquals(listOf("2027-05-30"), store.openTuneUps().map { it.day })
+        assertEquals("Dez", store.next()!!.name)
+        // Um dia depois da prova anterior ainda nao tem musculacao, mesmo com a meta ja na prova seguinte.
+        assertTrue(store.strengthWeek("2027-03-29").values.none { it == 0 })
+        goTo("2027-07-05")
+        assertTrue(store.startDue())
+        assertEquals("2027-09-19", data.goalRaceDay())
+        assertTrue(store.upcoming().isEmpty())
+        assertTrue(store.strengthWeek("2027-07-05").values.none { it == 1 })
+        assertTrue((store.strengthWeek("2027-07-05")["c"] ?: 7) > 2)
+        assertEquals(listOf("Meia", "Circuito"), store.past().map { it.name })
+    }
+
+    @Test
+    fun aLongAbsenceSkipsRacesAlreadyGone() {
+        currentCycle()
+        store.save(season(Mo2CycleRace("2027-05-30", 10.0, 3_300, "Dez"), Mo2CycleRace("2027-09-19", 21.1, 7_200, "Meia")))
+        goTo("2027-06-15")
+        assertTrue(store.startDue())
+        assertEquals("2027-09-19", data.goalRaceDay())
+        assertFalse(store.startDue())
+    }
+
+    @Test
+    fun movingTheRaceRewritesOnlyWhatComesNext() {
+        currentCycle("2027-04-01")
+        assertNull("plano de fora do app", store.current())
+        assertNull(store.moveRace("2027-07-18"))
+        store.save(season(
+            Mo2CycleRace("2027-07-04", 21.1, 7_200, "Meia"), Mo2CycleRace("2027-05-30", 10.0, 3_300, main = false),
+            Mo2CycleRace("2027-09-19", 10.0, 3_200, "Dez"),
+        ))
+        goTo("2027-05-05")
+        val past = data.runningPlan.filter { data.scheduledDayFor(it) < "2027-05-10" }
+        val edit = store.moveRace("2027-07-25")!!
+        assertEquals("2027-07-04", data.goalRaceDay())
+        assertTrue(edit.weeks.all { it.monday >= "2027-05-10" })
+        store.apply(edit)
+        assertTrue(store.refitNext())
+        assertEquals("2027-07-25", data.goalRaceDay())
+        assertEquals(past.map { it.id to it.stages }, data.runningPlan.take(past.size).map { it.id to it.stages })
+        assertEquals("2027-07-25", data.scheduledDayFor(data.runningPlan.single { it.isRace }))
+        assertEquals(listOf("2027-05-30"), store.openTuneUps().map { it.day })
+        assertEquals(6, data.currentRunningPlanWeek())
+        assertEquals(data.runningPlan.size, data.runningPlan.map { it.id }.toSet().size)
+        data.runningPlan.forEach {
+            assertEquals((data.signedDaysBetween("2027-03-29", data.scheduledDayFor(it))!! / 7).toInt() + 1, it.week)
+        }
+        assertEquals("2027-07-26", store.next()!!.request.startDay)
+        // Mais uma vez, e agora a de preparo nao cabe mais.
+        val again = store.moveRace("2027-05-23")!!
+        assertEquals(listOf("2027-05-30"), again.droppedTuneUps.map { it.day })
+        store.apply(again)
+        assertTrue(store.tuneUps().isEmpty())
+        assertEquals("2027-05-23", data.goalRaceDay())
     }
 }

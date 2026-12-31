@@ -25,6 +25,9 @@ data class Mo2CycleRequest(
     val fiveKmSeconds: Long,
     val previousRaceDay: String? = null,
     val previousRaceKm: Double = 0.0,
+    /** Prova principal seguinte. Quando e mais longa, a base ja cresce pensando nela. */
+    val laterRaceDay: String? = null,
+    val laterRaceKm: Double = 0.0,
 )
 
 enum class Mo2CyclePhase(val label: String) {
@@ -208,9 +211,11 @@ object Mo2CyclePlanner {
 
     private fun weekTargets(request: Mo2CycleRequest, profile: Profile, first: LocalDate, count: Int, race: LocalDate): List<Target> {
         val longs = MutableList(RecentWeeks) { request.longestKm.coerceAtLeast(MinimumRunKm) }
-        val volumes = MutableList(RecentWeeks) { request.weeklyKm.coerceIn(request.longestKm.coerceAtLeast(MinimumRunKm), profile.weekKm * 1.3) }
+        val volumes = MutableList(RecentWeeks) { request.weeklyKm.coerceAtMost(profile.weekKm * 1.3).coerceAtLeast(request.longestKm.coerceAtLeast(MinimumRunKm)) }
         val recovery = recoveryLeft(request, first)
         val longShare = if (request.distanceKm > 30.0) 0.56 else 0.46
+        val later = request.laterRaceDay?.takeIf { request.laterRaceKm > request.distanceKm }?.let(LocalDate::parse)
+        val laterProfile = profile(request.laterRaceKm)
         val result = mutableListOf<Target>()
         for (index in 0 until count) {
             val monday = first.plusWeeks(index.toLong())
@@ -224,8 +229,10 @@ object Mo2CyclePlanner {
                 index < recovery -> {
                     val step = (recovery - index).coerceAtMost(3)
                     val share = if (recovery == 1) 0.6 else listOf(0.75, 0.6, 0.4)[step - 1]
+                    // Uma prova longa enche a semana dela; a recuperacao segue o que a proxima prova pede.
+                    val volume = minOf(recentWeek, profile.weekKm)
                     val long = half(minOf(profile.longKm, 10.0, recentLong) * listOf(1.0, 0.8, 0.6)[step - 1] * if (recovery == 1) 0.7 else 1.0)
-                    Target(monday, Mo2CyclePhase.Recovery, false, long, recentWeek * share)
+                    Target(monday, Mo2CyclePhase.Recovery, false, long, volume * share)
                 }
                 daysLeft < profile.taperDays -> {
                     val share = when (ceil(daysLeft / 7.0).toInt().coerceAtLeast(1)) { 1 -> 0.6; 2 -> 0.75; else -> 0.85 }
@@ -243,9 +250,12 @@ object Mo2CyclePlanner {
                     } else {
                         // Longe da prova o longao espera, para o pico chegar na hora certa.
                         val ramp = maxOf(0.6, 1.0 - 0.045 * (left - 1))
-                        val goal = maxOf(profile.longKm * ramp, minOf(profile.longKm, 12.0))
+                        val laterLeft = later?.let { ceil((ChronoUnit.DAYS.between(monday.plusDays(6L), it) - laterProfile.taperDays + 1.0) / 7.0).toInt() }
+                        val laterLong = if (laterLeft == null) 0.0 else laterProfile.longKm * maxOf(0.5, 1.0 - 0.045 * (laterLeft - 1))
+                        val laterWeek = if (laterLeft == null) 0.0 else laterProfile.weekKm * maxOf(0.6, 1.0 - 0.035 * (laterLeft - 1))
+                        val goal = maxOf(profile.longKm * ramp, minOf(profile.longKm, 12.0), laterLong)
                         var long = half(minOf(goal, nextLong(longs)))
-                        var week = minOf(profile.weekKm * maxOf(0.7, 1.0 - 0.035 * (left - 1)), recentWeek * WeekGrowth)
+                        var week = minOf(maxOf(profile.weekKm * maxOf(0.7, 1.0 - 0.035 * (left - 1)), laterWeek), recentWeek * WeekGrowth)
                         if (afterRest) {
                             long = minOf(long, maxOf(12.0, half(longs.last() * 1.6)))
                             week = minOf(week, volumes.last() * 1.3)
@@ -274,9 +284,11 @@ object Mo2CyclePlanner {
     }
 
     private fun nextLong(longs: List<Double>): Double {
-        val recent = longs.takeLast(RecentWeeks).max()
-        return half(minOf(recent * LongGrowth, recent + MostLongGrowthKm))
+        return nextLong(longs.takeLast(RecentWeeks).max())
     }
+
+    /** Maior corrida segura depois de ja ter corrido [recentKm]. */
+    fun nextLong(recentKm: Double): Double = half(minOf(recentKm * LongGrowth, recentKm + MostLongGrowthKm))
 
     private fun weekRuns(
         request: Mo2CycleRequest,
@@ -343,7 +355,7 @@ object Mo2CyclePlanner {
     }
 
     /** Dias sem correr logo depois da prova anterior. */
-    private fun restDaysAfter(distanceKm: Double): Long = when {
+    fun restDaysAfter(distanceKm: Double): Long = when {
         distanceKm > 30.0 -> 6L
         distanceKm > 16.0 -> 3L
         else -> 1L
@@ -404,21 +416,25 @@ object Mo2CyclePlanner {
     }
 
     private fun raceRun(request: Mo2CycleRequest): RunningWorkout {
-        val km = request.distanceKm
-        val average = km / (request.targetSeconds / 3600.0)
+        return run(
+            "Prova de " + Mo2RaceForecastRules.distanceLabel(request.distanceKm), "Completar bem",
+            "Comece controlado, estabilize no ritmo da meta e aumente no fim se sobrar.",
+            raceStages(request.distanceKm, request.targetSeconds),
+            isRace = true,
+        )
+    }
+
+    /** Comeco segurado, meio no ritmo da meta e fim um pouco mais rapido. */
+    fun raceStages(km: Double, targetSeconds: Long): List<RunningStage> {
+        val average = km / (targetSeconds / 3600.0)
         val first = half(km * 0.15).coerceAtLeast(1.0)
         val last = half(km * 0.25)
         val middle = hundredths(km - first - last)
-        val lastHours = request.targetSeconds / 3600.0 - first / (average / 1.03) - middle / average
-        return run(
-            "Prova de " + Mo2RaceForecastRules.distanceLabel(km), "Completar bem",
-            "Comece controlado, estabilize no ritmo da meta e aumente no fim se sobrar.",
-            listOf(
-                RunningStage("Início controlado", first, tenths(average / 1.03), "Segure o ritmo."),
-                RunningStage(Mo2RacePaceLongRuns.StageTitle, middle, tenths(average), "Respiração sob controle."),
-                RunningStage("Final", last, tenths(last / lastHours), "Aumente só se houver reserva."),
-            ),
-            isRace = true,
+        val lastHours = targetSeconds / 3600.0 - first / (average / 1.03) - middle / average
+        return listOf(
+            RunningStage("Início controlado", first, tenths(average / 1.03), "Segure o ritmo."),
+            RunningStage(Mo2RacePaceLongRuns.StageTitle, middle, tenths(average), "Respiração sob controle."),
+            RunningStage("Final", last, tenths(last / lastHours), "Aumente só se houver reserva."),
         )
     }
 
@@ -514,7 +530,7 @@ object Mo2CyclePlanner {
     private const val BlockRestKm = 0.4
     private const val ThresholdFocus = "Sustentar ritmo forte"
     private const val RaceFocus = "Reconhecer o ritmo da prova"
-    private val dayNames = listOf("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
+    val dayNames = listOf("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
 
     private fun distance(run: RunningWorkout): Double = hundredths(run.stages.sumOf { it.distanceKm })
     private fun half(value: Double): Double = floor(value * 2.0 + 0.000001) / 2.0

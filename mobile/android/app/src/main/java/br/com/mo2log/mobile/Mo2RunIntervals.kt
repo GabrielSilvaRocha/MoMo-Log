@@ -18,7 +18,7 @@ object Mo2RunIntervals {
     private val incline = Regex("inclina[cç][aã]o\\s*(?:de\\s*)?\\d{1,2}(?:\\s*[–-]\\s*\\d{1,2})?\\s*%", RegexOption.IGNORE_CASE)
 
     fun split(workout: RunningWorkout): RunningWorkout {
-        if (workout.isRace) return workout
+        if (workout.isAnyRace) return workout
         val stages = workout.stages.flatMap { stage -> splitStage(stage, workout) ?: listOf(stage) }
         return if (stages.size == workout.stages.size) workout else workout.copy(stages = stages)
     }

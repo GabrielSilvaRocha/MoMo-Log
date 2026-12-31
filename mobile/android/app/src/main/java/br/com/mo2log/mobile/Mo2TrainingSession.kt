@@ -280,7 +280,7 @@ class Mo2TrainingSession(
             .put("plan_week", workout.week)
             .put("scheduled_day", scheduledDayFor(workout))
             .put("workout_title", workout.dayName + " - " + workout.title)
-            .put("is_race", workout.isRace)
+            .put("is_race", workout.isRace || Mo2TuneUps.isRacedRun(workout))
             .put("race_day", if (workout.isRace) scheduledDayFor(workout) else "")
             .put("target_distance_km", totalRunDistance(workout))
     }

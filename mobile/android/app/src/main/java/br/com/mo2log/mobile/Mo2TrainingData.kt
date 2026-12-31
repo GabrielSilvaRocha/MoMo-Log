@@ -670,11 +670,10 @@ open class Mo2TrainingData(
         return Mo2RacePaceLongRuns.undo(plan, choice, ids)
     }
 
-    fun personalizedRunningPlan(): List<RunningWorkout> {
-        val basePlan = customRunningPlan() ?: buildDefaultRunningPlan()
+    fun personalizedRunningPlan(basePlan: List<RunningWorkout> = customRunningPlan() ?: buildDefaultRunningPlan()): List<RunningWorkout> {
         return basePlan.map(Mo2RunIntervals::split).map { workout ->
             // A prova tem distancia e ritmo proprios; o ajuste do ciclo vale so para os treinos.
-            if (workout.isRace) workout else workout.copy(stages = workout.stages.map(::personalizedRunningStage))
+            if (workout.isAnyRace) workout else workout.copy(stages = workout.stages.map(::personalizedRunningStage))
         }
     }
 
@@ -732,6 +731,7 @@ open class Mo2TrainingData(
                 scheduledDate = item.optString("scheduledDate"),
                 cycleId = item.optString("cycleId"),
                 isRace = item.optBoolean("isRace", false),
+                isTuneUp = item.optBoolean("isTuneUp", false),
             ))
         }
         val restoredWeeks = Mo2PersonalPlanRules.restoreCollapsedRunningWeeks(
@@ -774,7 +774,7 @@ open class Mo2TrainingData(
 
     /** Repeticoes tem tempo certo e quase nunca passam do limite; so corridas continuas encurtam. */
     private fun canShorten(workout: RunningWorkout): Boolean =
-        !workout.isRace && (!Mo2RunAdjustment.isQuality(workout) || workout.stages.last().title == Mo2RacePaceLongRuns.StageTitle)
+        !workout.isAnyRace && (!Mo2RunAdjustment.isQuality(workout) || workout.stages.last().title == Mo2RacePaceLongRuns.StageTitle)
 
     /** Parte da distancia planejada que cabe agora; 1 quando nada muda. */
     fun returnShareFor(workout: RunningWorkout): Double {
@@ -822,7 +822,7 @@ open class Mo2TrainingData(
 
     /** Treinos planejados para a semana que comeca em [monday], cada um com o que foi feito. */
     fun plannedRunResults(monday: String): List<Mo2PlannedRunResult> {
-        val workouts = runningPlan.filter { !it.isRace && Mo2TrainingLoad.mondayOf(scheduledDayFor(it)) == monday }
+        val workouts = runningPlan.filter { !it.isAnyRace && Mo2TrainingLoad.mondayOf(scheduledDayFor(it)) == monday }
         if (workouts.isEmpty()) return emptyList()
         val logs = readRunLogs()
         val logByWorkout = (0 until logs.length()).map(logs::getJSONObject).associateBy { it.optString("run_workout_id") }
