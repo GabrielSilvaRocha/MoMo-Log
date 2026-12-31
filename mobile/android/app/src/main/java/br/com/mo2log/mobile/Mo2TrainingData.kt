@@ -76,7 +76,7 @@ open class Mo2TrainingData(
 
     fun workoutPlanSubtitle(plan: WorkoutPlan, planIndex: Int): String {
         val focus = workoutFocusText(plan.focus).ifBlank { "Foco do treino" }
-        return weekdayNames()[workoutPlanDayIndex(plan, planIndex) - 1] + " - " + focus
+        return weekdayNames()[strengthDay(plan, planIndex) - 1] + " - " + focus
     }
 
     fun estimateStrengthSessionSeconds(day: String, planTitle: String): Long {
@@ -105,6 +105,17 @@ open class Mo2TrainingData(
     fun workoutPlanDayIndex(plan: WorkoutPlan, planIndex: Int): Int {
         return Mo2PersonalPlanRules.resolveWorkoutDay(plan.dayIndex, plan.focus, planIndex)
     }
+
+    val cycles = Mo2CycleStore(this)
+
+    /** Dia do treino nesta semana. Com a musculacao seguindo a corrida, pode ser outro que o do plano. */
+    fun strengthDay(plan: WorkoutPlan, planIndex: Int): Int =
+        cycles.strengthWeek(currentMonday())[plan.id] ?: workoutPlanDayIndex(plan, planIndex)
+
+    /** Falso quando a semana de corrida nao deixou dia livre para este treino. */
+    fun hasStrengthThisWeek(plan: WorkoutPlan): Boolean = plan.id in cycles.strengthWeek(currentMonday())
+
+    fun currentMonday(): String = Mo2TrainingLoad.mondayOf(dayKey()) ?: dayKey()
 
     fun readinessStatus(): String {
         if (prefs.getString("readiness_day", "") != dayKey()) return ""
@@ -683,49 +694,50 @@ open class Mo2TrainingData(
     fun customRunningPlan(): List<RunningWorkout>? {
         val raw = prefs.getString("custom_running_plan", null) ?: return null
         return try {
-            val array = JSONArray(raw)
-            val workouts = mutableListOf<RunningWorkout>()
-            for (index in 0 until array.length()) {
-                val item = array.getJSONObject(index)
-                val stagesJson = item.optJSONArray("stages") ?: JSONArray()
-                val stages = mutableListOf<RunningStage>()
-                for (stageIndex in 0 until stagesJson.length()) {
-                    val stage = stagesJson.getJSONObject(stageIndex)
-                    val distance = stage.optDouble("distanceKm", 0.0)
-                    val speed = stage.optDouble("speedKmh", 0.0)
-                    if (distance > 0.0 && speed > 0.0) {
-                        stages.add(RunningStage(
-                            title = stage.optString("title").ifBlank { "Etapa " + (stageIndex + 1) },
-                            distanceKm = distance,
-                            speedKmh = speed,
-                            note = stage.optString("note"),
-                        ))
-                    }
-                }
-                val dayIndex = item.optInt("dayIndex", 1).coerceIn(1, 7)
-                workouts.add(RunningWorkout(
-                    id = item.optString("id").ifBlank { "custom-run-" + index },
-                    week = item.optInt("week", 1).coerceIn(1, Mo2PersonalPlanRules.MaxRunningPlanWeeks),
-                    dayName = weekdayNames()[dayIndex - 1],
-                    dayIndex = dayIndex,
-                    title = item.optString("title").ifBlank { "Corrida" },
-                    focus = item.optString("focus").ifBlank { "Treino de corrida" },
-                    description = item.optString("description"),
-                    stages = stages.ifEmpty { listOf(RunningStage("Etapa", 1.0, 7.0, "")) },
-                    scheduledDate = item.optString("scheduledDate"),
-                    cycleId = item.optString("cycleId"),
-                    isRace = item.optBoolean("isRace", false),
-                ))
-            }
-            val restoredWeeks = Mo2PersonalPlanRules.restoreCollapsedRunningWeeks(
-                workouts.map { Mo2RunningWeekSlot(it.week, it.scheduledDate) },
-            )
-            workouts
-                .mapIndexed { index, workout -> workout.copy(week = restoredWeeks[index]) }
-                .ifEmpty { null }
+            runningPlanFrom(JSONArray(raw)).ifEmpty { null }
         } catch (_: Exception) {
             null
         }
+    }
+
+    fun runningPlanFrom(array: JSONArray): List<RunningWorkout> {
+        val workouts = mutableListOf<RunningWorkout>()
+        for (index in 0 until array.length()) {
+            val item = array.getJSONObject(index)
+            val stagesJson = item.optJSONArray("stages") ?: JSONArray()
+            val stages = mutableListOf<RunningStage>()
+            for (stageIndex in 0 until stagesJson.length()) {
+                val stage = stagesJson.getJSONObject(stageIndex)
+                val distance = stage.optDouble("distanceKm", 0.0)
+                val speed = stage.optDouble("speedKmh", 0.0)
+                if (distance > 0.0 && speed > 0.0) {
+                    stages.add(RunningStage(
+                        title = stage.optString("title").ifBlank { "Etapa " + (stageIndex + 1) },
+                        distanceKm = distance,
+                        speedKmh = speed,
+                        note = stage.optString("note"),
+                    ))
+                }
+            }
+            val dayIndex = item.optInt("dayIndex", 1).coerceIn(1, 7)
+            workouts.add(RunningWorkout(
+                id = item.optString("id").ifBlank { "custom-run-" + index },
+                week = item.optInt("week", 1).coerceIn(1, Mo2PersonalPlanRules.MaxRunningPlanWeeks),
+                dayName = weekdayNames()[dayIndex - 1],
+                dayIndex = dayIndex,
+                title = item.optString("title").ifBlank { "Corrida" },
+                focus = item.optString("focus").ifBlank { "Treino de corrida" },
+                description = item.optString("description"),
+                stages = stages.ifEmpty { listOf(RunningStage("Etapa", 1.0, 7.0, "")) },
+                scheduledDate = item.optString("scheduledDate"),
+                cycleId = item.optString("cycleId"),
+                isRace = item.optBoolean("isRace", false),
+            ))
+        }
+        val restoredWeeks = Mo2PersonalPlanRules.restoreCollapsedRunningWeeks(
+            workouts.map { Mo2RunningWeekSlot(it.week, it.scheduledDate) },
+        )
+        return workouts.mapIndexed { index, workout -> workout.copy(week = restoredWeeks[index]) }
     }
 
     fun currentRunningWeekWorkouts(): List<RunningWorkout> {
@@ -1143,12 +1155,10 @@ open class Mo2TrainingData(
 
     fun todayPlanIndex(): Int {
         val day = todayWeekday()
-        val exact = plans.indices.firstOrNull { index -> workoutPlanDayIndex(plans[index], index) == day }
-        if (exact != null) return exact
-        return plans.indices.minByOrNull { index ->
-            val scheduled = workoutPlanDayIndex(plans[index], index)
-            (scheduled - day + 7) % 7
-        } ?: 0
+        val week = plans.indices.filter { hasStrengthThisWeek(plans[it]) }
+        return week.firstOrNull { index -> strengthDay(plans[index], index) == day }
+            ?: week.minByOrNull { index -> (strengthDay(plans[index], index) - day + 7) % 7 }
+            ?: 0
     }
 
     fun restSecondsFor(exerciseName: String): Int {

@@ -481,6 +481,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         const val CATALOG_PAGE_SIZE = 30
         const val ALTERNATIVES_SHOWN = 8
         const val HISTORY_PAGE_SIZE = 10
+
+        /** De 15 minutos a 8 horas, para caber uma maratona. */
+        val RaceSeconds = 900L..28_800L
         const val BACKUP_FILE_REQUEST_CODE = 2401
         const val GOOGLE_ACCOUNT_REQUEST_CODE = 2402
         const val GOOGLE_CONSENT_REQUEST_CODE = 2403
@@ -819,6 +822,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         }
         when {
             currentTab == "exercises" && shownPage?.depth == 2 -> closeCatalogExercise()
+            currentTab == "running" && cycleDraft != null -> cycleBack()
             currentTab == "running" && shownPage?.depth == 1 -> openFromNavigation("running")
             secondaryNavItems.any { it.id == currentTab } -> switchTab("more")
             currentTab != "home" -> switchTab("home")
@@ -1054,6 +1058,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             "workout" -> if (training.currentStrengthSessionCompletion() != null) "done" else ""
             "running" -> when {
                 run != null -> "active"
+                cycleDraft != null -> "cycle:" + cycleDraft?.step
                 runDetail -> "detail:$selectedRunId"
                 prefs.getBoolean("running_full_plan_open", false) -> "plan"
                 prefs.getBoolean("running_forecast_open", false) || requestedSection == "forecast" -> "forecast"
@@ -1073,6 +1078,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun currentScroll(): Int = pendingScroll ?: pageScrollView?.scrollY ?: 0
 
     private fun render() {
+        if (cloudGate == CloudGate.Open && training.cycles.startDue()) {
+            selectedRunId = ""
+            notice("O ciclo novo começou: " + goalTitle() + ".")
+        }
         val page = if (cloudGate == CloudGate.Open) currentPage() else null
         val move = page?.let { Mo2PageMotion.between(shownPage, it) } ?: Mo2PageMove(stays = false)
         val firstPage = shownPage == null
@@ -1138,7 +1147,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
         val focusedRunningSession = currentTab == "running" && training.activeRunningWorkout() != null
         val focusedRunningSubpage = currentTab == "running" &&
-            (prefs.getBoolean("running_detail_open", false) ||
+            (cycleDraft != null ||
+                prefs.getBoolean("running_detail_open", false) ||
                 prefs.getBoolean("running_full_plan_open", false) ||
                 prefs.getBoolean("running_forecast_open", false) ||
                 prefs.getBoolean("running_settings_open", false))
@@ -1957,7 +1967,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun weeklyWorkoutCarouselPanel(): View {
         val dayNames = training.weekdayNames()
         val strengthByDay = currentWeekStrengthPlans()
-            .groupBy { (index, plan) -> training.workoutPlanDayIndex(plan, index) }
+            .groupBy { (index, plan) -> training.strengthDay(plan, index) }
         val runningByDay = training.currentRunningWeekWorkouts().groupBy { workout ->
             dayIndexFor(training.scheduledDayFor(workout)) ?: workout.dayIndex.coerceIn(1, 7)
         }
@@ -2061,7 +2071,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun openWeeklyStrengthDay(dayIndex: Int, preferredPlanIndex: Int? = null) {
         val planIndex = preferredPlanIndex
-            ?: plans.indices.firstOrNull { index -> training.workoutPlanDayIndex(plans[index], index) == dayIndex }
+            ?: plans.indices.firstOrNull { index -> training.strengthDay(plans[index], index) == dayIndex }
             ?: training.todayPlanIndex()
         selectedPlanIndex = planIndex.coerceIn(plans.indices)
         selectedExerciseIndex = 0
@@ -2118,7 +2128,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             dayIndexFor(training.scheduledDayFor(workout)) ?: workout.dayIndex.coerceIn(1, 7)
         }
         val strengthByDay = currentWeekStrengthPlans()
-            .groupBy { (index, plan) -> training.workoutPlanDayIndex(plan, index) }
+            .groupBy { (index, plan) -> training.strengthDay(plan, index) }
         val todayIndex = SimpleDateFormat("u", Locale.US).format(Date()).toIntOrNull()?.coerceIn(1, 7) ?: 1
         val dayNames = training.weekdayNames()
         val shortNames = weekdayShortNames()
@@ -2306,7 +2316,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             val item = logs.getJSONObject(index)
             if (isThisWeek(item) && item.optString("plan") == plan.title) return true
         }
-        val plansOnDay = plans.indices.count { index -> training.workoutPlanDayIndex(plans[index], index) == dayIndex }
+        val plansOnDay = plans.indices.count { index -> training.strengthDay(plans[index], index) == dayIndex }
         return plansOnDay == 1 && isStrengthWeekDayCompleted(dayIndex)
     }
 
@@ -2316,7 +2326,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun currentWeekStrengthPlans(): List<Pair<Int, WorkoutPlan>> {
         val dayFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         return plans.mapIndexed { index, plan -> Pair(index, plan) }
-            .filterNot { (index, plan) -> isRaceEve(dayFormat.format(currentWeekDay(training.workoutPlanDayIndex(plan, index)).time)) }
+            .filter { (_, plan) -> training.hasStrengthThisWeek(plan) }
+            .filterNot { (index, plan) -> isRaceEve(dayFormat.format(currentWeekDay(training.strengthDay(plan, index)).time)) }
     }
 
     private fun isRaceEve(day: String): Boolean = training.isRaceEve(day)
@@ -2754,6 +2765,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
 
+        cycleDraft?.let { draft ->
+            root.addView(cycleDraftScreen(draft))
+            return
+        }
         if (requestedSection in runningSettingsSections) {
             prefs.edit().putBoolean("running_settings_open", true).putBoolean("running_forecast_open", false).apply()
         } else if (requestedSection == "forecast") {
@@ -2789,14 +2804,525 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
         racePaceOffer()?.let(root::addView)
+        strengthWeekOffer()?.let(root::addView)
         root.addView(runningThisWeekPanel())
     }
+
+    // --- Ciclos de corrida ---
+
+    /** Formulario do ciclo novo. Vive so enquanto a tela esta aberta; nada e salvo antes da previa. */
+    private class CycleDraft(
+        val id: String,
+        var name: String,
+        var raceDay: String,
+        var distanceKm: Double,
+        /** Nulo acompanha a previsao para a distancia. */
+        var targetSeconds: Long?,
+        var runDays: Set<Int>,
+        var longDay: Int,
+        var longestKm: Double,
+        var weeklyKm: Double,
+        var fiveKmSeconds: Long,
+        val source: Mo2RaceEvidence?,
+    ) {
+        var step = 0
+        var plan: Mo2CyclePlan? = null
+        var openWeek = -1
+    }
+
+    private var cycleDraft: CycleDraft? = null
+
+    private fun openNewCycle(from: Mo2NextCycle? = null) {
+        val cycles = training.cycles
+        val base = cycles.baseline()
+        val request = from?.request
+        val (days, longDay) = cycles.usualDays()
+        cycleDraft = CycleDraft(
+            id = "cycle-" + System.currentTimeMillis(),
+            name = from?.name.orEmpty(),
+            raceDay = request?.raceDay ?: "",
+            distanceKm = request?.distanceKm ?: 10.0,
+            targetSeconds = request?.targetSeconds,
+            runDays = request?.runDays ?: days,
+            longDay = request?.longDay ?: longDay,
+            longestKm = base.longestKm,
+            weeklyKm = base.weeklyKm,
+            fiveKmSeconds = base.fiveKmSeconds,
+            source = base.source,
+        )
+        switchTab("running")
+    }
+
+    private fun CycleDraft.target(): Long =
+        targetSeconds ?: (Mo2CyclePlanner.predictedSeconds(fiveKmSeconds, distanceKm) + 59L) / 60L * 60L
+
+    private fun raceTimeLabel(seconds: Long): String {
+        val hours = seconds / 3600L
+        if (hours == 0L) return training.formatDuration(seconds)
+        val rest = seconds % 60L
+        return hours.toString() + "h" + (seconds % 3600L / 60L).toString().padStart(2, '0') + if (rest == 0L) "" else "min" + rest.toString().padStart(2, '0')
+    }
+
+    private fun cycleBack() {
+        val draft = cycleDraft ?: return
+        if (draft.step == 0) cycleDraft = null else draft.step -= 1
+        render()
+    }
+
+    private fun cycleDraftScreen(draft: CycleDraft): View {
+        val screen = LinearLayout(this)
+        screen.orientation = LinearLayout.VERTICAL
+        val (title, subtitle) = when (draft.step) {
+            0 -> "Sua prova" to if (training.cycles.waitsForRace()) "O ciclo novo começa em " + formatDayForDisplay(training.cycles.nextStartDay()) + ", depois da prova atual."
+            else "O ciclo novo começa hoje."
+            1 -> "Quando você corre" to "Os treinos são montados nestes dias."
+            else -> "Prévia do ciclo" to "Nada muda até você salvar."
+        }
+        screen.addView(runningSubpageHeader(title, subtitle, ::cycleBack))
+        when (draft.step) {
+            0 -> cycleRaceStep(screen, draft)
+            1 -> cycleRoutineStep(screen, draft)
+            else -> cyclePreviewStep(screen, draft)
+        }
+        return screen
+    }
+
+    private fun cycleRaceStep(screen: LinearLayout, draft: CycleDraft) {
+        val name = input("Nome da prova (opcional)", draft.name)
+        name.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(value: android.text.Editable?) { draft.name = value?.toString().orEmpty().trim() }
+        })
+        screen.addView(name)
+        screen.addView(lineGroup(listOf(
+            lineRow("Data da prova", "", iconCircle(Mo2ActionIcon.Calendar, Mo2Tone.Running, 44),
+                lineValue(if (training.isValidDayKey(draft.raceDay)) longDate(draft.raceDay) else "Escolher")) { showCycleDateSheet(draft) },
+        ), surface), matchWrap(top = Mo2Spacing.Lg))
+
+        screen.addView(sectionTitle("Distância"))
+        val presets = listOf(5.0 to "5", 10.0 to "10", 15.0 to "15", 21.1 to "21,1", 42.2 to "42,2")
+        screen.addView(connectedGroup(
+            presets.map { it.second to it.second + " quilômetros" }, presets.indexOfFirst { it.first == draft.distanceKm },
+            Mo2Colors.Running, bg, compact = true,
+        ) { index ->
+            draft.distanceKm = presets[index].first
+            draft.targetSeconds = null
+            render()
+        })
+        screen.addView(lineGroup(listOf(
+            lineRow("Quilômetros", "De 5 a 42,2 km", iconCircle(Mo2ActionIcon.Edit, Mo2Tone.Running, 44), lineValue(Mo2RaceForecastRules.distanceLabel(draft.distanceKm))) {
+                showCycleNumberSheet("Distância da prova", "Quilômetros", draft.distanceKm, 0.5, 5.0, 42.2, 1) {
+                    draft.distanceKm = it
+                    draft.targetSeconds = null
+                }
+            },
+            lineRow(
+                "Tempo alvo", if (draft.targetSeconds == null) "Previsão pela sua forma atual" else "Escolhido por você",
+                iconCircle(Mo2ActionIcon.Target, Mo2Tone.Running, 44), lineValue(raceTimeLabel(draft.target())),
+            ) {
+                showTimeSheet("Tempo alvo", "Prova de " + Mo2RaceForecastRules.distanceLabel(draft.distanceKm), draft.target(), draft.distanceKm, RaceSeconds) {
+                    draft.targetSeconds = it
+                }
+            },
+        ), surface), matchWrap(top = Mo2Spacing.Sm))
+        screen.addView(buttonParams(runAction("Continuar") {
+            val problem = cycleDateProblem(draft.raceDay)
+            if (problem != null) notice(problem) else {
+                draft.step = 1
+                render()
+            }
+        }).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(Mo2Spacing.Xl) })
+    }
+
+    private fun cycleDateProblem(day: String): String? {
+        if (!training.isValidDayKey(day)) return "Escolha a data da prova."
+        val start = training.cycles.nextStartDay()
+        val days = training.signedDaysBetween(start, day) ?: 0L
+        return when {
+            training.cycles.waitsForRace() && day <= training.goalRaceDay() -> "Escolha uma data depois da prova atual, em " + formatDayForDisplay(training.goalRaceDay()) + "."
+            days < Mo2CyclePlanner.MinimumDays -> "Escolha uma data a partir de " + formatDayForDisplay(training.addDays(start, Mo2CyclePlanner.MinimumDays.toInt())) + ". Antes disso não há tempo para treinar."
+            days > (Mo2PersonalPlanRules.MaxRunningPlanWeeks - 1) * 7L -> "Escolha uma data a até um ano do começo do ciclo."
+            else -> null
+        }
+    }
+
+    private fun showCycleDateSheet(draft: CycleDraft) {
+        val sheet = sheet(Mo2ActionIcon.Calendar, "Data da prova", "", Mo2Tone.Running)
+        val start = training.cycles.nextStartDay()
+        val first = draft.raceDay.takeIf(training::isValidDayKey) ?: training.addDays(start, 83)
+        val detail = label("", white, 16f, true)
+        fun show(day: String) {
+            val weeks = ((training.signedDaysBetween(start, day) ?: 0L) + 6L) / 7L
+            detail.text = weekdayNameForDay(day) + ", " + longDate(day) + if (weeks > 0L) "\n$weeks semanas de treino" else ""
+        }
+        val picker = Mo2MonthPickerView(this, ::label, first, Mo2Tone.Running, ::show)
+        show(first)
+        sheet.add(detail)
+        sheet.add(picker, Mo2Spacing.Sm)
+        sheet.actions(runAction("Usar esta data") {
+            val problem = cycleDateProblem(picker.day)
+            if (problem != null) notice(problem) else {
+                draft.raceDay = picker.day
+                sheet.dismiss()
+                render()
+            }
+        })
+        sheet.show()
+    }
+
+    private fun showCycleNumberSheet(
+        title: String, caption: String, value: Double, step: Double, min: Double, max: Double, decimals: Int, onSave: (Double) -> Unit,
+    ) {
+        val sheet = sheet(Mo2ActionIcon.Target, title, "", Mo2Tone.Running)
+        val field = stepper(caption, value.toString(), step, min, max, decimals, Mo2Tone.Running, large = true)
+        sheet.add(field)
+        sheet.actions(runAction("Usar este valor") {
+            val typed = field.value
+            if (typed == null || typed !in min..max) {
+                notice("Use um valor entre " + racePaceKmText(min) + " e " + racePaceKmText(max) + ".")
+                return@runAction
+            }
+            onSave(typed)
+            sheet.dismiss()
+            render()
+        })
+        sheet.show()
+    }
+
+    private fun cycleRoutineStep(screen: LinearLayout, draft: CycleDraft) {
+        val days = LinearLayout(this)
+        weekdayShortNames().forEachIndexed { index, text ->
+            val day = index + 1
+            val active = day in draft.runDays
+            val chip = label(text, if (active) bg else muted, 14f, true)
+            chip.gravity = Gravity.CENTER
+            chip.background = Mo2Drawables.connected(this, if (active) Mo2Colors.Running else surface2, index == 0, index == 6, active)
+            chip.foreground = Mo2Drawables.rippleForeground(this, Mo2Colors.Ripple, 12)
+            chip.isFocusable = true
+            chip.isSelected = active
+            chip.contentDescription = training.weekdayNames()[index] + if (active) ", dia de corrida" else ", sem corrida"
+            chip.setOnClickListener {
+                val next = if (active) draft.runDays - day else draft.runDays + day
+                when {
+                    next.size < Mo2CyclePlanner.MinimumRunDays -> notice("Escolha pelo menos 3 dias.")
+                    next.size > Mo2CyclePlanner.MostRunDays -> notice("Deixe pelo menos um dia sem corrida, para pernas ou descanso.")
+                    else -> {
+                        draft.runDays = next
+                        if (draft.longDay !in next) draft.longDay = next.max()
+                        render()
+                    }
+                }
+            }
+            days.addView(chip, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginStart = if (index == 0) 0 else dp(3) })
+        }
+        screen.addView(days)
+
+        screen.addView(sectionTitle("Dia do longão"))
+        val sorted = draft.runDays.sorted()
+        screen.addView(connectedGroup(
+            sorted.map { weekdayShortNames()[it - 1] to training.weekdayNames()[it - 1] }, sorted.indexOf(draft.longDay),
+            Mo2Colors.Running, bg, compact = true,
+        ) { index ->
+            draft.longDay = sorted[index]
+            render()
+        })
+        screen.addView(label("A musculação se ajusta às corridas: pernas ficam em um dia sem corrida e, no mesmo dia, a musculação vem antes.", muted, 14f, false),
+            matchWrap(top = Mo2Spacing.Xs).apply { marginStart = dp(Mo2Spacing.Xs) })
+
+        screen.addView(sectionTitle("Ponto de partida"))
+        val source = draft.source?.let { "Pelo resultado de " + formatDayForDisplay(it.day) } ?: "Estimado pelo ritmo leve do seu plano"
+        screen.addView(lineGroup(listOf(
+            lineRow("Maior corrida recente", "Nos 30 dias antes do ciclo", null, lineValue(Mo2RaceForecastRules.distanceLabel(draft.longestKm))) {
+                showCycleNumberSheet("Maior corrida recente", "Quilômetros", draft.longestKm, 0.5, 3.0, 42.0, 1) { draft.longestKm = it }
+            },
+            lineRow("Quilômetros por semana", "Na sua semana mais cheia", null, lineValue(racePaceKmText(Math.round(draft.weeklyKm).toDouble()) + " km")) {
+                showCycleNumberSheet("Quilômetros por semana", "Quilômetros", draft.weeklyKm, 1.0, 3.0, 120.0, 0) { draft.weeklyKm = it }
+            },
+            lineRow("Tempo em 5 km", source, null, lineValue(raceTimeLabel(draft.fiveKmSeconds))) {
+                showTimeSheet("Tempo em 5 km", "Define o ritmo de todos os treinos", draft.fiveKmSeconds, 5.0, Mo2CycleStore.FiveKmRange) { draft.fiveKmSeconds = it }
+            },
+        ), surface))
+        screen.addView(buttonParams(runAction("Ver a prévia") {
+            draft.plan = buildCycle(draft)
+            draft.step = 2
+            render()
+        }).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(Mo2Spacing.Xl) })
+    }
+
+    private fun buildCycle(draft: CycleDraft): Mo2CyclePlan {
+        val cycles = training.cycles
+        val previous = training.goalRaceDay().takeIf { training.hasRaceCycle() && it >= training.addDays(training.dayKey(), -42) }
+        return Mo2CyclePlanner.build(Mo2CycleRequest(
+            id = draft.id,
+            startDay = cycles.nextStartDay(),
+            raceDay = draft.raceDay,
+            distanceKm = draft.distanceKm,
+            targetSeconds = draft.target(),
+            runDays = draft.runDays,
+            longDay = draft.longDay,
+            longestKm = maxOf(draft.longestKm, 3.0),
+            weeklyKm = draft.weeklyKm,
+            fiveKmSeconds = draft.fiveKmSeconds,
+            previousRaceDay = previous,
+            previousRaceKm = if (previous == null) 0.0 else goalTargetDistanceKm(),
+        ), cycles.strengthSlots())
+    }
+
+    private fun cyclePreviewStep(screen: LinearLayout, draft: CycleDraft) {
+        val plan = draft.plan ?: return
+        val onSoft = Mo2Colors.OnRunningSoft
+        val hero = heroBox(Mo2Colors.RunningSoft)
+        hero.addView(label(cycleName(draft), onSoft, 26f, true))
+        hero.addView(label(
+            "De " + formatDayForDisplay(plan.request.startDay) + " a " + longDate(plan.request.raceDay) + "\nMeta " + raceTimeLabel(plan.request.targetSeconds),
+            onSoft, 16f, false,
+        ), matchWrap(top = Mo2Spacing.Xs))
+        hero.addView(statTiles(listOf(
+            plan.weeks.size.toString() to "semanas",
+            racePaceKmText(plan.longestKm) + " km" to "maior treino",
+            Math.round(plan.peakKm).toString() + " km" to "semana cheia",
+        )), matchWrap(top = Mo2Spacing.Lg))
+        screen.addView(hero)
+        cycleFitCard(draft, plan)?.let(screen::addView)
+
+        val model = plan.weeks.indexOfFirst { !it.light && it.phase in setOf(Mo2CyclePhase.Build, Mo2CyclePhase.Specific, Mo2CyclePhase.Base) }
+        if (model >= 0) {
+            screen.addView(sectionTitle("Uma semana do ciclo"))
+            val runs = plan.workouts.filter { it.week == model + 1 }.associateBy { it.dayIndex }
+            screen.addView(weekDaysGroup(runs, plan.strengthDays, surface))
+            val out = plans.filterNot { it.id in plan.strengthDays }
+            if (out.isNotEmpty()) screen.addView(label(
+                out.joinToString(" e ", transform = ::strengthPlanName) + " fica de fora, porque não sobra um dia sem corrida. Tire um dia de corrida para incluir.",
+                Mo2Colors.Warning, 14f, true,
+            ), matchWrap(top = Mo2Spacing.Sm))
+        }
+
+        screen.addView(sectionTitle("Semana a semana"))
+        screen.addView(label("Toque em uma semana para ver os treinos.", muted, 14f, false), matchWrap(bottom = Mo2Spacing.Sm).apply { marginStart = dp(Mo2Spacing.Xs) })
+        val most = plan.weeks.maxOf { it.distanceKm }.coerceAtLeast(1.0)
+        screen.addView(lineGroup(plan.weeks.mapIndexed { index, week -> cycleWeekRow(draft, plan, index, week, most) }, surface))
+
+        val waits = plan.request.startDay > training.dayKey()
+        val save = when {
+            plan.fit == Mo2CycleFit.Short -> "Manter, só para completar"
+            waits -> "Salvar próximo ciclo"
+            else -> "Começar este ciclo"
+        }
+        screen.addView(buttonParams(runAction(save) { saveCycle(draft, plan) }).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(Mo2Spacing.Xl) })
+        screen.addView(buttonParams(tonalAction("Mudar a prova") {
+            draft.step = 0
+            render()
+        }))
+    }
+
+    private fun cycleName(draft: CycleDraft): String = draft.name.ifBlank { "Prova de " + Mo2RaceForecastRules.distanceLabel(draft.distanceKm) }
+
+    /** Prazo curto: diz o que falta e oferece uma distancia ou uma data que cabe. */
+    private fun cycleFitCard(draft: CycleDraft, plan: Mo2CyclePlan): View? {
+        if (plan.fit == Mo2CycleFit.Enough) return null
+        val short = plan.fit == Mo2CycleFit.Short
+        val onSoft = if (short) Mo2Colors.OnWarningSoft else white
+        val box = heroBox(if (short) Mo2Colors.WarningSoft else surface)
+        box.addView(label(if (short) "O prazo é curto" else "Você já está perto", onSoft, 22f, true))
+        box.addView(label(
+            if (short) "Para " + Mo2RaceForecastRules.distanceLabel(draft.distanceKm) + " com segurança, partindo de " +
+                Mo2RaceForecastRules.distanceLabel(draft.longestKm) + ", são " + plan.minimumWeeks + " semanas. Até a prova são " + plan.weeks.size +
+                ". O maior treino chega a " + Mo2RaceForecastRules.distanceLabel(plan.longestKm) + "."
+            else "São menos semanas do que o ideal, mas você já corre quase o que esta prova pede. O ciclo mantém isso e afina o ritmo.",
+            onSoft, 14f, false,
+        ), matchWrap(top = Mo2Spacing.Xs))
+        if (!short) return box
+        val weeks = plan.weeks.size - plan.weeks.count { it.phase == Mo2CyclePhase.Recovery }
+        val fits = listOf(21.1, 15.0, 10.0, 5.0).firstOrNull { it < draft.distanceKm && Mo2CyclePlanner.minimumWeeks(it, draft.longestKm) <= weeks }
+        if (fits != null) box.addView(buttonParams(tonalAction("Mudar para " + Mo2RaceForecastRules.distanceLabel(fits)) {
+            draft.distanceKm = fits
+            draft.targetSeconds = null
+            draft.plan = buildCycle(draft)
+            render()
+        }))
+        val safeDay = training.addDays(Mo2TrainingLoad.mondayOf(plan.request.startDay) ?: plan.request.startDay, plan.minimumWeeks * 7 - 1)
+        if (cycleDateProblem(safeDay) == null) box.addView(label(
+            "Na mesma distância, uma prova a partir de " + longDate(safeDay) + " cabe no prazo.", onSoft, 14f, true,
+        ), matchWrap(top = Mo2Spacing.Md))
+        return box
+    }
+
+    private fun cycleWeekRow(draft: CycleDraft, plan: Mo2CyclePlan, index: Int, week: Mo2CycleWeek, most: Double): LinearLayout {
+        val open = draft.openWeek == index
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.VERTICAL
+        val top = LinearLayout(this)
+        top.gravity = Gravity.CENTER_VERTICAL
+        val texts = LinearLayout(this)
+        texts.orientation = LinearLayout.VERTICAL
+        val phase = week.phase.label + if (week.light) ", semana leve" else ""
+        texts.addView(label("Semana " + (index + 1) + " · " + phase, white, 16f, true))
+        val dates = formatDayForDisplay(week.monday) + " a " + formatDayForDisplay(training.addDays(week.monday, 6))
+        texts.addView(label(if (week.phase == Mo2CyclePhase.Race) dates else dates + " · maior treino " + racePaceKmText(week.longKm) + " km", muted, 14f, false))
+        top.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val km = Math.round(week.distanceKm).toString() + " km"
+        top.addView(lineValue(km, Mo2Colors.Running))
+        row.addView(top, matchWrap())
+        val bar = LinearLayout(this)
+        bar.background = rounded(Mo2Colors.RunningSoft, dp(4))
+        val share = (week.distanceKm / most).toFloat().coerceIn(0.02f, 1f)
+        bar.addView(View(this).apply { background = this@MainActivity.rounded(Mo2Colors.Running, dp(4)) }, LinearLayout.LayoutParams(0, dp(6), share))
+        bar.addView(View(this), LinearLayout.LayoutParams(0, dp(6), 1f - share))
+        row.addView(bar, matchWrap(top = Mo2Spacing.Sm))
+        if (open) plan.workouts.filter { it.week == index + 1 }.forEach { run ->
+            val line = LinearLayout(this)
+            line.addView(label(weekdayShortNames()[run.dayIndex - 1], Mo2Colors.Running, 14f, true), LinearLayout.LayoutParams(dp(44), LinearLayout.LayoutParams.WRAP_CONTENT))
+            line.addView(label(run.title, white, 14f, false), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            line.addView(label(training.formatKm(training.totalRunDistance(run)), muted, 14f, false))
+            row.addView(line, matchWrap(top = Mo2Spacing.Sm))
+        }
+        row.isFocusable = true
+        row.foreground = Mo2Drawables.rippleForeground(this, Mo2Colors.Ripple, 6)
+        row.contentDescription = "Semana ${index + 1}, $phase, $dates, $km, " + if (open) "aberta" else "fechada"
+        row.setOnClickListener {
+            draft.openWeek = if (open) -1 else index
+            render()
+        }
+        return row
+    }
+
+    /** Os sete dias da semana, com a musculacao antes da corrida. */
+    private fun weekDaysGroup(runs: Map<Int, RunningWorkout>, strength: Map<String, Int>, color: Int): View = lineGroup((1..7).map { day ->
+        val gym = plans.filter { strength[it.id] == day }.map(::strengthPlanName)
+        val run = runs[day]
+        val pill = label(weekdayShortNames()[day - 1], if (run != null) Mo2Colors.OnRunningSoft else if (gym.isEmpty()) muted else Mo2Colors.OnPrimarySoft, 14f, true)
+        pill.gravity = Gravity.CENTER
+        pill.background = rounded(if (run != null) Mo2Colors.RunningSoft else if (gym.isEmpty()) surface3 else Mo2Colors.PrimarySoft, dp(Mo2Radius.Pill))
+        pill.layoutParams = LinearLayout.LayoutParams(dp(52), dp(40))
+        val items = gym + listOfNotNull(run?.let { it.title + ", " + Mo2RaceForecastRules.distanceLabel(training.totalRunDistance(it)) })
+        lineRow(items.firstOrNull() ?: "Descanso", items.drop(1).joinToString("\n") { "Depois, " + it.replaceFirstChar(Char::lowercase) }, pill)
+    }, color)
+
+    private fun saveCycle(draft: CycleDraft, plan: Mo2CyclePlan) {
+        val waits = plan.request.startDay > training.dayKey()
+        val before = training.todayLoadLevel()
+        changeWithUndo(if (waits) "Ciclo salvo. Ele começa em " + formatDayForDisplay(plan.request.startDay) + "." else "Ciclo novo começado.") {
+            training.cycles.save(plan, cycleName(draft))
+            cycleDraft = null
+            if (!waits) {
+                training.clearActiveRun()
+                selectedRunId = ""
+                val after = training.todayLoadLevel()
+                if (before != after) resizeOpenSets(before, after)
+            }
+        }
+    }
+
+    /** Linha para criar o proximo ciclo ou ver o que ja esta guardado. */
+    private fun nextCycleLink(): View {
+        val next = training.cycles.next()
+            ?: return runningLink("Novo ciclo", if (training.cycles.waitsForRace()) "Montar o treino para a próxima prova" else "Montar o treino para uma prova", Mo2ActionIcon.Plus) { openNewCycle() }
+        return runningLink("Próximo ciclo", next.name + ", começa em " + formatDayForDisplay(next.request.startDay), Mo2ActionIcon.Calendar) { showNextCycleSheet(next) }
+    }
+
+    private fun showNextCycleSheet(next: Mo2NextCycle) {
+        val sheet = sheet(Mo2ActionIcon.Calendar, next.name, "Começa em " + longDate(next.request.startDay), Mo2Tone.Running)
+        sheet.add(lineGroup(listOf(
+            lineRow("Prova", "", null, lineValue(longDate(next.request.raceDay))),
+            lineRow("Distância", "", null, lineValue(Mo2RaceForecastRules.distanceLabel(next.request.distanceKm))),
+            lineRow("Tempo alvo", "", null, lineValue(raceTimeLabel(next.request.targetSeconds))),
+            lineRow("Treinos", "", null, lineValue(next.workouts.count { !it.isRace }.toString() + " em " + next.workouts.maxOf { it.week } + " semanas")),
+        )))
+        sheet.add(label("O plano atual continua até a prova. No dia do começo, o ciclo novo entra no lugar dele e o atual fica guardado.", muted, 14f, false), Mo2Spacing.Md)
+        sheet.actions(runAction("Refazer com a forma atual") {
+            sheet.dismiss()
+            openNewCycle(next)
+        }, tonalAction("Apagar este ciclo", Mo2Colors.Error) {
+            sheet.dismiss()
+            changeWithUndo("Próximo ciclo apagado.") { training.cycles.dropNext() }
+        })
+        sheet.show()
+    }
+
+    private fun showPastCyclesSheet() {
+        val sheet = sheet(Mo2ActionIcon.History, "Ciclos anteriores", "", Mo2Tone.Running)
+        sheet.add(lineGroup(training.cycles.past().map { cycle ->
+            lineRow(
+                cycle.name,
+                Mo2RaceForecastRules.distanceLabel(cycle.distanceKm) + " em " + longDate(cycle.raceDay) + "\n" + cycle.completed + " de " + cycle.total + " corridas feitas",
+                null, lineValue(raceTimeLabel(cycle.targetSeconds)),
+            )
+        }))
+        sheet.actions(runAction("Fechar") { sheet.dismiss() })
+        sheet.show()
+    }
+
+    /** Oferece a semana nova no ciclo em andamento. Nada muda sem a previa e o toque. */
+    private fun strengthWeekOffer(): View? {
+        if (training.cycles.followsRuns || prefs.getString("strength_follow_dismissed", "") == training.goalRaceDay()) return null
+        val change = training.cycles.rearrangement() ?: return null
+        val onSoft = Mo2Colors.OnRunningSoft
+        val box = heroBox(Mo2Colors.RunningSoft)
+        box.addView(label("Pernas longe da corrida", onSoft, 22f, true))
+        box.addView(label(
+            "Dá para reorganizar a semana: pernas em um dia sem corrida e a musculação sempre antes. Só os dias mudam, a partir de " +
+                formatDayForDisplay(change.firstMonday) + ".", onSoft, 14f, false,
+        ), matchWrap(top = Mo2Spacing.Xs))
+        box.addView(buttonParams(runAction("Ver como fica") { showStrengthWeekSheet(change) }))
+        box.addView(buttonParams(tonalAction("Agora não") {
+            prefs.edit().putString("strength_follow_dismissed", training.goalRaceDay()).apply()
+            render()
+        }))
+        return box
+    }
+
+    private fun showStrengthWeekSheet(change: Mo2CycleRearrangement) {
+        val sheet = sheet(Mo2ActionIcon.Swap, "Nova semana", "A partir de " + longDate(change.firstMonday), Mo2Tone.Running)
+        sheet.add(label("Como fica", white, 16f, true))
+        sheet.add(weekDaysGroup(change.runsAfter, change.strengthAfter, surface2), Mo2Spacing.Sm)
+        sheet.add(label("Como está hoje", white, 16f, true), Mo2Spacing.Lg)
+        sheet.add(weekDaysGroup(change.runsBefore, change.strengthBefore, surface2), Mo2Spacing.Sm)
+        sheet.add(label(
+            (if (change.runDays.isEmpty()) "As corridas ficam nos mesmos dias." else change.runDays.size.toString() + " corridas trocam de dia.") +
+                " Distâncias, ritmos e a prova não mudam. Esta semana continua igual.",
+            muted, 14f, false,
+        ), Mo2Spacing.Md)
+        sheet.actions(runAction("Usar esta semana") {
+            sheet.dismiss()
+            changeWithUndo("Semana reorganizada a partir de " + formatDayForDisplay(change.firstMonday) + ".") { training.cycles.applyRearrangement(change) }
+        }, tonalAction("Cancelar") { sheet.dismiss() })
+        sheet.show()
+    }
+
+    /** Linha em Metas para ligar ou desligar a musculacao em volta da corrida. */
+    private fun strengthFollowLink(): View? {
+        if (training.cycles.followsRuns) return runningLink("Dias da musculação", "Seguem as corridas da semana", Mo2ActionIcon.Swap) {
+            confirmAction(
+                title = "Voltar aos dias fixos?",
+                message = "A musculação volta aos dias escolhidos no plano, mesmo quando houver corrida no dia de pernas. As corridas não mudam.",
+                confirm = "Usar dias fixos", tone = Mo2Tone.Running, icon = Mo2ActionIcon.Swap,
+            ) {
+                changeWithUndo("Musculação em dias fixos.") { prefs.edit().remove(Mo2CycleStore.FollowKey).remove(Mo2CycleStore.WeekDaysKey).apply() }
+            }
+        }
+        val change = training.cycles.rearrangement() ?: return null
+        return runningLink("Dias da musculação", "Fixos. Toque para seguir a corrida", Mo2ActionIcon.Swap) { showStrengthWeekSheet(change) }
+    }
+
+    /** O que muda na musculacao quando uma corrida vai para outro dia. */
+    private fun strengthChangeText(weeks: Map<String, Map<String, Int>>): String = weeks.flatMap { (monday, days) ->
+        val now = training.cycles.strengthWeek(monday)
+        plans.mapNotNull { plan ->
+            val next = days[plan.id] ?: 0
+            if (next == (now[plan.id] ?: 0)) return@mapNotNull null
+            if (next == 0) strengthPlanName(plan) + " fica de fora: não sobra um dia sem corrida."
+            else strengthPlanName(plan) + " vai para " + formatDayForDisplay(training.addDays(monday, next - 1)) + ", " + training.weekdayNames()[next - 1].lowercase(Locale("pt", "BR")) + "."
+        }
+    }.joinToString("\n")
 
     private fun racePaceKmText(km: Double): String = training.loadInputText(km).replace('.', ',')
 
     /** Depois de um teste, oferece terminar alguns longoes em ritmo de prova. Nada muda sem o toque. */
     private fun racePaceOffer(): View? {
         if (prefs.contains(Mo2TrainingData.RACE_PACE_KEY)) return null
+        // O ciclo criado no app ja traz o ritmo de prova nos longoes que pedem isso.
+        if (runningPlan.any { run -> !run.isRace && run.stages.size > 1 && run.stages.last().title == Mo2RacePaceLongRuns.StageTitle }) return null
         val forecast = runningRaceForecast()
         val speed = Mo2RacePaceLongRuns.speedFor(forecast, goalTargetSeconds(), goalTargetDistanceKm()) ?: return null
         val evidenceDay = forecast!!.evidence.day
@@ -2875,6 +3401,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             14f,
             false,
         ))
+        box.addView(buttonParams(runAction("Criar novo ciclo") { openNewCycle() }))
         val history = actionButton("Abrir histórico", surface2, green)
         history.setOnClickListener { switchTab("history") }
         box.addView(buttonParams(history))
@@ -2963,11 +3490,14 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun showRunningGoalDialog() = showTargetTimeSheet()
 
-    private fun showTargetTimeSheet() {
-        val distance = goalTargetDistanceKm()
-        val current = goalTargetSeconds()
-        val sheet = sheet(Mo2ActionIcon.Target, "Tempo alvo", "Prova de " + goalDistanceLabel(), Mo2Tone.Running)
-        val hours = stepper("Horas", (current / 3600L).toString(), 1.0, 0.0, 6.0, tone = Mo2Tone.Running)
+    private fun showTargetTimeSheet() =
+        showTimeSheet("Tempo alvo", "Prova de " + goalDistanceLabel(), goalTargetSeconds(), goalTargetDistanceKm(), RaceSeconds) {
+            prefs.edit().putLong("running_goal_5k_seconds", it).apply()
+        }
+
+    private fun showTimeSheet(title: String, subtitle: String, current: Long, distance: Double, range: LongRange, onSave: (Long) -> Unit) {
+        val sheet = sheet(Mo2ActionIcon.Target, title, subtitle, Mo2Tone.Running)
+        val hours = stepper("Horas", (current / 3600L).toString(), 1.0, 0.0, (range.last / 3600L).toDouble(), tone = Mo2Tone.Running)
         val minutes = stepper("Min", (current % 3600L / 60L).toString(), 1.0, 0.0, 59.0, tone = Mo2Tone.Running)
         val seconds = stepper("Seg", (current % 60L).toString(), 5.0, 0.0, 59.0, tone = Mo2Tone.Running)
         val fields = listOf(hours, minutes, seconds)
@@ -2996,11 +3526,11 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         sheet.add(result, Mo2Spacing.Sm)
         sheet.actions(runAction("Salvar tempo") {
             val value = total()
-            if (value !in 900L..21600L) {
-                notice("Defina um tempo entre 15 minutos e 6 horas.")
+            if (value !in range) {
+                notice("Defina um tempo entre 15 minutos e " + if (range.last <= 3600L) "1 hora." else (range.last / 3600L).toString() + " horas.")
                 return@runAction
             }
-            prefs.edit().putLong("running_goal_5k_seconds", value).apply()
+            onSave(value)
             sheet.dismiss()
             render()
         })
@@ -3146,6 +3676,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             prefs.edit().putBoolean("running_full_plan_open", true).apply()
             render()
         })
+        group.addView(nextCycleLink())
         group.addView(runningLink("Ajustes da corrida", "Meta, ritmo e comandos de voz", Mo2ActionIcon.Filter) {
             prefs.edit().putBoolean("running_settings_open", true).apply()
             render()
@@ -3795,14 +4326,19 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val current = training.scheduledDayFor(workout)
         val sheet = sheet(Mo2ActionIcon.Calendar, "Reagendar", workout.title, Mo2Tone.Running)
         val chosen = label("", white, 19f, true)
+        val strengthChange = label("", Mo2Colors.OnRunningSoft, 14f, true)
         fun show(day: String) {
             chosen.text = runCatching {
                 SimpleDateFormat("EEEE, d 'de' MMMM", Locale("pt", "BR")).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day)!!)
             }.getOrDefault(day).replaceFirstChar { it.uppercase() }
+            val text = strengthChangeText(training.cycles.strengthAfterMove(workout, day))
+            strengthChange.text = text
+            strengthChange.visibility = if (text.isBlank()) View.GONE else View.VISIBLE
         }
         val picker = Mo2MonthPickerView(this, ::label, current, Mo2Tone.Running, ::show)
         show(current)
         sheet.add(chosen.apply { setPadding(dp(Mo2Spacing.Xs), 0, 0, 0) })
+        sheet.add(strengthChange, Mo2Spacing.Xs)
         sheet.add(picker, Mo2Spacing.Sm)
         val moved = training.safeObject("running_schedule_overrides").has(workout.id)
         sheet.actions(
@@ -3822,7 +4358,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val overrides = training.safeObject("running_schedule_overrides")
         overrides.put(workout.id, day)
         selectedRunId = workout.id
+        val strength = training.cycles.strengthAfterMove(workout, day)
         prefs.edit()
+            .also { training.cycles.saveStrengthWeeks(it, strength) }
             .putString("running_schedule_overrides", overrides.toString())
             .putString("selected_run_id", workout.id)
             .apply()
@@ -3833,7 +4371,12 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun clearRunningWorkoutSchedule(workout: RunningWorkout) {
         val overrides = training.safeObject("running_schedule_overrides")
         overrides.remove(workout.id)
-        prefs.edit().putString("running_schedule_overrides", overrides.toString()).apply()
+        val original = runningPlan.firstOrNull { it.id == workout.id }?.scheduledDate?.takeIf(training::isValidDayKey)
+            ?.let { training.addDays(it, prefs.getInt("running_goal_schedule_shift_days", 0)) }
+        val strength = original?.let { training.cycles.strengthAfterMove(workout, it) }.orEmpty()
+        prefs.edit().putString("running_schedule_overrides", overrides.toString())
+            .also { training.cycles.saveStrengthWeeks(it, strength) }
+            .apply()
         notice("Data original do plano restaurada.")
         render()
     }
@@ -4383,15 +4926,16 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val activities = mutableListOf<PlannedActivity>()
         runningPlan.filter { it.week == week }.forEach { workout ->
             activities.add(PlannedActivity(
-                workout.dayIndex,
+                dayIndexFor(training.scheduledDayFor(workout)) ?: workout.dayIndex,
                 workout.title,
                 training.formatKm(training.totalRunDistance(workout)) + " · " + workout.stages.size + (if (workout.stages.size == 1) " etapa" else " etapas"),
                 true,
             ))
         }
         plans.forEachIndexed { index, plan ->
+            if (!training.hasStrengthThisWeek(plan)) return@forEachIndexed
             activities.add(PlannedActivity(
-                training.workoutPlanDayIndex(plan, index),
+                training.strengthDay(plan, index),
                 strengthPlanName(plan),
                 plan.exercises.size.toString() + " exercícios",
                 false,
@@ -4528,7 +5072,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val box = heroBox()
         val top = LinearLayout(this)
         top.gravity = Gravity.CENTER_VERTICAL
-        top.addView(workoutInfoChip(training.weekdayNames()[training.workoutPlanDayIndex(plan, planIndex) - 1], surface, onSoft))
+        top.addView(workoutInfoChip(training.weekdayNames()[training.strengthDay(plan, planIndex) - 1], surface, onSoft))
         top.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         val edit = workoutIconButton(Mo2ActionIcon.Edit, onSoft, surface, "Editar treino")
         edit.setOnClickListener { showPlanWorkoutEditorSheet(planIndex) }
@@ -4640,6 +5184,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         sheet.add(focus, Mo2Spacing.Sm)
         sheet.section("Dia da semana")
         sheet.add(weekdaySelector(selectedDay) { day -> selectedDay = day }, Mo2Spacing.Sm)
+        if (training.cycles.followsRuns) sheet.add(label("Dia preferido. O app muda na semana em que ele atrapalhar a corrida.", muted, 14f, false), Mo2Spacing.Sm)
         val card = workoutHomeCardOption(plan.homeCardKey, planIndex)
         val preview = ImageView(this)
         Mo2Photos.into(preview, card.imageRes)
@@ -8193,7 +8738,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             val already = plan.exercises.any {
                 it.catalogExerciseId == exercise.id || training.normalized(it.name) == training.normalized(exercise.name)
             }
-            val day = label(weekdayShortNames()[training.workoutPlanDayIndex(plan, index) - 1], Mo2Colors.OnPrimarySoft, 14f, true)
+            val day = label(weekdayShortNames()[training.strengthDay(plan, index) - 1], Mo2Colors.OnPrimarySoft, 14f, true)
             day.gravity = Gravity.CENTER
             day.background = rounded(Mo2Colors.PrimarySoft, dp(Mo2Radius.Pill))
             day.layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
@@ -8557,10 +9102,13 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val group = LinearLayout(this)
         group.orientation = LinearLayout.VERTICAL
         group.addView(runningLink("Corrida", runningPlan.size.toString() + " sessões no ciclo", Mo2ActionIcon.Calendar) { switchTab("running") })
+        group.addView(nextCycleLink())
+        if (training.cycles.past().isNotEmpty()) group.addView(runningLink("Ciclos anteriores", "Provas e corridas feitas", Mo2ActionIcon.History) { showPastCyclesSheet() })
         group.addView(runningLink("Musculação", plans.size.toString() + " treinos por semana", Mo2ActionIcon.Dumbbell) {
             prefs.edit().putString("plan_editor_mode", "strength").apply()
             switchTab("plan_editor")
         })
+        strengthFollowLink()?.let(group::addView)
         val marked = training.lightWeeks().filter { it >= currentMonday() }.sorted()
         group.addView(runningLink(
             "Semanas leves",
@@ -8801,7 +9349,10 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 .remove("selected_run_id")
         }
         training.clearActiveRun()
-        notice("Data da prova atualizada e ciclo reposicionado.")
+        notice(
+            if (training.cycles.refitNext()) "Data da prova atualizada e ciclo reposicionado."
+            else "Data atualizada. O próximo ciclo não cabe mais depois desta prova: refaça ou apague em Metas.", long = true,
+        )
         render()
     }
 
@@ -10972,17 +11523,17 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun exerciseNamesPlannedForSelectedWorkoutDay(): List<String> {
         val planIndex = selectedPlanIndex.coerceIn(plans.indices)
-        val selectedDay = training.workoutPlanDayIndex(plans[planIndex], planIndex)
+        val selectedDay = training.strengthDay(plans[planIndex], planIndex)
         return plans.mapIndexed { index, plan -> index to plan }
-            .filter { (index, plan) -> training.workoutPlanDayIndex(plan, index) == selectedDay }
+            .filter { (index, plan) -> training.strengthDay(plan, index) == selectedDay }
             .flatMap { (_, plan) -> plan.exercises.map(ExercisePlan::name) }
     }
 
     private fun catalogIdsPlannedForSelectedWorkoutDay(): Set<String> {
         val planIndex = selectedPlanIndex.coerceIn(plans.indices)
-        val selectedDay = training.workoutPlanDayIndex(plans[planIndex], planIndex)
+        val selectedDay = training.strengthDay(plans[planIndex], planIndex)
         return plans.mapIndexed { index, plan -> index to plan }
-            .filter { (index, plan) -> training.workoutPlanDayIndex(plan, index) == selectedDay }
+            .filter { (index, plan) -> training.strengthDay(plan, index) == selectedDay }
             .flatMap { (_, plan) -> plan.exercises }
             .mapNotNull(training::catalogMatchForWorkoutExercise)
             .map(CatalogExercise::id)
@@ -12365,7 +12916,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun goalTargetSeconds(): Long {
         return prefs.getLong("running_goal_5k_seconds", Mo2FiveKmPlan.TargetSeconds)
-            .coerceIn(900L, 21600L)
+            .coerceIn(RaceSeconds)
     }
 
     private fun goalTitle(): String {
@@ -12422,6 +12973,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             return
         }
         if (shownPage?.depth == 1) {
+            cycleDraft = null
             prefs.edit()
                 .putBoolean("running_detail_open", false)
                 .putBoolean("running_full_plan_open", false)
@@ -12436,6 +12988,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
     private fun switchTab(tab: String) {
         currentTab = tab
+        if (tab != "running") cycleDraft = null
         // Exercicios sempre abre pela lista.
         catalogTrail.clear()
         prefs.edit().putString("current_tab", tab).remove("catalog_selected").apply()

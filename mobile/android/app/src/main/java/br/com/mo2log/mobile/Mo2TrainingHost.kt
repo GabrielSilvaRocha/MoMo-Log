@@ -55,6 +55,8 @@ class Mo2TrainingHost private constructor(private val app: Context) {
 
     init {
         session.pauseInterruptedRun()
+        // O relogio pode abrir antes do app no dia em que o ciclo novo comeca.
+        session.cycles.startDue()
         session.restoreSelection()
         watchLink.findWatch { if (it) publishSoon() }
     }
