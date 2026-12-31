@@ -32,6 +32,8 @@ object Mo2RaceForecastRules {
     const val MinimumHardKm = 1.5
     private const val ReferenceDistanceKm = 5.0
     private const val RiegelExponent = 1.06
+    private const val LongExponent = 1.08
+    private const val HalfKm = 21.1
     private const val EvidenceDays = 56L
     private const val FreshTestDays = 28L
     private const val MinimumEvidenceKm = 3.0
@@ -41,7 +43,7 @@ object Mo2RaceForecastRules {
 
     /** Uma corrida so entra nas estimativas quando o equivalente em 5 km fica entre 15 min e 2 h. */
     fun isPlausibleRun(distanceKm: Double, paceSecondsPerKm: Long): Boolean {
-        if (distanceKm !in 1.0..20.0 || paceSecondsPerKm <= 0L) return false
+        if (distanceKm !in 1.0..45.0 || paceSecondsPerKm <= 0L) return false
         return riegel(distanceKm, paceSecondsPerKm, ReferenceDistanceKm).roundToLong() in 900L..7200L
     }
 
@@ -97,7 +99,7 @@ object Mo2RaceForecastRules {
 
     /** Tempo em [distanceKm] que equivale a meta da prova. */
     fun equivalentSeconds(targetSeconds: Long, targetDistanceKm: Double, distanceKm: Double): Long =
-        (targetSeconds * (distanceKm / targetDistanceKm).pow(RiegelExponent)).roundToLong()
+        (targetSeconds * effort(distanceKm) / effort(targetDistanceKm)).roundToLong()
 
     fun distanceLabel(distanceKm: Double): String {
         val hundredths = (distanceKm * 100.0).roundToInt()
@@ -113,5 +115,10 @@ object Mo2RaceForecastRules {
         runCatching { ChronoUnit.DAYS.between(LocalDate.parse(from), LocalDate.parse(to)) }.getOrNull()
 
     private fun riegel(distanceKm: Double, paceSecondsPerKm: Long, targetDistanceKm: Double): Double =
-        paceSecondsPerKm * distanceKm * (targetDistanceKm / distanceKm).pow(RiegelExponent)
+        paceSecondsPerKm * distanceKm * effort(targetDistanceKm) / effort(distanceKm)
+
+    /** Depois da meia maratona o ritmo cai mais do que a formula comum preve. */
+    private fun effort(distanceKm: Double): Double =
+        if (distanceKm <= HalfKm) distanceKm.pow(RiegelExponent)
+        else HalfKm.pow(RiegelExponent) * (distanceKm / HalfKm).pow(LongExponent)
 }

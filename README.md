@@ -4,7 +4,7 @@ Mo² LOG é uma aplicação de treino híbrido para musculação e corrida.
 
 ## Estado atual
 
-- Android nativo pessoal: v13.7.3.
+- Android nativo pessoal: v13.8.0.
 - Dados no Google Drive de cada pessoa, com copia no celular para uso sem internet; sem PC ou backend.
 - Musculacao, corrida guiada, catalogo, historico editavel, estatisticas, metas, coach e backup JSON ativos.
 - Redesign do Figma consolidado no Android nativo e mantido na branch `main`.
@@ -762,6 +762,16 @@ Use o botão **Entrar como Demo Local**. Não há senha demo versionada no repos
 - A musculacao que cair na vespera da prova configurada vira descanso total na semana, na missao do dia e na meta semanal.
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
+
+## v13.8.0 - Ciclos de corrida criados no app
+
+- O app cria ciclos de corrida para uma prova de 5 a 42,2 km: data, distancia, tempo alvo, dias de corrida e ponto de partida. As regras estao em `docs/product/ciclos-de-corrida.md` e rodam no aparelho.
+- Antes de salvar ha uma previa com a semana modelo e todas as semanas. Prazo curto vira aviso, com outra distancia ou data que cabe.
+- Com uma prova pela frente, o ciclo novo fica guardado e comeca na segunda-feira depois dela. O plano que sai fica em Metas > Ciclos anteriores.
+- A musculacao pode seguir a corrida: pernas nunca no dia de uma corrida e, no mesmo dia, musculacao antes. Mudar uma corrida de data mostra e ajusta a musculacao da semana.
+- O ciclo em andamento recebe a oferta da semana nova, com previa e Desfazer. So os dias mudam.
+- A previsao aceita corridas de ate 45 km e e mais conservadora acima da meia maratona. O tempo alvo vai ate 8 horas.
+- Android usa versionCode 1380 e versionName 13.8.0 no celular; o relogio segue na 13.3.3.
 
 ## v13.7.3 - Ultima vez dentro de cada serie
 

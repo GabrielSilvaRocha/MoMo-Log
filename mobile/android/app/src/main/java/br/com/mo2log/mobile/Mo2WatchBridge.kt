@@ -156,7 +156,9 @@ class Mo2WatchBridge(private val session: Mo2TrainingSession) {
 
     private fun planIndicesForToday(open: Boolean): List<Int> {
         val today = if (session.isRaceEve(session.dayKey())) emptyList()
-        else session.plans.indices.filter { session.workoutPlanDayIndex(session.plans[it], it) == session.todayWeekday() }
+        else session.plans.indices.filter {
+            session.hasStrengthThisWeek(session.plans[it]) && session.strengthDay(session.plans[it], it) == session.todayWeekday()
+        }
         val current = session.selectedPlanIndex.coerceIn(session.plans.indices)
         return if (open && session.isStrengthInProgress() && current !in today) listOf(current) + today else today
     }
