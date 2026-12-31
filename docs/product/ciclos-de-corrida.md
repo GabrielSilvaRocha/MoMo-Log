@@ -31,7 +31,7 @@ Distâncias no meio ficam em proporção. O mínimo de semanas cresce quando a m
 
 ## Musculação em volta da corrida
 
-1. Pernas nunca no dia de uma corrida, nem nos 3 dias antes da prova.
+1. Pernas nunca no dia de uma corrida, nem dos 3 dias antes até 2 dias depois da prova. A véspera, o dia da prova e o dia seguinte não têm musculação.
 2. No dia seguinte ao de pernas, só descanso ou corrida leve, quando couber.
 3. Treino forte e longão em dias sem musculação, quando couber.
 4. No mesmo dia, a musculação vem antes da corrida.

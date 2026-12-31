@@ -58,6 +58,23 @@ class Mo2WeekArrangerTest {
     }
 
     @Test
+    fun theDayAfterTheRaceIsForRest() {
+        val saturday = Mo2WeekArranger.arrange(runs(1 to Easy, 2 to Easy, 4 to Easy, 6 to Race), abc, moveRuns = false, raceDay = 6)
+        assertTrue(saturday.strength.values.none { it in 5..7 })
+        val sundayBefore = Mo2WeekArranger.arrange(emptyList(), listOf(abc[0].copy(day = 1), abc[2].copy(day = 2)), moveRuns = false, raceDay = 0)
+        assertTrue(sundayBefore.strength.getValue("A") > 1)
+        assertTrue(sundayBefore.strength.getValue("C") > 2)
+    }
+
+    @Test
+    fun aGentleProgressionStillCountsAsHard() {
+        fun run(vararg stages: Pair<Double, Double>) =
+            RunningWorkout("x", 1, "", 1, "", "", "", stages.map { RunningStage("Trecho", it.first, it.second, "") })
+        val week = listOf(run(12.0 to 8.4), run(5.0 to 8.8), run(3.0 to 9.0, 3.0 to 9.7), run(4.5 to 8.6))
+        assertEquals(listOf(Long, Easy, Hard, Easy), Mo2WeekArranger.kinds(week))
+    }
+
+    @Test
     fun doneStrengthStaysAndNothingMovesToThePast() {
         val week = Mo2WeekArranger.arrange(
             fourRuns, listOf(abc[0].copy(fixed = true), abc[1].copy(day = 4), abc[2]), moveRuns = false, firstDay = 4,
