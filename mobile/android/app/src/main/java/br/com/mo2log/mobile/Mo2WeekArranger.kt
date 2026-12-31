@@ -30,7 +30,7 @@ object Mo2WeekArranger {
     private const val SameDayStrength = 500
     private const val HardWithStrength = 300
     private const val HardNeighbours = 200
-    private const val LegsAfterTuneUp = 200
+    private const val LegsNearTuneUp = 400
     private const val NewWeekend = 40
     private const val MoveRun = 5
     private const val MoveStrength = 3
@@ -43,6 +43,7 @@ object Mo2WeekArranger {
      * @param raceDay dia da prova principal, contado desta segunda-feira: 0 e o domingo anterior, 8 a segunda seguinte
      * @param nextMonday tipo da corrida da segunda seguinte, para nao fazer pernas na vespera de um longao
      * @param previousRaceDay a prova principal que acabou de passar, contada do mesmo jeito
+     * @param tuneUpDays provas de preparo desta semana e das vizinhas, contadas do mesmo jeito
      * @param firstDay primeiro dia que ainda pode receber um treino mudado de lugar
      */
     fun arrange(
@@ -53,6 +54,7 @@ object Mo2WeekArranger {
         nextMonday: Mo2RunKind? = null,
         firstDay: Int = 1,
         previousRaceDay: Int? = null,
+        tuneUpDays: List<Int> = emptyList(),
     ): Mo2ArrangedWeek {
         var bestCost = Int.MAX_VALUE
         var best: Mo2ArrangedWeek? = null
@@ -82,7 +84,7 @@ object Mo2WeekArranger {
                 }
                 val candidates = (1..7).filter { it == slot.day || it >= firstDay }.sortedBy { abs(it - slot.day) }
                 for (day in candidates) {
-                    var step = dayCost(slot, day, kinds, listOfNotNull(previousRaceDay, raceDay), nextMonday, weekendUsed)
+                    var step = dayCost(slot, day, kinds, listOfNotNull(previousRaceDay, raceDay), tuneUpDays, nextMonday, weekendUsed)
                     if (step >= Forbidden) continue
                     if ((0 until index).any { days[it] == day }) step += SameDayStrength
                     days[index] = day
@@ -101,6 +103,7 @@ object Mo2WeekArranger {
         day: Int,
         kinds: Map<Int, List<Mo2RunKind>>,
         raceDays: List<Int>,
+        tuneUpDays: List<Int>,
         nextMonday: Mo2RunKind?,
         weekendUsed: Boolean,
     ): Int {
@@ -112,7 +115,8 @@ object Mo2WeekArranger {
         if (slot.legs) {
             if (today.isNotEmpty() || raceDays.any { it - day in -LegsDaysAfterRace..LegsRestDays }) return Forbidden
             if (isDemanding(tomorrow) || Mo2RunKind.Race in tomorrow) cost += AfterLegs
-            if (Mo2RunKind.Race in kinds[day - 1].orEmpty()) cost += LegsAfterTuneUp
+            // Perto de uma prova de preparo, so quando nao houver outro dia.
+            if (tuneUpDays.any { it - day in -LegsDaysAfterRace..LegsRestDays }) cost += LegsNearTuneUp
         } else if (isDemanding(today)) {
             cost += HardWithStrength
         }

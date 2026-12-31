@@ -118,7 +118,10 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
         val runs = slots(runsOf(monday, plan)) { run -> overrides.has(run.id) || data.isRunWorkoutCompleted(run) }
         val nextMonday = slots(runsOf(data.addDays(monday, 7), plan)) { true }.firstOrNull { it.day == 1 }?.kind
         fun near(day: String?) = day?.takeIf(data::isValidDayKey)?.let { data.signedDaysBetween(monday, it) }?.toInt()?.plus(1)?.takeIf { it in -1..10 }
-        return Mo2WeekArranger.arrange(runs, strength, moveRuns, near(raceDay), nextMonday, firstDay, near(prefs.getString(PreviousRaceKey, null)))
+        return Mo2WeekArranger.arrange(
+            runs, strength, moveRuns, near(raceDay), nextMonday, firstDay, near(prefs.getString(PreviousRaceKey, null)),
+            plan.filter { it.first.isTuneUp }.mapNotNull { near(it.second) },
+        )
     }
 
     /**

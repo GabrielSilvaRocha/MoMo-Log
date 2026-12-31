@@ -43,9 +43,9 @@ O dia salvo no plano de musculação não é alterado: ele vira a preferência. 
 
 - **Principal:** cada uma tem a sua preparação, que começa na segunda-feira depois da prova anterior e parte da maior corrida e da maior semana dos 30 dias anteriores. A primeira precisa de 14 dias; entre duas principais, no mínimo 7.
 - **Curta antes de longa:** a base da primeira já cresce pensando na segunda, dentro do aumento seguro. A redução continua sendo a da prova mais próxima.
-- **Preparo:** substitui o treino forte da semana. A véspera e os dias de descanso (1 até 16 km, 3 até 30 km, 6 acima disso) ficam sem corrida; treino forte a menos de 3 dias vira leve; longão em dia de descanso vai para o lugar do treino forte da semana dele. Se um longão saiu, os seguintes encurtam para o aumento seguro.
+- **Preparo:** substitui o treino forte da semana. A véspera e os dias de descanso (1 até 16 km, 3 até 30 km, 6 acima disso) ficam sem corrida; treino forte a menos de 3 dias vira leve; longão em dia de descanso anda até 3 dias, para não encostar no seguinte, e o treino forte dessa semana sai, deixando o dia livre para pernas; sem um dia assim, o longão sai. Se um longão saiu, os seguintes encurtam para o aumento seguro.
 - **Preparo a menos de 7 dias de uma principal:** corrida em ritmo leve, e não conta para a previsão.
-- **Pernas** ficam longe da prova principal que passou, mesmo com o plano já na seguinte.
+- **Pernas** evitam os 3 dias antes e os 2 dias depois de uma prova de preparo, quando houver outro dia livre. Elas também ficam longe da prova principal que passou, mesmo com o plano já na seguinte.
 - **Plano em andamento:** as provas de preparo podem entrar, mudar e sair. O que elas tiram fica guardado e volta. Corridas feitas ou de dias passados nunca mudam.
 - **Data da principal:** em um ciclo criado no app, os treinos são refeitos a partir da segunda-feira seguinte. Em plano de fora, ou com a prova perto demais, o plano inteiro anda junto com a data, como antes.
 

@@ -19,13 +19,15 @@ data class Mo2TuneUp(
  * Encaixa uma prova de preparo em um plano pronto, mexendo so nos dias em volta:
  * 1. ela substitui o treino forte da semana;
  * 2. a vespera e os dias seguintes ficam sem corrida;
- * 3. treino forte a menos de tres dias vira corrida leve, e longao em dia de descanso troca de lugar;
+ * 3. treino forte a menos de tres dias vira corrida leve, e longao em dia de descanso anda ate tres dias, para nao
+ *    encostar no seguinte; sem dia assim, ele sai;
  * 4. a menos de uma semana da prova principal, e corrida em ritmo leve;
  * 5. se um longao saiu, os seguintes encurtam para o aumento continuar seguro.
  */
 object Mo2TuneUps {
     private const val LongRaceKm = 15.0
     private const val NearDays = 2L
+    private const val MostLongMove = 3L
     private const val MostEasyKm = 6.0
     private const val DefaultEasySpeed = 8.0
 
@@ -103,12 +105,15 @@ object Mo2TuneUps {
                 val seat = runs.filter { run ->
                     val day = date(run)
                     isFree(run) && run !in replaced && (away(day) >= rest + NearDays || away(day) <= -NearDays - 1L) &&
+                        abs(ChronoUnit.DAYS.between(date(long), day)) <= MostLongMove &&
                         mainDays.none { abs(ChronoUnit.DAYS.between(LocalDate.parse(it), day)) < Mo2SeasonPlanner.MainGapDays }
-                }.sortedBy(dayOf).let { seats -> seats.lastOrNull { kindOf[it.id] == Mo2RunKind.Hard } ?: seats.lastOrNull() }
+                }.maxByOrNull { abs(away(date(it))) }
                 if (seat != null) {
                     replaced += seat
                     val day = date(seat)
                     added += long.copy(id = long.id + "-dia", scheduledDate = day.toString(), dayIndex = day.dayOfWeek.value, dayName = seat.dayName)
+                    // Prova e longao ja bastam para estes dias, e o dia livre serve para pernas.
+                    replaced += runs.filter { isFree(it) && it !in replaced && kindOf[it.id] == Mo2RunKind.Hard }
                 }
             }
         }

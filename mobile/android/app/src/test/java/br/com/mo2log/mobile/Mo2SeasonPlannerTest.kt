@@ -37,6 +37,8 @@ class Mo2SeasonPlannerTest {
         assertEquals(runs.size, runs.map { it.id }.toSet().size)
         assertEquals(runs.size, runs.map { it.scheduledDate }.toSet().size)
         assertTrue(runs.none { between("2027-07-04", it.scheduledDate) in 1..3 })
+        val short = Mo2SeasonPlanner.build(base(), listOf(race("2027-07-04", 21.1), race("2027-09-19", 10.0)), strength)[1].plan.weeks
+        assertTrue(short.toString(), short[1].distanceKm <= short[2].distanceKm + 0.5)
     }
 
     @Test
@@ -61,11 +63,12 @@ class Mo2SeasonPlannerTest {
         val week = part.plan.workouts.filter { it.week == tuneUp.week }
         assertTrue(Mo2WeekArranger.kinds(week).none { it == Mo2RunKind.Hard })
         assertTrue(part.plan.workouts.none { it.scheduledDate in listOf("2027-05-29", "2027-05-31") })
-        // O longao de segunda, dia de descanso, passa para o dia do treino forte daquela semana.
+        // O longao de segunda, dia de descanso, vai para quinta: quatro dias depois da prova e antes do longao seguinte.
         val long = plain.workouts.single { it.scheduledDate == "2027-05-31" }
         val moved = part.plan.workouts.single { it.id == long.id + "-dia" }
         assertEquals(long.stages, moved.stages)
-        assertTrue(between("2027-05-30", moved.scheduledDate) >= 3)
+        assertEquals("2027-06-03", moved.scheduledDate)
+        assertTrue(Mo2WeekArranger.kinds(part.plan.workouts.filter { it.week == tuneUp.week + 1 }).none { it == Mo2RunKind.Hard })
         // Fora das semanas vizinhas, nada muda.
         assertEquals(plain.workouts.filter { abs(it.week - tuneUp.week) > 1 }, part.plan.workouts.filter { abs(it.week - tuneUp.week) > 1 })
         assertEquals(plain.workouts, Mo2TuneUps.removeAll(part.plan.workouts, part.tuneUps, start, emptySet(), RunningWorkout::scheduledDate))
@@ -117,6 +120,7 @@ class Mo2SeasonPlannerTest {
                 for (run in runs) {
                     assertEquals(where, LocalDate.parse(run.scheduledDate).dayOfWeek.value, run.dayIndex)
                     val away = between(prep.scheduledDate, run.scheduledDate)
+                    if (run.id.endsWith("-dia")) assertTrue("$where ${run.scheduledDate}", runs.none { it.stages.sumOf { s -> s.distanceKm } >= 0.9 * km(run) && !it.isAnyRace && between(run.scheduledDate, it.scheduledDate) in 1..3 && it.title.startsWith("Long") })
                     assertFalse("$where ${run.scheduledDate}", away == -1L || away in 1..(if (prepKm > 16.0) 3 else 1))
                 }
                 parts.forEach { part ->

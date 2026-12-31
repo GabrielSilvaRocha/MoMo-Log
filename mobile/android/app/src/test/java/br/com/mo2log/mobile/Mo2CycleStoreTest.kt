@@ -229,6 +229,7 @@ class Mo2CycleStoreTest {
             assertEquals(edit.weeks.first { it.monday == monday }.strengthAfter, week)
             val legs = data.addDays(monday, week.getValue("c") - 1)
             assertFalse(data.runningPlan.any { data.scheduledDayFor(it) == legs })
+            assertEquals(if (monday == "2027-02-08") 3 else 5, week["c"])
         }
         store.apply(store.editTuneUps(emptyList()))
         assertEquals(before, data.runningPlan)

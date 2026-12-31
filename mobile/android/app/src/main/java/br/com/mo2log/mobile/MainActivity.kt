@@ -2863,7 +2863,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val (days, longDay) = cycles.usualDays()
         val draft = CycleDraft(
             id = "cycle-" + System.currentTimeMillis(),
-            races = if (saved) cycles.upcomingRaces().map(::raceDraft) else emptyList(),
+            races = if (saved) cycles.upcomingRaces().map { raceDraft(it, request?.fiveKmSeconds ?: base.fiveKmSeconds) } else emptyList(),
             runDays = request?.runDays ?: days,
             longDay = request?.longDay ?: longDay,
             longestKm = base.longestKm,
@@ -2881,18 +2881,26 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val cycles = training.cycles
         val base = cycles.baseline()
         val draft = CycleDraft(
-            "", cycles.openTuneUps().map(::raceDraft), emptySet(), 1, base.longestKm, base.weeklyKm, base.fiveKmSeconds, base.source, tuneUpsOnly = true,
+            "", cycles.openTuneUps().map { raceDraft(it, base.fiveKmSeconds) }, emptySet(), 1, base.longestKm, base.weeklyKm, base.fiveKmSeconds, base.source, tuneUpsOnly = true,
         )
         if (draft.races.isEmpty()) draft.editing = RaceDraft(main = false)
         cycleDraft = draft
         switchTab("running")
     }
 
-    private fun raceDraft(race: Mo2CycleRace) =
-        RaceDraft(race.name.takeIf { it != race.copy(name = "").label }.orEmpty(), race.day, race.distanceKm, race.targetSeconds, race.main)
+    /** Um tempo alvo igual a previsao de quando foi salvo continua acompanhando a previsao. */
+    private fun raceDraft(race: Mo2CycleRace, fiveKmSeconds: Long) = RaceDraft(
+        race.name.takeIf { it != race.copy(name = "").label }.orEmpty(), race.day, race.distanceKm,
+        race.targetSeconds.takeIf { it != predictedTarget(fiveKmSeconds, race.distanceKm) }, race.main,
+    )
 
-    private fun CycleDraft.target(race: RaceDraft): Long =
-        race.targetSeconds ?: (Mo2CyclePlanner.predictedSeconds(fiveKmSeconds, race.distanceKm) + 59L) / 60L * 60L
+    private fun predictedTarget(fiveKmSeconds: Long, distanceKm: Double): Long = (Mo2CyclePlanner.predictedSeconds(fiveKmSeconds, distanceKm) + 59L) / 60L * 60L
+
+    private fun CycleDraft.target(race: RaceDraft): Long = race.targetSeconds ?: predictedTarget(fiveKmSeconds, race.distanceKm)
+
+    /** Provas principais em volta das de preparo desta lista. */
+    private fun CycleDraft.mainDays(): List<String> =
+        races.filter { it.main }.map { it.day } + listOfNotNull(training.goalRaceDay().takeIf { training.hasRaceCycle() })
 
     private fun CycleDraft.race(race: RaceDraft) = Mo2CycleRace(race.day, race.distanceKm, target(race), race.name, race.main)
 
@@ -2951,7 +2959,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             val race = draft.race(item)
             lineRow(
                 race.label, listOf(raceKindText(race), longDate(race.day)).joinToString(" · ") + "\n" +
-                    Mo2RaceForecastRules.distanceLabel(race.distanceKm) + ", meta " + raceTimeLabel(race.targetSeconds),
+                    Mo2RaceForecastRules.distanceLabel(race.distanceKm) +
+                    if (race.main || Mo2TuneUps.isRaced(race, draft.mainDays())) ", meta " + raceTimeLabel(race.targetSeconds) else ", em ritmo leve",
                 iconCircle(if (race.main) Mo2ActionIcon.Target else Mo2ActionIcon.Chart, Mo2Tone.Running, 44), Mo2Components.chevron(this),
             ) {
                 draft.editing = item.copy()
@@ -3325,7 +3334,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     }
 
     /** Prova de preparo mais longa do que o corpo ja aguenta ate la. */
-    private fun tuneUpWarnings(part: Mo2SeasonPart): List<String> = part.tuneUps.mapNotNull { tuneUp ->
+    private fun tuneUpWarnings(part: Mo2SeasonPart): List<String> = part.tuneUps.filter { Mo2TuneUps.isRaced(it.race, listOfNotNull(part.plan.request.previousRaceDay, part.race.day)) }.mapNotNull { tuneUp ->
         tuneUpWarning(tuneUp.race, part.plan.workouts.filter { it.scheduledDate < tuneUp.race.day }.maxOfOrNull(training::totalRunDistance), part.plan.request.longestKm)
     }
 
@@ -3341,7 +3350,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val edit = draft.edit ?: return
         val races = draft.cycleRaces()
         if (edit.weeks.isEmpty()) screen.addView(label("Nada muda no plano.", muted, 16f, false))
-        races.mapNotNull { race ->
+        races.filter { Mo2TuneUps.isRaced(it, listOf(training.goalRaceDay())) }.mapNotNull { race ->
             val before = runningPlan.filter { !it.isAnyRace && training.scheduledDayFor(it) in training.dayKey()..race.day }.maxOfOrNull(training::totalRunDistance)
             tuneUpWarning(race, before, training.longestRecentRun() ?: 0.0)
         }.forEach { screen.addView(label(it, Mo2Colors.Warning, 14f, true), matchWrap(top = Mo2Spacing.Sm)) }
@@ -3549,15 +3558,20 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 if (edit.droppedTuneUps.isEmpty()) "" else " Sai do ciclo a prova de preparo de " + edit.droppedTuneUps.joinToString(" e ") { formatDayForDisplay(it.day) } + ".",
             muted, 14f, false,
         ), Mo2Spacing.Md)
+        val runBefore = edit.kilometersBefore / edit.runsBefore.coerceAtLeast(1)
+        val runAfter = edit.kilometersAfter / edit.runsAfter.coerceAtLeast(1)
+        if (runAfter < runBefore * 0.8) sheet.add(label(
+            "As corridas ficam mais curtas porque o ciclo parte do que você correu nos últimos 30 dias e aumenta aos poucos.", Mo2Colors.Warning, 14f, true,
+        ), Mo2Spacing.Sm)
+        val later = training.cycles.upcomingRaces()
+        val fits = later.isEmpty() || Mo2SeasonPlanner.problem(later, training.addDays(Mo2TrainingLoad.mondayOf(day) ?: day, 7)) == null
         sheet.actions(runAction("Refazer o ciclo") {
             sheet.dismiss()
-            var fits = true
-            changeWithUndo("Ciclo refeito para " + formatDayForDisplay(day) + ".") {
+            changeWithUndo(if (fits) "Ciclo refeito para " + formatDayForDisplay(day) + "." else NextCycleOut) {
                 training.cycles.apply(edit)
                 selectedRunId = ""
-                fits = training.cycles.refitNext()
+                training.cycles.refitNext()
             }
-            if (!fits) notice(NextCycleOut, long = true)
         }, tonalAction("Cancelar") { sheet.dismiss() })
         sheet.show()
     }

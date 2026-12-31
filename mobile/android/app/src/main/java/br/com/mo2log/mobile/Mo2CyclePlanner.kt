@@ -229,8 +229,10 @@ object Mo2CyclePlanner {
                 index < recovery -> {
                     val step = (recovery - index).coerceAtMost(3)
                     val share = if (recovery == 1) 0.6 else listOf(0.75, 0.6, 0.4)[step - 1]
+                    // Uma prova longa enche a semana dela; a recuperacao segue o que a proxima prova pede.
+                    val volume = minOf(recentWeek, profile.weekKm)
                     val long = half(minOf(profile.longKm, 10.0, recentLong) * listOf(1.0, 0.8, 0.6)[step - 1] * if (recovery == 1) 0.7 else 1.0)
-                    Target(monday, Mo2CyclePhase.Recovery, false, long, recentWeek * share)
+                    Target(monday, Mo2CyclePhase.Recovery, false, long, volume * share)
                 }
                 daysLeft < profile.taperDays -> {
                     val share = when (ceil(daysLeft / 7.0).toInt().coerceAtLeast(1)) { 1 -> 0.6; 2 -> 0.75; else -> 0.85 }
