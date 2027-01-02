@@ -83,10 +83,17 @@ object Mo2SeasonPlanner {
                     weeklyKm = recent.groupBy { Mo2TrainingLoad.mondayOf(it.scheduledDate) }.values.maxOf { week -> week.sumOf(::distance) },
                     previousRaceDay = last.race.day,
                     previousRaceKm = last.race.distanceKm,
+                    // Ate la ja houve prova; o teste espera a semana leve.
+                    testSoon = false,
                 )
             }
             val from = last?.race?.day.orEmpty()
-            parts += withTuneUps(race, Mo2CyclePlanner.build(request, strength), sorted.filter { !it.main && it.day > from && it.day < race.day })
+            val tuneUps = sorted.filter { !it.main && it.day > from && it.day < race.day }
+            val plain = Mo2CyclePlanner.build(request, strength)
+            val paces = Mo2CyclePlanner.Paces(request)
+            val plan = if (!request.tests) plain
+            else Mo2FiveKmTests.place(plain, tuneUps.map { it.day }, request.testSoon && last == null, paces.easy, paces.fiveKmRounded)
+            parts += withTuneUps(race, plan, tuneUps)
         }
         return parts
     }

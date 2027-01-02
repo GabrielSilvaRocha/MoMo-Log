@@ -429,6 +429,14 @@ O roteiro de emulador, aparelho fisico, logcat e smoke test fica em [`docs/produ
 - O plano salvo nao muda; se a data da prova mudar, o descanso acompanha.
 - Android usa versionCode 1260 e versionName 12.5.10.
 
+## v13.10.0
+
+- Testes de 5 km entram no ciclo, no lugar de um treino forte; no plano de fora do app, em Metas > Teste de 5 km.
+- Depois de um teste ou prova, o app oferece refazer os ritmos dos treinos que ainda vem. Distancias, datas e metas nao mudam.
+- Depois de duas semanas ou mais com menos da metade do plano, oferece refazer o ciclo ate a mesma prova, com comparacao.
+- A quilometragem volta aos poucos depois de uma prova de preparo.
+- Android usa versionCode 13100 (o anterior era 1390) e versionName 13.10.0 no celular; o relogio segue na 13.3.3.
+
 ## v13.9.0
 
 - Um ciclo pode ter varias provas: cada principal ganha preparacao, reducao e recuperacao proprias, partindo do que a anterior deixou.

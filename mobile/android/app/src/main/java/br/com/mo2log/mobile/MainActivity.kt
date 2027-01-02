@@ -204,6 +204,9 @@ data class RunningWorkout(
 ) {
     /** Provas tem distancia e ritmo proprios: nenhum ajuste de treino mexe nelas. */
     val isAnyRace: Boolean get() = isRace || isTuneUp
+
+    /** O teste de 5 km tambem: com outra distancia ou ritmo ele nao mede nada. */
+    val isFixed: Boolean get() = isAnyRace || Mo2FiveKmTests.isTest(this)
 }
 
 data class NavItem(
@@ -490,6 +493,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
         /** De 15 minutos a 8 horas, para caber uma maratona. */
         val RaceSeconds = 900L..28_800L
+        const val MostTestSeats = 12
         const val NextCycleOut = "Data atualizada. O próximo ciclo não cabe mais depois desta prova: refaça ou apague em Metas."
         const val BACKUP_FILE_REQUEST_CODE = 2401
         const val GOOGLE_ACCOUNT_REQUEST_CODE = 2402
@@ -2813,7 +2817,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             root.addView(runningFullPlanButton())
             return
         }
-        racePaceOffer()?.let(root::addView)
+        // Um cartao por vez: o resultado do teste decide os outros.
+        (testResultOffer() ?: newPacesOffer() ?: restartOffer() ?: racePaceOffer())?.let(root::addView)
         strengthWeekOffer()?.let(root::addView)
         root.addView(runningThisWeekPanel())
     }
@@ -2844,6 +2849,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val source: Mo2RaceEvidence?,
         /** So provas de preparo, no ciclo em andamento. */
         val tuneUpsOnly: Boolean = false,
+        var tests: Boolean = true,
     ) {
         var step = 0
         /** Prova aberta no formulario: uma copia, que so entra na lista ao salvar. */
@@ -2870,6 +2876,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             weeklyKm = base.weeklyKm,
             fiveKmSeconds = base.fiveKmSeconds,
             source = base.source,
+            tests = request?.tests ?: true,
         )
         if (draft.races.isEmpty()) draft.editing = RaceDraft()
         cycleDraft = draft
@@ -3248,6 +3255,15 @@ class MainActivity : Activity(), Mo2TrainingScreen {
                 showTimeSheet("Tempo em 5 km", "Define o ritmo de todos os treinos", draft.fiveKmSeconds, 5.0, Mo2CycleStore.FiveKmRange) { draft.fiveKmSeconds = it }
             },
         ), surface))
+        screen.addView(sectionTitle("Testes de 5 km"))
+        screen.addView(connectedGroup(
+            listOf("Incluir" to "Incluir testes de 5 km", "Não incluir" to "Não incluir testes de 5 km"), if (draft.tests) 0 else 1, Mo2Colors.Running, bg,
+        ) { index ->
+            draft.tests = index == 0
+            render()
+        })
+        screen.addView(label("Entram no lugar de um treino forte, em semanas leves. Com o resultado, o app oferece refazer os ritmos.", muted, 14f, false),
+            matchWrap(top = Mo2Spacing.Xs).apply { marginStart = dp(Mo2Spacing.Xs) })
         screen.addView(buttonParams(runAction("Ver a prévia") {
             draft.parts = buildCycle(draft)
             draft.step = 2
@@ -3271,6 +3287,9 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             fiveKmSeconds = draft.fiveKmSeconds,
             previousRaceDay = previous,
             previousRaceKm = if (previous == null) 0.0 else goalTargetDistanceKm(),
+            tests = draft.tests,
+            testSoon = draft.source == null,
+            paceDay = training.dayKey(),
         ), draft.cycleRaces(), cycles.strengthSlots())
     }
 
@@ -3433,6 +3452,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         val detail = when {
             week.phase == Mo2CyclePhase.Race -> dates
             tuneUp != null -> dates + " · prova de preparo de " + Mo2RaceForecastRules.distanceLabel(training.totalRunDistance(tuneUp))
+            runs.any(Mo2FiveKmTests::isTest) -> dates + " · teste de 5 km"
             else -> dates + " · maior treino " + racePaceKmText(week.longKm) + " km"
         }
         texts.addView(label(detail, muted, 14f, false))
@@ -3535,6 +3555,128 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         sheet.show()
     }
 
+    private fun offerCard(title: String, text: String, action: String, onAction: () -> Unit, later: String, onLater: () -> Unit): View {
+        val onSoft = Mo2Colors.OnRunningSoft
+        val box = heroBox(Mo2Colors.RunningSoft)
+        box.addView(label(title, onSoft, 22f, true))
+        box.addView(label(text, onSoft, 14f, false), matchWrap(top = Mo2Spacing.Xs))
+        box.addView(buttonParams(runAction(action, onAction)))
+        box.addView(buttonParams(tonalAction(later, onClick = onLater)))
+        return box
+    }
+
+    /** Pede o tempo dos 5 km depois de um teste, ja preenchido quando a corrida trouxe as etapas. */
+    private fun testResultOffer(): View? {
+        val log = training.unansweredTest() ?: return null
+        val measured = training.measuredTestSeconds(log)
+        fun save(seconds: Long) {
+            val logs = training.safeArray("run_logs")
+            (0 until logs.length()).map(logs::getJSONObject).lastOrNull { it.optString("run_workout_id") == log.optString("run_workout_id") }
+                ?.put("five_km_seconds", seconds)
+            changeWithUndo(if (seconds > 0L) "Teste salvo: 5 km em " + training.formatDuration(seconds) + "." else "Teste sem resultado.") {
+                prefs.edit().putString("run_logs", logs.toString()).apply()
+            }
+        }
+        return offerCard(
+            "Como foi o teste?", "Informe o tempo só dos 5 km, sem aquecimento. Ele atualiza a previsão da prova e os ritmos.",
+            "Informar o tempo", {
+                val start = measured.takeIf { it in Mo2CycleStore.FiveKmRange } ?: training.cycles.current()?.fiveKmSeconds ?: training.cycles.baseline().fiveKmSeconds
+                showTimeSheet("Tempo do teste", "5 km em " + formatDayForDisplay(log.optString("day")), start, 5.0, Mo2CycleStore.FiveKmRange, ::save)
+            },
+            "Não fiz o teste inteiro", { save(0L) },
+        )
+    }
+
+    private fun newPacesOffer(): View? {
+        val offer = training.cycles.paceOffer() ?: return null
+        val faster = offer.secondsAfter < offer.secondsBefore
+        return offerCard(
+            if (faster) "Você está mais rápido" else "Hora de ajustar os ritmos",
+            offer.evidence.title + " em " + formatDayForDisplay(offer.evidence.day) + " equivale a 5 km em " + training.formatDuration(offer.secondsAfter) +
+                ". Os treinos ainda usam " + training.formatDuration(offer.secondsBefore) + ".",
+            "Ver os ritmos novos", { showNewPacesSheet(offer) },
+            "Manter como está", {
+                training.cycles.dismissPaces(offer)
+                render()
+            },
+        )
+    }
+
+    private fun showNewPacesSheet(offer: Mo2PaceOffer) {
+        val sheet = sheet(Mo2ActionIcon.Chart, "Ritmos novos", "Distâncias, datas e metas não mudam", Mo2Tone.Running)
+        fun row(title: String, before: Double, after: Double) =
+            lineRow(title, "Antes, " + training.formatSpeed(before), null, lineValue(training.formatSpeed(after)))
+        sheet.add(lineGroup(listOf(
+            row("Corrida leve", offer.before.easy, offer.after.easy),
+            row("Longão", offer.before.long, offer.after.long),
+            row("Limiar", offer.before.threshold, offer.after.threshold),
+            row("Tiros de 1.000 m", offer.before.interval, offer.after.interval),
+            row("Ritmo de prova", offer.before.race, offer.after.race),
+        )))
+        val offset = prefs.getString("running_speed_offset", "0.0")?.toDoubleOrNull() ?: 0.0
+        sheet.add(label(
+            "Vale para os treinos que ainda vêm." + if (offset == 0.0) "" else " O ajuste de velocidade de " + signedSpeedOffset(offset) + " volta a zero, porque corrigia os ritmos antigos.",
+            muted, 14f, false,
+        ), Mo2Spacing.Md)
+        sheet.actions(runAction("Usar os ritmos novos") {
+            sheet.dismiss()
+            changeWithUndo("Ritmos do ciclo atualizados.") { training.cycles.applyPaces(offer) }
+        }, tonalAction("Cancelar") { sheet.dismiss() })
+        sheet.show()
+    }
+
+    /** Depois de semanas perdidas, oferece refazer o resto do ciclo em vez de cobrar o que ficou para tras. */
+    private fun restartOffer(): View? {
+        val edit = training.cycles.restartOffer() ?: return null
+        return offerCard(
+            "Recomeçar de onde você está",
+            "Nas últimas " + training.cycles.missedWeeks() + " semanas você correu menos da metade do plano. Dá para refazer os treinos até a prova, voltando aos poucos.",
+            "Ver como fica", { showMovedRaceSheet(training.goalRaceDay(), edit) },
+            "Agora não", {
+                training.cycles.dismissRestart()
+                render()
+            },
+        )
+    }
+
+    /** Linha do teste de 5 km do ciclo em andamento. */
+    private fun testLink(): View? {
+        val next = training.cycles.nextTest()
+        if (next == null && training.cycles.testSeats().isEmpty()) return null
+        val text = if (next == null) "Medir a forma e acertar previsão e ritmos" else "Marcado para " + formatDayForDisplay(training.scheduledDayFor(next))
+        return runningLink(Mo2FiveKmTests.Title, text, Mo2ActionIcon.Chart) { if (next == null) showTestSeatsSheet() else showNextTestSheet(next) }
+    }
+
+    private fun showTestSeatsSheet() {
+        val sheet = sheet(Mo2ActionIcon.Chart, Mo2FiveKmTests.Title, "Escolha o treino forte que dá lugar ao teste", Mo2Tone.Running)
+        sheet.add(lineGroup(training.cycles.testSeats().take(MostTestSeats).map { run ->
+            lineRow(weekdayNameForDay(training.scheduledDayFor(run)) + ", " + formatDayForDisplay(training.scheduledDayFor(run)), run.title, null, Mo2Components.chevron(this)) {
+                sheet.dismiss()
+                changeWithUndo("Teste marcado para " + formatDayForDisplay(training.scheduledDayFor(run)) + ".") { training.cycles.addTest(run) }
+            }
+        }))
+        sheet.add(label("São 7,5 km: aquecimento, 5 km no seu limite e volta à calma. O resto do plano não muda.", muted, 14f, false), Mo2Spacing.Md)
+        sheet.actions(tonalAction("Cancelar") { sheet.dismiss() })
+        sheet.show()
+    }
+
+    private fun showNextTestSheet(run: RunningWorkout) {
+        val sheet = sheet(Mo2ActionIcon.Chart, Mo2FiveKmTests.Title, longDate(training.scheduledDayFor(run)), Mo2Tone.Running)
+        sheet.add(label("Aquecimento, 5 km no seu limite e volta à calma. Depois, a aba Corrida pede o tempo.", muted, 16f, false))
+        sheet.actions(
+            runAction("Ver o treino") {
+                sheet.dismiss()
+                switchTab("running")
+                openRunningWorkoutDetail(run)
+            },
+            if (training.cycles.canRemoveTest(run)) tonalAction("Tirar o teste", Mo2Colors.Error) {
+                sheet.dismiss()
+                changeWithUndo("O treino forte voltou para o lugar do teste.") { training.cycles.removeTest(run) }
+            } else null,
+        )
+        sheet.show()
+    }
+
     /** Linha das provas de preparo do ciclo em andamento. */
     private fun tuneUpsLink(): View? {
         if (!training.cycles.canAddTuneUp()) return null
@@ -3548,13 +3690,14 @@ class MainActivity : Activity(), Mo2TrainingScreen {
     private fun showMovedRaceSheet(day: String, edit: Mo2CycleEdit) {
         val sheet = sheet(Mo2ActionIcon.Swap, "Refazer o ciclo", "Prova em " + longDate(day), Mo2Tone.Running)
         fun change(before: String, after: String) = lineValue(if (before == after) after else "$before → $after")
-        sheet.add(lineGroup(listOf(
-            lineRow("Data da prova", "", null, change(formatDayForDisplay(training.goalRaceDay()), formatDayForDisplay(day))),
+        sheet.add(lineGroup(listOfNotNull(
+            if (day == training.goalRaceDay()) null else lineRow("Data da prova", "", null, change(formatDayForDisplay(training.goalRaceDay()), formatDayForDisplay(day))),
             lineRow("Corridas até a prova", "", null, change(edit.runsBefore.toString(), edit.runsAfter.toString())),
             lineRow("Quilômetros até a prova", "", null, change(Math.round(edit.kilometersBefore).toString(), Math.round(edit.kilometersAfter).toString())),
         )))
         sheet.add(label(
-            "Os treinos são refeitos a partir de " + longDate(training.addDays(currentMonday(), 7)) + ". Esta semana e o que você já correu não mudam." +
+            (if (edit.from == training.dayKey()) "Os treinos são refeitos a partir de hoje. " else "Os treinos são refeitos a partir de " + longDate(edit.from) + ". Até lá, nada muda. ") +
+                "O que você já correu fica como está." +
                 if (edit.droppedTuneUps.isEmpty()) "" else " Sai do ciclo a prova de preparo de " + edit.droppedTuneUps.joinToString(" e ") { formatDayForDisplay(it.day) } + ".",
             muted, 14f, false,
         ), Mo2Spacing.Md)
@@ -9435,6 +9578,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         group.addView(runningLink("Distância", goalDistanceLabel(), Mo2ActionIcon.Target) { showRaceDistanceEditor() })
         group.addView(runningLink("Tempo alvo", training.formatDuration(goalTargetSeconds()), Mo2ActionIcon.Chart) { showRaceTargetEditor() })
         tuneUpsLink()?.let(group::addView)
+        testLink()?.let(group::addView)
         box.addView(styleSegments(group))
         box.addView(label("Mudar a data reposiciona o ciclo. Corridas concluídas e o histórico não mudam.", muted, 14f, false),
             matchWrap(top = Mo2Spacing.Sm).apply { marginStart = dp(Mo2Spacing.Xs) })
@@ -13025,8 +13169,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         effectivePlan.sortedWith(compareBy<RunningWorkout> { it.week }.thenBy { it.dayIndex }).forEach { workout ->
             val stages = JSONArray()
             // A prova nao recebe o ajuste do ciclo, entao tambem nao ha o que desfazer ao gravar.
-            val stageScale = if (workout.isAnyRace) 1.0 else distanceScale
-            val stageOffset = if (workout.isAnyRace) 0.0 else speedOffset
+            val stageScale = if (workout.isFixed) 1.0 else distanceScale
+            val stageOffset = if (workout.isFixed) 0.0 else speedOffset
             workout.stages.forEach { stage ->
                 stages.put(JSONObject()
                     .put("title", stage.title)
