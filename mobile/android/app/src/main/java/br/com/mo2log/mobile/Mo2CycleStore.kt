@@ -27,6 +27,12 @@ class Mo2CycleEdit(
     internal val write: (SharedPreferences.Editor) -> Unit,
 )
 
+/** Ritmos novos pedidos por um teste ou prova mais recente que os do ciclo. */
+data class Mo2PaceOffer(
+    val evidence: Mo2RaceEvidence, val secondsBefore: Long, val secondsAfter: Long,
+    val before: Mo2CyclePlanner.Paces, val after: Mo2CyclePlanner.Paces,
+)
+
 data class Mo2EditedWeek(
     val monday: String,
     val runsBefore: Map<Int, RunningWorkout>, val runsAfter: Map<Int, RunningWorkout>,
@@ -351,7 +357,7 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
         val request = cycle.request
         archive(editor)
         listOf(
-            NextKey, WeekDaysKey, PreviousRaceKey, Mo2TrainingData.RACE_PACE_KEY, "active_plan_preset", "running_schedule_overrides",
+            NextKey, WeekDaysKey, PreviousRaceKey, TestsKey, PaceDismissedKey, MissedDismissedKey, Mo2TrainingData.RACE_PACE_KEY, "active_plan_preset", "running_schedule_overrides",
             "running_goal_schedule_shift_days", "running_adjusted_week", "running_race_pace_dismissed", "running_plan_expanded_week",
             "training_light_weeks", "light_weeks_answered", "selected_run_id",
         ).forEach(editor::remove)
@@ -430,6 +436,136 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
     private fun saved(run: RunningWorkout, fresh: Set<String>, shift: Int): RunningWorkout =
         if (run.id in fresh && shift != 0) run.copy(scheduledDate = data.addDays(run.scheduledDate, -shift)) else run
 
+    // --- Testes de 5 km ---
+
+    private fun savedTests(): Map<String, RunningWorkout> {
+        val items = data.safeArray(TestsKey)
+        return (0 until items.length()).map(items::getJSONObject).associate {
+            it.optString("runId") to data.runningPlanFrom(JSONArray(listOf(it.getJSONObject("replaced")))).single()
+        }
+    }
+
+    private fun putTests(editor: SharedPreferences.Editor, tests: Map<String, RunningWorkout>) {
+        editor.putString(TestsKey, JSONArray(tests.map { (id, run) -> JSONObject().put("runId", id).put("replaced", planJson(listOf(run)).getJSONObject(0)) }).toString())
+    }
+
+    /** O proximo teste marcado no plano. */
+    fun nextTest(): RunningWorkout? = data.runningPlan
+        .filter { Mo2FiveKmTests.isTest(it) && data.scheduledDayFor(it) >= data.dayKey() && !data.isRunWorkoutCompleted(it) }
+        .minByOrNull(data::scheduledDayFor)
+
+    /** So o teste marcado pela pessoa pode sair; o treino de antes volta. */
+    fun canRemoveTest(run: RunningWorkout): Boolean = run.id in savedTests()
+
+    /** Treinos fortes que podem dar lugar a um teste, longe das provas. */
+    fun testSeats(): List<RunningWorkout> {
+        if (!canAddTuneUp()) return emptyList()
+        val tuneUps = tuneUps().map { it.race.day }
+        return data.runningPlan.groupBy { Mo2TrainingLoad.mondayOf(data.scheduledDayFor(it)) }.values.flatMap { week ->
+            val kinds = Mo2WeekArranger.kinds(week)
+            week.filterIndexed { index, run -> kinds[index] == Mo2RunKind.Hard && !run.isFixed && !data.isRunWorkoutCompleted(run) }
+        }.filter { run ->
+            val day = data.scheduledDayFor(run)
+            day > data.dayKey() && (data.signedDaysBetween(day, data.goalRaceDay()) ?: 0L) >= 21L &&
+                tuneUps.all { kotlin.math.abs(data.signedDaysBetween(it, day) ?: 0L) >= 14L }
+        }.sortedBy(data::scheduledDayFor)
+    }
+
+    fun addTest(run: RunningWorkout) {
+        val plan = data.customRunningPlan() ?: return
+        val raw = plan.firstOrNull { it.id == run.id } ?: return
+        val easy = data.runningPlan.filterNot { it.isFixed }.mapNotNull { it.stages.singleOrNull()?.speedKmh }.sorted().let { it.getOrNull(it.size / 2) } ?: 8.0
+        val forecast = Mo2RaceForecastRules.forecast(data.raceEvidence(), data.dayKey(), Mo2FiveKmTests.DistanceKm)
+        val speed = forecast?.let { Mo2FiveKmTests.DistanceKm / (it.middleSeconds / 3600.0) } ?: run.stages.maxOf { it.speedKmh }
+        val test = Mo2FiveKmTests.replace(raw, easy, data.roundSpeed(speed))
+        val overrides = data.safeObject("running_schedule_overrides")
+        if (overrides.has(raw.id)) overrides.put(test.id, overrides.getString(raw.id))
+        prefs.edit()
+            .putString("custom_running_plan", planJson(plan.map { if (it.id == raw.id) test else it }).toString())
+            .putString("running_schedule_overrides", overrides.toString())
+            .also { putTests(it, savedTests() + (test.id to raw)) }
+            .apply()
+    }
+
+    fun removeTest(run: RunningWorkout) {
+        val tests = savedTests()
+        val raw = tests[run.id] ?: return
+        val plan = data.customRunningPlan() ?: return
+        // O teste pode ter mudado de dia com a semana; o treino volta para onde ele esta.
+        val back = plan.map { if (it.id == run.id) raw.copy(scheduledDate = it.scheduledDate, dayIndex = it.dayIndex, dayName = it.dayName) else it }
+        val overrides = data.safeObject("running_schedule_overrides")
+        if (overrides.has(run.id)) overrides.put(raw.id, overrides.getString(run.id))
+        overrides.remove(run.id)
+        prefs.edit().putString("custom_running_plan", planJson(back).toString()).putString("running_schedule_overrides", overrides.toString())
+            .also { putTests(it, tests - run.id) }.apply()
+    }
+
+    // --- Ritmos novos e semanas perdidas, so em ciclos criados pelo app ---
+
+    fun paceOffer(): Mo2PaceOffer? {
+        val request = current() ?: return null
+        if (data.isRaceCycleCompleted()) return null
+        val evidence = data.raceEvidence().filter { it.maximal && it.distanceKm >= 3.0 && it.day > (request.paceDay ?: request.startDay) && it.day <= data.dayKey() }
+            .maxByOrNull { it.day } ?: return null
+        if (prefs.getString(PaceDismissedKey, "") == evidence.day) return null
+        val total = (evidence.distanceKm * evidence.paceSecondsPerKm).toLong()
+        val seconds = (Mo2RaceForecastRules.equivalentSeconds(total, evidence.distanceKm, 5.0) / 5L * 5L).coerceIn(FiveKmRange)
+        if (kotlin.math.abs(seconds - request.fiveKmSeconds) < request.fiveKmSeconds * LeastPaceChange) return null
+        return Mo2PaceOffer(
+            evidence, request.fiveKmSeconds, seconds, Mo2CyclePlanner.Paces(request), Mo2CyclePlanner.Paces(request.copy(fiveKmSeconds = seconds)),
+        )
+    }
+
+    fun dismissPaces(offer: Mo2PaceOffer) = prefs.edit().putString(PaceDismissedKey, offer.evidence.day).apply()
+
+    /** Troca os ritmos do que ainda vem, aqui e nos ciclos guardados. Distancias, datas e metas ficam iguais. */
+    fun applyPaces(offer: Mo2PaceOffer) {
+        val request = current() ?: return
+        val plan = data.customRunningPlan() ?: return
+        val done = settled(plan)
+        fun faster(run: RunningWorkout) = Mo2CyclePlanner.repace(run, offer.before, offer.after)
+        val editor = prefs.edit()
+            .putString("custom_running_plan", planJson(plan.map { if (it.id in done) it else faster(it) }).toString())
+            .putString(CurrentKey, encode(request.copy(fiveKmSeconds = offer.secondsAfter, paceDay = offer.evidence.day)).toString())
+            .putString(TuneUpsKey, encodeTuneUps(tuneUps().map { it.copy(replaced = it.replaced.map(::faster)) }).toString())
+            // O ajuste manual corrigia os ritmos antigos.
+            .putString("running_speed_offset", "0.0")
+        putTests(editor, savedTests().mapValues { faster(it.value) })
+        putUpcoming(editor, upcoming().map { cycle ->
+            val from = Mo2CyclePlanner.Paces(cycle.request)
+            val next = cycle.request.copy(fiveKmSeconds = offer.secondsAfter, paceDay = offer.evidence.day)
+            val to = Mo2CyclePlanner.Paces(next)
+            fun repaced(run: RunningWorkout) = Mo2CyclePlanner.repace(run, from, to)
+            cycle.copy(request = next, workouts = cycle.workouts.map(::repaced), tuneUps = cycle.tuneUps.map { it.copy(replaced = it.replaced.map(::repaced)) })
+        })
+        editor.apply()
+    }
+
+    /** Semanas inteiras seguidas, ate a passada, com menos da metade dos quilometros do plano. */
+    fun missedWeeks(): Int {
+        val logs = data.readRunLogs()
+        val done = (0 until logs.length()).map(logs::getJSONObject).groupBy { Mo2TrainingLoad.mondayOf(it.optString("day")) }
+            .mapValues { week -> week.value.sumOf { it.optDouble("distance", 0.0).takeIf(Double::isFinite) ?: 0.0 } }
+        val planned = data.runningPlan.groupBy { Mo2TrainingLoad.mondayOf(data.scheduledDayFor(it)) }.mapValues { week -> week.value.sumOf(data::totalRunDistance) }
+        var weeks = 0
+        var monday = data.addDays(data.currentMonday(), -7)
+        while (monday >= data.goalStartDay() && (planned[monday] ?: 0.0) > 0.0 && (done[monday] ?: 0.0) < planned.getValue(monday) * 0.5) {
+            weeks += 1
+            monday = data.addDays(monday, -7)
+        }
+        return weeks
+    }
+
+    /** O ciclo refeito para a mesma prova, partindo do que a pessoa correu. Nulo sem pelo menos duas semanas perdidas. */
+    fun restartOffer(): Mo2CycleEdit? {
+        if (current() == null || data.isRaceCycleCompleted() || prefs.getString(MissedDismissedKey, "") == data.currentMonday()) return null
+        // Depois de refeito, as semanas perdidas de antes nao pedem de novo.
+        if ((current()?.startDay ?: "") > data.addDays(data.currentMonday(), -14) || missedWeeks() < LeastMissedWeeks) return null
+        return moveRace(data.goalRaceDay())
+    }
+
+    fun dismissRestart() = prefs.edit().putString(MissedDismissedKey, data.currentMonday()).apply()
+
     fun apply(edit: Mo2CycleEdit) = prefs.edit().also(edit.write).apply()
 
     /** Tira as provas de preparo antes de mexer nas datas do plano inteiro. */
@@ -451,7 +587,11 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
         if (data.goalRaceDay() < start || (data.signedDaysBetween(start, raceDay) ?: 0L) < Mo2SeasonPlanner.MainGapDays - 1L) return null
         val planStart = Mo2TrainingLoad.mondayOf(data.goalStartDay()) ?: return null
         val weeksDone = ((data.signedDaysBetween(planStart, start) ?: 0L) / 7L).toInt()
-        val base = baseline(start)
+        val recent = baseline(start)
+        // Duas semanas ou mais paradas tiram um pouco da forma, mesmo com uma corrida longa no mes.
+        val missed = missedWeeks()
+        val form = if (missed < LeastMissedWeeks) 1.0 else (1.0 - 0.1 * missed).coerceAtLeast(0.6)
+        val base = recent.copy(longestKm = (recent.longestKm * form).coerceAtLeast(3.0), weeklyKm = (recent.weeklyKm * form).coerceAtLeast(3.0))
         val id = request.id.substringBefore("-r2") + "-r" + start
         val target = Mo2CycleRace(
             raceDay, prefs.getString("running_plan_target_distance_km", null)?.toDoubleOrNull()?.takeIf { it in Mo2CyclePlanner.distances } ?: request.distanceKm,
@@ -462,7 +602,7 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
         val next = next()?.request
         val fresh = request.copy(
             id = id, startDay = start, longestKm = base.longestKm, weeklyKm = base.weeklyKm,
-            laterRaceDay = next?.raceDay, laterRaceKm = next?.distanceKm ?: 0.0,
+            laterRaceDay = next?.raceDay, laterRaceKm = next?.distanceKm ?: 0.0, testSoon = false,
         )
         val part = Mo2SeasonPlanner.build(fresh, fitting + target, strengthSlots()).single()
         val now = data.customRunningPlan().orEmpty()
@@ -550,6 +690,7 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
         .put("longestKm", request.longestKm).put("weeklyKm", request.weeklyKm).put("fiveKmSeconds", request.fiveKmSeconds)
         .put("previousRaceDay", request.previousRaceDay ?: "").put("previousRaceKm", request.previousRaceKm)
         .put("laterRaceDay", request.laterRaceDay ?: "").put("laterRaceKm", request.laterRaceKm)
+        .put("tests", request.tests).put("testSoon", request.testSoon).put("paceDay", request.paceDay ?: "")
 
     private fun decode(item: JSONObject): Mo2CycleRequest {
         val days = item.getJSONArray("runDays")
@@ -559,6 +700,7 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
             item.getDouble("longestKm"), item.getDouble("weeklyKm"), item.getLong("fiveKmSeconds"),
             item.optString("previousRaceDay").ifBlank { null }, item.optDouble("previousRaceKm", 0.0),
             item.optString("laterRaceDay").ifBlank { null }, item.optDouble("laterRaceKm", 0.0),
+            item.optBoolean("tests"), item.optBoolean("testSoon"), item.optString("paceDay").ifBlank { null },
         )
     }
 
@@ -584,6 +726,11 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
         const val NextKey = "running_cycle_next"
         const val CurrentKey = "running_cycle_current"
         const val TuneUpsKey = "running_cycle_tune_ups"
+        const val TestsKey = "running_cycle_tests"
+        const val PaceDismissedKey = "running_pace_dismissed"
+        const val MissedDismissedKey = "running_missed_dismissed"
+        private const val LeastPaceChange = 0.015
+        private const val LeastMissedWeeks = 2
         const val PreviousRaceKey = "running_previous_race_day"
         const val ArchiveKey = "running_cycle_archive"
         const val DefaultFiveKmSeconds = 2_100L

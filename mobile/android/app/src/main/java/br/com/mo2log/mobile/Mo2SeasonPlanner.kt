@@ -86,7 +86,12 @@ object Mo2SeasonPlanner {
                 )
             }
             val from = last?.race?.day.orEmpty()
-            parts += withTuneUps(race, Mo2CyclePlanner.build(request, strength), sorted.filter { !it.main && it.day > from && it.day < race.day })
+            val tuneUps = sorted.filter { !it.main && it.day > from && it.day < race.day }
+            val plain = Mo2CyclePlanner.build(request, strength)
+            val paces = Mo2CyclePlanner.Paces(request)
+            val plan = if (!request.tests) plain
+            else Mo2FiveKmTests.place(plain, tuneUps.map { it.day }, request.testSoon && last == null, paces.easy, paces.fiveKmRounded)
+            parts += withTuneUps(race, plan, tuneUps)
         }
         return parts
     }

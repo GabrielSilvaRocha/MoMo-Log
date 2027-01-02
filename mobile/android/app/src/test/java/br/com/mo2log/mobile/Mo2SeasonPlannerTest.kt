@@ -69,8 +69,12 @@ class Mo2SeasonPlannerTest {
         assertEquals(long.stages, moved.stages)
         assertEquals("2027-06-03", moved.scheduledDate)
         assertTrue(Mo2WeekArranger.kinds(part.plan.workouts.filter { it.week == tuneUp.week + 1 }).none { it == Mo2RunKind.Hard })
-        // Fora das semanas vizinhas, nada muda.
-        assertEquals(plain.workouts.filter { abs(it.week - tuneUp.week) > 1 }, part.plan.workouts.filter { abs(it.week - tuneUp.week) > 1 })
+        // Antes da semana da prova nada muda, e depois dela a quilometragem volta aos poucos.
+        assertEquals(plain.workouts.filter { it.week < tuneUp.week }, part.plan.workouts.filter { it.week < tuneUp.week })
+        val weekly = part.plan.weeks.map { it.distanceKm }
+        for (week in tuneUp.week + 1..tuneUp.week + 2) {
+            assertTrue("$weekly", weekly[week] <= (weekly[week - 1] + weekly[week - 2]) / 2 * 1.3 + 1.0)
+        }
         assertEquals(plain.workouts, Mo2TuneUps.removeAll(part.plan.workouts, part.tuneUps, start, emptySet(), RunningWorkout::scheduledDate))
     }
 
@@ -140,5 +144,44 @@ class Mo2SeasonPlannerTest {
                 }
             }
         assertNotNull(first)
+    }
+
+    @Test
+    fun testsGoIntoLightWeeksAwayFromRaces() {
+        val races = listOf(race("2027-10-24", 42.2), race("2027-07-18", 10.0, main = false))
+        val without = Mo2SeasonPlanner.build(base(), races, strength).single().plan
+        for (soon in listOf(false, true)) {
+            val plan = Mo2SeasonPlanner.build(base().copy(tests = true, testSoon = soon), races, strength).single().plan
+            val tests = plan.workouts.filter(Mo2FiveKmTests::isTest)
+            assertTrue("$soon", tests.isNotEmpty())
+            tests.zipWithNext().forEach { (a, b) -> assertTrue(between(a.scheduledDate, b.scheduledDate) >= 35) }
+            tests.forEach {
+                assertTrue(between(it.scheduledDate, "2027-10-24") >= 21)
+                assertTrue(abs(between(it.scheduledDate, "2027-07-18")) >= 14)
+                assertEquals(7.5, km(it), 0.01)
+            }
+            if (soon) assertTrue(tests.first().scheduledDate <= "2027-04-18") else assertTrue(tests.all { plan.weeks[it.week - 1].light })
+            assertEquals(without.workouts.size, plan.workouts.size)
+            assertEquals(without.workouts.map { it.scheduledDate }, plan.workouts.map { it.scheduledDate })
+        }
+        val near = Mo2SeasonPlanner.build(base().copy(tests = true, testSoon = true), listOf(race("2027-04-25", 10.0)), strength).single().plan
+        assertTrue(near.workouts.none { Mo2FiveKmTests.isTest(it) && between(it.scheduledDate, "2027-04-25") < 21 })
+    }
+
+    @Test
+    fun newPacesChangeOnlySpeeds() {
+        val old = base().copy(raceDay = "2027-07-04", distanceKm = 21.1, targetSeconds = Mo2CyclePlanner.predictedSeconds(1_800, 21.1))
+        val plan = Mo2CyclePlanner.build(old, strength)
+        val from = Mo2CyclePlanner.Paces(old)
+        val to = Mo2CyclePlanner.Paces(old.copy(fiveKmSeconds = 1_700))
+        val fresh = Mo2CyclePlanner.build(old.copy(fiveKmSeconds = 1_700), strength)
+        plan.workouts.zip(fresh.workouts).forEach { (run, expected) ->
+            val changed = Mo2CyclePlanner.repace(run, from, to)
+            assertEquals(run.stages.map { it.distanceKm }, changed.stages.map { it.distanceKm })
+            if (run.stages.map { it.title } == expected.stages.map { it.title }) changed.stages.zip(expected.stages).forEach { (a, b) ->
+                assertEquals(run.title + " " + a.title, b.speedKmh, a.speedKmh, 0.21)
+            }
+        }
+        assertEquals(plan.workouts.last(), Mo2CyclePlanner.repace(plan.workouts.last(), from, to))
     }
 }

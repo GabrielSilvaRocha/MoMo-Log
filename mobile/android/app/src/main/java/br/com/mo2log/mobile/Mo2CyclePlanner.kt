@@ -4,6 +4,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -28,6 +29,12 @@ data class Mo2CycleRequest(
     /** Prova principal seguinte. Quando e mais longa, a base ja cresce pensando nela. */
     val laterRaceDay: String? = null,
     val laterRaceKm: Double = 0.0,
+    /** Testes de 5 km nas semanas leves. */
+    val tests: Boolean = false,
+    /** Sem resultado recente: o primeiro teste entra cedo. */
+    val testSoon: Boolean = false,
+    /** Dia em que os ritmos foram decididos. So um resultado depois dele pede ritmos novos. */
+    val paceDay: String? = null,
 )
 
 enum class Mo2CyclePhase(val label: String) {
@@ -364,8 +371,9 @@ object Mo2CyclePlanner {
     private const val EasyShare = 0.80
 
     /** Velocidades em km/h, todas a partir do tempo atual em 5 km. */
-    private class Paces(request: Mo2CycleRequest) {
+    class Paces(request: Mo2CycleRequest) {
         val fiveKm = 5.0 / (request.fiveKmSeconds / 3600.0)
+        val fiveKmRounded = tenths(fiveKm)
         val easy = tenths(fiveKm * EasyShare)
         val long = tenths(fiveKm * 0.78)
         val threshold = tenths(fiveKm * 0.93)
@@ -375,6 +383,23 @@ object Mo2CyclePlanner {
 
         /** Ritmo da meta; o previsto quando a meta pede mais do que a forma atual mostra. */
         val race = tenths(request.distanceKm / (maxOf(request.targetSeconds, predictedSeconds(request.fiveKmSeconds, request.distanceKm)) / 3600.0))
+    }
+
+    /**
+     * Troca os ritmos de uma corrida do ciclo, sem mexer em distancias nem etapas. Cada etapa vai do ritmo antigo para o
+     * mesmo tipo de ritmo novo; uma velocidade digitada pela pessoa muda na mesma proporcao.
+     */
+    fun repace(run: RunningWorkout, from: Paces, to: Paces): RunningWorkout {
+        if (run.isAnyRace) return run
+        val known = listOf(
+            from.easy to to.easy, from.long to to.long, from.jog to to.jog, from.threshold to to.threshold,
+            from.interval to to.interval, from.short to to.short,
+        )
+        return run.copy(stages = run.stages.map { stage ->
+            val racePace = stage.title == Mo2RacePaceLongRuns.StageTitle || (run.focus == RaceFocus && stage.title.startsWith("Bloco"))
+            val (old, new) = if (racePace) from.race to to.race else known.minBy { abs(it.first - stage.speedKmh) }
+            stage.copy(speedKmh = if (abs(old - stage.speedKmh) < 0.05) new else tenths(stage.speedKmh * to.fiveKm / from.fiveKm))
+        })
     }
 
     private fun run(title: String, focus: String, description: String, stages: List<RunningStage>, isRace: Boolean = false) =

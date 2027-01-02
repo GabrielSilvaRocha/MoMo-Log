@@ -43,17 +43,26 @@ O dia salvo no plano de musculação não é alterado: ele vira a preferência. 
 
 - **Principal:** cada uma tem a sua preparação, que começa na segunda-feira depois da prova anterior e parte da maior corrida e da maior semana dos 30 dias anteriores. A primeira precisa de 14 dias; entre duas principais, no mínimo 7.
 - **Curta antes de longa:** a base da primeira já cresce pensando na segunda, dentro do aumento seguro. A redução continua sendo a da prova mais próxima.
-- **Preparo:** substitui o treino forte da semana. A véspera e os dias de descanso (1 até 16 km, 3 até 30 km, 6 acima disso) ficam sem corrida; treino forte a menos de 3 dias vira leve; longão em dia de descanso anda até 3 dias, para não encostar no seguinte, e o treino forte dessa semana sai, deixando o dia livre para pernas; sem um dia assim, o longão sai. Se um longão saiu, os seguintes encurtam para o aumento seguro.
+- **Preparo:** substitui o treino forte da semana. A véspera e os dias de descanso (1 até 16 km, 3 até 30 km, 6 acima disso) ficam sem corrida; treino forte a menos de 3 dias vira leve; longão em dia de descanso anda até 3 dias, para não encostar no seguinte, e o treino forte dessa semana sai, deixando o dia livre para pernas; sem um dia assim, o longão sai. Se um longão saiu, os seguintes encurtam para o aumento seguro. Nas 3 semanas seguintes, as corridas leves encurtam quando a semana passaria de 130% da média das duas anteriores.
 - **Preparo a menos de 7 dias de uma principal:** corrida em ritmo leve, e não conta para a previsão.
 - **Pernas** evitam os 3 dias antes e os 2 dias depois de uma prova de preparo, quando houver outro dia livre. Elas também ficam longe da prova principal que passou, mesmo com o plano já na seguinte.
 - **Plano em andamento:** as provas de preparo podem entrar, mudar e sair. O que elas tiram fica guardado e volta. Corridas feitas ou de dias passados nunca mudam.
 - **Data da principal:** em um ciclo criado no app, os treinos são refeitos a partir da segunda-feira seguinte. Em plano de fora, ou com a prova perto demais, o plano inteiro anda junto com a data, como antes.
+
+## Ciclo que aprende
+
+- **Teste de 5 km:** no lugar do treino forte de uma semana leve, a 21 dias ou mais da prova principal, 14 de uma prova de preparo e 35 do teste anterior. Sem resultado recente, o primeiro entra logo depois da recuperação. Precisa de uma corrida de 6 km ou mais antes. O ajuste de distância e ritmo do plano não mexe nele.
+- **Resultado:** a pessoa confirma o tempo só dos 5 km, que fica no registro da corrida (`five_km_seconds`) e vale como esforço máximo na previsão.
+- **Ritmos novos:** um teste ou prova depois do dia em que os ritmos foram decididos, com diferença de 1,5% ou mais no tempo de 5 km, gera uma oferta. Aceita, cada etapa futura passa para o mesmo tipo de ritmo novo, aqui e nos ciclos guardados, e o ajuste manual de velocidade volta a zero.
+- **Semanas perdidas:** duas semanas inteiras seguidas, ou mais, com menos da metade dos quilômetros do plano geram a oferta de refazer o ciclo para a mesma prova. O ponto de partida cai 10% por semana perdida, até 40%.
+- Ritmos novos e recálculo valem só em ciclos criados no app; em plano de fora, o teste atualiza a previsão e o ritmo de prova dos longões.
 
 ## Dados
 
 - `running_cycle_next`: preparações guardadas até a prova atual passar; as seguintes ficam em `later`.
 - `running_cycle_current`: pedido que gerou o plano atual.
 - `running_cycle_tune_ups`: provas de preparo do plano atual e os treinos que elas tiraram.
+- `running_cycle_tests`: testes marcados pela pessoa e o treino que cada um tirou.
 - `running_previous_race_day`: última prova principal, para a musculação da semana seguinte.
 - `running_cycle_archive`: últimos 6 ciclos que saíram do plano.
 - `strength_follow_runs`: liga a musculação em volta da corrida.

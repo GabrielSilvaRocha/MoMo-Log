@@ -131,7 +131,7 @@ object Mo2TrainingLoad {
 
     /** Encurta as etapas por igual e acerta a distancia que o titulo mostra. */
     fun shorten(planned: RunningWorkout, share: Double): RunningWorkout {
-        if (planned.isAnyRace || share >= 1.0 || share <= 0.0) return planned
+        if (planned.isFixed || share >= 1.0 || share <= 0.0) return planned
         val stages = planned.stages.map { it.copy(distanceKm = ((it.distanceKm * share * 100.0).roundToInt() / 100.0).coerceAtLeast(0.05)) }
         val before = planned.stages.sumOf { it.distanceKm }
         val title = titleDistance.replace(planned.title) { match ->

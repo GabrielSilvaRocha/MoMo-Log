@@ -329,4 +329,94 @@ class Mo2CycleStoreTest {
         assertTrue(store.tuneUps().isEmpty())
         assertEquals("2027-05-23", data.goalRaceDay())
     }
+
+    private fun log(day: String, run: RunningWorkout?, km: Double, seconds: Long, extra: String = "") =
+        """{"day":"$day","run_workout_id":"${run?.id.orEmpty()}","distance":$km,"duration_seconds":$seconds$extra}"""
+
+    private fun halfCycle() {
+        currentCycle("2027-04-01")
+        val races = listOf(Mo2CycleRace("2027-07-04", 21.1, 7_800, "Meia"), Mo2CycleRace("2027-09-19", 10.0, 3_400, "Dez"))
+        store.save(Mo2SeasonPlanner.build(base().copy(longestKm = 13.0, weeklyKm = 32.0, tests = true, paceDay = "2027-04-01"), races, store.strengthSlots()))
+    }
+
+    @Test
+    fun aTestTakesAHardRunOfTheCurrentPlanAndGivesItBack() {
+        currentCycle()
+        val before = data.runningPlan
+        val seat = store.testSeats().first()
+        assertTrue(seat.id.endsWith("-4"))
+        assertTrue(store.testSeats().all { data.scheduledDayFor(it) > "2026-12-31" && data.scheduledDayFor(it) <= "2027-03-06" })
+        prefs.edit().putString("running_distance_scale", "0.9").apply()
+        store.addTest(seat)
+        val test = store.nextTest()!!
+        assertEquals(data.scheduledDayFor(seat), data.scheduledDayFor(test))
+        assertEquals(7.5, data.totalRunDistance(test), 0.01)
+        store.applyRearrangement(store.rearrangement()!!)
+        prefs.edit().putString("running_distance_scale", "1.0").apply()
+        store.removeTest(store.nextTest()!!)
+        assertNull(store.nextTest())
+        assertEquals(before.map { it.id to it.stages }.toSet(), data.runningPlan.map { it.id to it.stages }.toSet())
+    }
+
+    @Test
+    fun aTestResultAsksForNewPacesOnce() {
+        halfCycle()
+        val test = store.nextTest()!!
+        val day = data.scheduledDayFor(test)
+        goTo(day)
+        assertNull(store.paceOffer())
+        val five = store.current()!!.fiveKmSeconds
+        prefs.edit().putString("run_logs", "[" + log(day, test, 7.5, 3_000) + "]").apply()
+        assertNotNull(data.unansweredTest())
+        prefs.edit().putString("run_logs", "[" + log(day, test, 7.5, 3_000, ",\"five_km_seconds\":${five - 120}") + "]").apply()
+        assertNull(data.unansweredTest())
+        val offer = store.paceOffer()!!
+        assertEquals(five - 120, offer.secondsAfter)
+        val before = data.runningPlan
+        val later = store.next()!!
+        store.applyPaces(offer)
+        assertNull(store.paceOffer())
+        before.zip(data.runningPlan).forEach { (old, new) ->
+            assertEquals(old.id to old.stages.map { it.distanceKm }, new.id to new.stages.map { it.distanceKm })
+            if (data.scheduledDayFor(old) <= day || old.isRace) assertEquals(old, new)
+            else assertTrue(old.title, new.stages.first().speedKmh > old.stages.first().speedKmh)
+        }
+        assertEquals(later.race, store.next()!!.race)
+        assertTrue(store.next()!!.workouts.first().stages.first().speedKmh > later.workouts.first().stages.first().speedKmh)
+    }
+
+    @Test
+    fun theRacePaceFollowsTheNextCycle() {
+        halfCycle()
+        goTo("2027-07-04")
+        val race = data.runningPlan.single { it.isRace }
+        prefs.edit().putString("run_logs", "[" + log("2027-07-04", race, 21.1, 6_900, ",\"is_race\":true") + "]").apply()
+        goTo("2027-07-05")
+        assertTrue(store.startDue())
+        assertEquals("2027-07-04", store.paceOffer()!!.evidence.day)
+        store.dismissPaces(store.paceOffer()!!)
+        assertNull(store.paceOffer())
+    }
+
+    @Test
+    fun missedWeeksOfferAGentlerPlan() {
+        halfCycle()
+        val done = data.runningPlan.filter { data.scheduledDayFor(it) < "2027-05-03" }
+            .joinToString(",") { log(data.scheduledDayFor(it), it, data.totalRunDistance(it), 2_400) }
+        prefs.edit().putString("run_logs", "[$done]").apply()
+        goTo("2027-05-05")
+        assertEquals(0, store.missedWeeks())
+        goTo("2027-05-12")
+        assertEquals(1, store.missedWeeks())
+        assertNull(store.restartOffer())
+        goTo("2027-05-19")
+        assertEquals(2, store.missedWeeks())
+        val edit = store.restartOffer()!!
+        val planned = data.runningPlan.filter { data.scheduledDayFor(it) in "2027-05-24".."2027-05-30" }.sumOf(data::totalRunDistance)
+        store.apply(edit)
+        val now = data.runningPlan.filter { data.scheduledDayFor(it) in "2027-05-24".."2027-05-30" }.sumOf(data::totalRunDistance)
+        assertTrue("$now $planned", now < planned)
+        assertEquals("2027-07-04", data.goalRaceDay())
+        assertNull(store.restartOffer())
+    }
 }

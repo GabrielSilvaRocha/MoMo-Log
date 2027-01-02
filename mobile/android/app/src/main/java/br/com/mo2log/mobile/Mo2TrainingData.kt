@@ -673,7 +673,7 @@ open class Mo2TrainingData(
     fun personalizedRunningPlan(basePlan: List<RunningWorkout> = customRunningPlan() ?: buildDefaultRunningPlan()): List<RunningWorkout> {
         return basePlan.map(Mo2RunIntervals::split).map { workout ->
             // A prova tem distancia e ritmo proprios; o ajuste do ciclo vale so para os treinos.
-            if (workout.isAnyRace) workout else workout.copy(stages = workout.stages.map(::personalizedRunningStage))
+            if (workout.isFixed) workout else workout.copy(stages = workout.stages.map(::personalizedRunningStage))
         }
     }
 
@@ -774,7 +774,7 @@ open class Mo2TrainingData(
 
     /** Repeticoes tem tempo certo e quase nunca passam do limite; so corridas continuas encurtam. */
     private fun canShorten(workout: RunningWorkout): Boolean =
-        !workout.isAnyRace && (!Mo2RunAdjustment.isQuality(workout) || workout.stages.last().title == Mo2RacePaceLongRuns.StageTitle)
+        !workout.isFixed && (!Mo2RunAdjustment.isQuality(workout) || workout.stages.last().title == Mo2RacePaceLongRuns.StageTitle)
 
     /** Parte da distancia planejada que cabe agora; 1 quando nada muda. */
     fun returnShareFor(workout: RunningWorkout): Double {
@@ -852,6 +852,10 @@ open class Mo2TrainingData(
         return (0 until logs.length()).map(logs::getJSONObject).mapNotNull { log ->
             val distance = log.optDouble("distance", 0.0)
             val seconds = log.optLong("duration_seconds", 0L)
+            // O tempo do teste, confirmado pela pessoa, vale mais que a corrida inteira com aquecimento.
+            log.optLong("five_km_seconds", 0L).takeIf { it > 0L }?.let { test ->
+                return@mapNotNull Mo2RaceEvidence(Mo2FiveKmTests.Title, log.optString("day"), Mo2FiveKmTests.DistanceKm, (test / Mo2FiveKmTests.DistanceKm).roundToInt().toLong(), maximal = true)
+            }
             if (log.optBoolean("manual", false) || distance <= 0.0 || seconds <= 0L) return@mapNotNull null
             val stagesJson = log.optJSONArray("stages") ?: JSONArray()
             val ran = (0 until stagesJson.length()).map(stagesJson::getJSONObject).map { stage ->
@@ -880,6 +884,24 @@ open class Mo2TrainingData(
                 maximal = maximal,
             )
         }
+    }
+
+    /** Teste feito nas ultimas duas semanas que ainda nao tem o tempo confirmado. */
+    fun unansweredTest(): JSONObject? {
+        val tests = runningPlan.filter(Mo2FiveKmTests::isTest).mapTo(HashSet()) { it.id }
+        val logs = readRunLogs()
+        return (0 until logs.length()).map(logs::getJSONObject).lastOrNull {
+            it.optString("run_workout_id") in tests && !it.has("five_km_seconds") && it.optString("day") >= addDays(dayKey(), -14)
+        }
+    }
+
+    /** Tempo do teste pelas etapas registradas, para a pessoa so confirmar. Zero quando a corrida nao traz as etapas. */
+    fun measuredTestSeconds(log: JSONObject): Long {
+        val stages = log.optJSONArray("stages") ?: return 0L
+        val stage = (0 until stages.length()).map(stages::getJSONObject).firstOrNull { it.optString("title") == Mo2FiveKmTests.StageTitle } ?: return 0L
+        val speed = stage.optDouble("speed", 0.0)
+        if (speed <= 0.0 || log.optInt("completed_stages", 1) < log.optInt("total_stages", 1)) return 0L
+        return (Mo2FiveKmTests.DistanceKm / speed * 3600.0).roundToInt().toLong()
     }
 
     fun runningPlanWeekCount(): Int = runningPlan.maxOfOrNull { it.week }?.coerceAtLeast(1) ?: 1

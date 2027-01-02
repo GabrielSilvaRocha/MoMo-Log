@@ -61,7 +61,7 @@ Pronto quando: um treino e uma corrida comandados pelo relógio gerarem os mesmo
 
 ## Fora do plano por enquanto
 
-- **Próximo ciclo de treinos:** voltou em 30/12/2026 a pedido do Gabriel, como função do app. A 13.8.0 cria ciclos com uma prova e a 13.9.0, com várias. Testes de 5 km com recálculo (13.10.0) dependem do ok dele depois de ver a 13.9.0. Regras em `ciclos-de-corrida.md`.
+- **Próximo ciclo de treinos:** voltou em 30/12/2026 a pedido do Gabriel, como função do app. A 13.8.0 cria ciclos com uma prova e a 13.9.0, com várias. A 13.10.0 traz testes de 5 km, ritmos refeitos e recálculo depois de semanas perdidas. Regras em `ciclos-de-corrida.md`.
 - **GPS próprio:** desnecessário, porque as corridas de rua são gravadas no Strava.
 - **Web e servidor:** parados desde julho e sem uso pelo Android. Só recebem conserto se as verificações falharem.
 - **Aviso "Qual versão manter?" desnecessário com dois celulares na mesma conta:** adiado pelo Gabriel em 26/12/2026; volta se incomodar.

@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import kotlin.math.abs
+import kotlin.math.floor
 
 /** Uma prova de preparo dentro do plano e os treinos que sairam por causa dela, para poder voltar atras. */
 data class Mo2TuneUp(
@@ -28,6 +29,9 @@ object Mo2TuneUps {
     private const val LongRaceKm = 15.0
     private const val NearDays = 2L
     private const val MostLongMove = 3L
+    private const val MostWeekGrowth = 1.3
+    private const val WeeksAfter = 3L
+    private const val LeastEasyKm = 3.0
     private const val MostEasyKm = 6.0
     private const val DefaultEasySpeed = 8.0
 
@@ -122,7 +126,11 @@ object Mo2TuneUps {
         val out = replaced.mapTo(HashSet()) { it.id }
         val dates = (added + own).associate { it.id to it.scheduledDate }
         val runs = (plan.filterNot { it.id in out } + added + own).sortedBy { dates[it.id] ?: dayOf(it) }
-        val shorter = safeGrowth(plan, runs, race.day, dayOf, { dates[it.id] ?: dayOf(it) }, ::isFree)
+        val dayAfter = { run: RunningWorkout -> dates[run.id] ?: dayOf(run) }
+        val longs = safeGrowth(plan, runs, race.day, dayOf, dayAfter, ::isFree)
+        val shorter = longs + safeWeeks(
+            plan, runs.map { run -> (longs[run.id] ?: run).copy(id = run.id, scheduledDate = dayAfter(run)) }, raceWeek, dayOf,
+        ) { isFree(it) && it.id !in longs }
         val final = runs.map { run -> shorter[run.id] ?: run }
         // Um longao que ja tinha entrado por causa desta prova e so encurtou: o que volta e o original.
         val shortened = runs.filter { it.id in shorter && it.id !in dates }
@@ -152,6 +160,46 @@ object Mo2TuneUps {
                 kilometers = km(shorter)
             }
             done += day to kilometers
+        }
+        return result
+    }
+
+    /**
+     * Semanas depois da prova que saltariam demais porque os dias em volta dela ficaram mais leves: as corridas leves
+     * encurtam. Uma semana normal do plano fica como esta.
+     */
+    private fun safeWeeks(
+        before: List<RunningWorkout>, after: List<RunningWorkout>, raceWeek: LocalDate, dayBefore: (RunningWorkout) -> String, isFree: (RunningWorkout) -> Boolean,
+    ): Map<String, RunningWorkout> {
+        fun km(runs: List<RunningWorkout>) = runs.sumOf { run -> run.stages.sumOf { it.distanceKm } }
+        fun weeks(runs: List<Pair<RunningWorkout, String>>) = runs.groupBy { monday(LocalDate.parse(it.second)) }.mapValues { week -> week.value.map { it.first } }
+        val old = weeks(before.map { it to dayBefore(it) }).mapValues { km(it.value) }
+        val new = weeks(after.map { it to it.scheduledDate }).toMutableMap()
+        fun limit(kilometers: (LocalDate) -> Double?, week: LocalDate): Double? {
+            val recent = listOfNotNull(kilometers(week.minusWeeks(1L)), kilometers(week.minusWeeks(2L)))
+            return if (recent.size < 2) null else recent.average() * MostWeekGrowth
+        }
+        val result = mutableMapOf<String, RunningWorkout>()
+        for (week in (1L..WeeksAfter).map(raceWeek::plusWeeks)) {
+            val runs = new[week] ?: continue
+            val most = limit({ day -> new[day]?.let(::km) }, week) ?: continue
+            // O plano ja podia ter um salto igual sem a prova; ai ele nao e culpa dela.
+            val planned = old[week] ?: 0.0
+            val allowed = maxOf(most, limit({ day -> old[day] }, week)?.takeIf { planned > it }?.let { most * planned / it } ?: 0.0)
+            val extra = km(runs) - allowed
+            if (extra <= 0.5 || runs.any { it.isRace }) continue
+            val kinds = Mo2WeekArranger.kinds(runs.map(Mo2RunIntervals::split))
+            val changed = mutableMapOf<String, RunningWorkout>()
+            val easy = runs.indices.filter { kinds[it] == Mo2RunKind.Easy && isFree(runs[it]) && runs[it].stages.size == 1 }.map { runs[it] }
+            val spare = easy.sumOf { (km(listOf(it)) - LeastEasyKm).coerceAtLeast(0.0) }
+            if (spare > 0.0) easy.forEach { run ->
+                val own = km(listOf(run))
+                val cut = (own - LeastEasyKm).coerceAtLeast(0.0) * minOf(1.0, extra / spare)
+                val target = floor((own - cut) * 2.0 + 0.000001) / 2.0
+                if (target < own - 0.01) changed[run.id] = Mo2TrainingLoad.shorten(run, target.coerceAtLeast(LeastEasyKm) / own)
+            }
+            new[week] = runs.map { changed[it.id] ?: it }
+            changed.forEach { (id, run) -> result[id] = run.copy(id = "$id-curto", dayIndex = LocalDate.parse(run.scheduledDate).dayOfWeek.value) }
         }
         return result
     }
