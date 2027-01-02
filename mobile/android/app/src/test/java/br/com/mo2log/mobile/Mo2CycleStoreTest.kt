@@ -415,7 +415,12 @@ class Mo2CycleStoreTest {
         val planned = data.runningPlan.filter { data.scheduledDayFor(it) in "2027-05-24".."2027-05-30" }.sumOf(data::totalRunDistance)
         val kept = data.runningPlan.filter { data.scheduledDayFor(it) < "2027-05-19" }.map { it.id }
         val later = store.next()!!.workouts.map { it.title to it.scheduledDate }
+        // Nenhuma corrida que sobra na semana fica maior do que era.
+        fun rest() = data.runningPlan.filter { data.scheduledDayFor(it) in "2027-05-19".."2027-05-23" }
+            .associate { data.scheduledDayFor(it) to data.totalRunDistance(it) }
+        val remaining = rest()
         store.apply(edit)
+        rest().forEach { (day, km) -> assertTrue("$day $km $remaining", km <= remaining.getValue(day)) }
         assertTrue(store.refitNext())
         assertEquals(later, store.next()!!.workouts.map { it.title to it.scheduledDate })
         assertEquals(kept, data.runningPlan.take(kept.size).map { it.id })

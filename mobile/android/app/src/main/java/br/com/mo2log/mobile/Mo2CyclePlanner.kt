@@ -299,13 +299,16 @@ object Mo2CyclePlanner {
 
     private fun weekRuns(
         request: Mo2CycleRequest,
-        target: Target,
+        week: Target,
         template: Template,
         quality: QualitySessions,
         paces: Paces,
         start: LocalDate,
         race: LocalDate,
     ): List<Pair<Int, RunningWorkout>> {
+        // Semana ja comecada: os dias que sobram levam so a parte deles.
+        val ahead = template.kinds.keys.count { !week.monday.plusDays(it - 1L).isBefore(start) }
+        val target = week.copy(weekKm = week.weekKm * ahead / template.kinds.size)
         val rested = request.previousRaceDay?.let(LocalDate::parse)?.plusDays(restDaysAfter(request.previousRaceKm))
         val days = template.kinds.keys.sorted().filter { day ->
             val date = target.monday.plusDays(day - 1L)

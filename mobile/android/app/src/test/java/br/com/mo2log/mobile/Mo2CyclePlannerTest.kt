@@ -134,11 +134,12 @@ class Mo2CyclePlannerTest {
             Mo2RunAdjustment.hardDistance(it.stages) >= 1.0 && ChronoUnit.DAYS.between(LocalDate.parse(it.scheduledDate), race) <= 3
         })
         plan.strengthDays["C"]?.let { assertFalse(text, it in request.runDays) }
+        // A folga de 0,5 km e o arredondamento das corridas.
         plan.weeks.forEachIndexed { index, week ->
             assertTrue(text, week.distanceKm + 0.001 >= week.longKm)
             if (index > 0 && week.phase != Mo2CyclePhase.Race && request.previousRaceKm == 0.0) {
                 val recent = maxOf(request.weeklyKm.takeIf { index < 4 } ?: 0.0, plan.weeks.subList(maxOf(0, index - 4), index).maxOf { it.distanceKm })
-                assertTrue("$text semana ${index + 1}: ${week.distanceKm} > $recent", week.distanceKm <= maxOf(recent * 1.35, recent + 6.0, 20.0))
+                assertTrue("$text semana ${index + 1}: ${week.distanceKm} > $recent", week.distanceKm <= maxOf(recent * 1.35, recent + 6.0, 20.0) + 0.5)
             }
         }
     }
