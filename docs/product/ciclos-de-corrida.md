@@ -54,7 +54,7 @@ O dia salvo no plano de musculação não é alterado: ele vira a preferência. 
 - **Teste de 5 km:** no lugar do treino forte de uma semana leve, a 21 dias ou mais da prova principal, 14 de uma prova de preparo e 35 do teste anterior. Sem resultado recente, o primeiro entra logo depois da recuperação. Precisa de uma corrida de 6 km ou mais antes. O ajuste de distância e ritmo do plano não mexe nele.
 - **Resultado:** a pessoa confirma o tempo só dos 5 km, que fica no registro da corrida (`five_km_seconds`) e vale como esforço máximo na previsão.
 - **Ritmos novos:** um teste ou prova depois do dia em que os ritmos foram decididos, com diferença de 1,5% ou mais no tempo de 5 km, gera uma oferta. Aceita, cada etapa futura passa para o mesmo tipo de ritmo novo, aqui e nos ciclos guardados, e o ajuste manual de velocidade volta a zero.
-- **Semanas perdidas:** duas semanas inteiras seguidas, ou mais, com menos da metade dos quilômetros do plano geram a oferta de refazer o ciclo para a mesma prova. O ponto de partida cai 10% por semana perdida, até 40%.
+- **Semanas perdidas:** duas semanas inteiras seguidas, ou mais, com menos da metade dos quilômetros do plano geram a oferta de refazer o ciclo para a mesma prova, a partir do dia. O ponto de partida cai 10% por semana perdida, até 40%.
 - Ritmos novos e recálculo valem só em ciclos criados no app; em plano de fora, o teste atualiza a previsão e o ritmo de prova dos longões.
 
 ## Dados

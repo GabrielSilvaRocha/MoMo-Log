@@ -336,7 +336,7 @@ class Mo2CycleStoreTest {
     private fun halfCycle() {
         currentCycle("2027-04-01")
         val races = listOf(Mo2CycleRace("2027-07-04", 21.1, 7_800, "Meia"), Mo2CycleRace("2027-09-19", 10.0, 3_400, "Dez"))
-        store.save(Mo2SeasonPlanner.build(base().copy(longestKm = 13.0, weeklyKm = 32.0, tests = true, paceDay = "2027-04-01"), races, store.strengthSlots()))
+        store.save(Mo2SeasonPlanner.build(base().copy(longestKm = 13.0, weeklyKm = 32.0, tests = true, testSoon = true, paceDay = "2027-04-01"), races, store.strengthSlots()))
     }
 
     @Test
@@ -413,7 +413,16 @@ class Mo2CycleStoreTest {
         assertEquals(2, store.missedWeeks())
         val edit = store.restartOffer()!!
         val planned = data.runningPlan.filter { data.scheduledDayFor(it) in "2027-05-24".."2027-05-30" }.sumOf(data::totalRunDistance)
+        val kept = data.runningPlan.filter { data.scheduledDayFor(it) < "2027-05-19" }.map { it.id }
+        val later = store.next()!!.workouts.map { it.title to it.scheduledDate }
         store.apply(edit)
+        assertTrue(store.refitNext())
+        assertEquals(later, store.next()!!.workouts.map { it.title to it.scheduledDate })
+        assertEquals(kept, data.runningPlan.take(kept.size).map { it.id })
+        assertEquals("2027-05-19", edit.from)
+        val week = data.runningPlan.filter { data.scheduledDayFor(it) in "2027-05-19".."2027-05-23" }
+        assertTrue(week.isNotEmpty() && week.sumOf(data::totalRunDistance) < 15.0)
+        assertTrue(data.runningPlan.all { it.week == (data.signedDaysBetween("2027-03-29", data.scheduledDayFor(it))!! / 7).toInt() + 1 })
         val now = data.runningPlan.filter { data.scheduledDayFor(it) in "2027-05-24".."2027-05-30" }.sumOf(data::totalRunDistance)
         assertTrue("$now $planned", now < planned)
         assertEquals("2027-07-04", data.goalRaceDay())

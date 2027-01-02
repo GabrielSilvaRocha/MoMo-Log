@@ -493,7 +493,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
 
         /** De 15 minutos a 8 horas, para caber uma maratona. */
         val RaceSeconds = 900L..28_800L
-        const val MostTestSeats = 6
+        const val MostTestSeats = 12
         const val NextCycleOut = "Data atualizada. O próximo ciclo não cabe mais depois desta prova: refaça ou apague em Metas."
         const val BACKUP_FILE_REQUEST_CODE = 2401
         const val GOOGLE_ACCOUNT_REQUEST_CODE = 2402
@@ -3666,6 +3666,7 @@ class MainActivity : Activity(), Mo2TrainingScreen {
         sheet.actions(
             runAction("Ver o treino") {
                 sheet.dismiss()
+                switchTab("running")
                 openRunningWorkoutDetail(run)
             },
             if (training.cycles.canRemoveTest(run)) tonalAction("Tirar o teste", Mo2Colors.Error) {
@@ -3695,7 +3696,8 @@ class MainActivity : Activity(), Mo2TrainingScreen {
             lineRow("Quilômetros até a prova", "", null, change(Math.round(edit.kilometersBefore).toString(), Math.round(edit.kilometersAfter).toString())),
         )))
         sheet.add(label(
-            "Os treinos são refeitos a partir de " + longDate(training.addDays(currentMonday(), 7)) + ". Esta semana e o que você já correu não mudam." +
+            (if (edit.from == training.dayKey()) "Os treinos são refeitos a partir de hoje. " else "Os treinos são refeitos a partir de " + longDate(edit.from) + ". Até lá, nada muda. ") +
+                "O que você já correu fica como está." +
                 if (edit.droppedTuneUps.isEmpty()) "" else " Sai do ciclo a prova de preparo de " + edit.droppedTuneUps.joinToString(" e ") { formatDayForDisplay(it.day) } + ".",
             muted, 14f, false,
         ), Mo2Spacing.Md)

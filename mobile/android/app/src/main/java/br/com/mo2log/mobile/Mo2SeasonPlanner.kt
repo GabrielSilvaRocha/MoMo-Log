@@ -83,6 +83,8 @@ object Mo2SeasonPlanner {
                     weeklyKm = recent.groupBy { Mo2TrainingLoad.mondayOf(it.scheduledDate) }.values.maxOf { week -> week.sumOf(::distance) },
                     previousRaceDay = last.race.day,
                     previousRaceKm = last.race.distanceKm,
+                    // Ate la ja houve prova; o teste espera a semana leve.
+                    testSoon = false,
                 )
             }
             val from = last?.race?.day.orEmpty()

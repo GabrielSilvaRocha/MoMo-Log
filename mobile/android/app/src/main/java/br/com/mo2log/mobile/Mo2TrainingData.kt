@@ -853,6 +853,7 @@ open class Mo2TrainingData(
             val distance = log.optDouble("distance", 0.0)
             val seconds = log.optLong("duration_seconds", 0L)
             // O tempo do teste, confirmado pela pessoa, vale mais que a corrida inteira com aquecimento.
+            if (log.has("five_km_seconds") && log.optLong("five_km_seconds") <= 0L) return@mapNotNull null
             log.optLong("five_km_seconds", 0L).takeIf { it > 0L }?.let { test ->
                 return@mapNotNull Mo2RaceEvidence(Mo2FiveKmTests.Title, log.optString("day"), Mo2FiveKmTests.DistanceKm, (test / Mo2FiveKmTests.DistanceKm).roundToInt().toLong(), maximal = true)
             }

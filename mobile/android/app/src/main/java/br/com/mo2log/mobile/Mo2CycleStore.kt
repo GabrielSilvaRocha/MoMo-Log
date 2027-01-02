@@ -16,6 +16,8 @@ data class Mo2NextCycle(
 
 /** Mudanca nos treinos futuros do ciclo em andamento, pronta para comparar e salvar. */
 class Mo2CycleEdit(
+    /** Primeiro dia refeito. */
+    val from: String,
     /** Semanas que mudam: segunda-feira, corridas e musculacao de antes e de depois. */
     val weeks: List<Mo2EditedWeek>,
     val runsBefore: Int,
@@ -509,7 +511,9 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
             .maxByOrNull { it.day } ?: return null
         if (prefs.getString(PaceDismissedKey, "") == evidence.day) return null
         val total = (evidence.distanceKm * evidence.paceSecondsPerKm).toLong()
-        val seconds = (Mo2RaceForecastRules.equivalentSeconds(total, evidence.distanceKm, 5.0) / 5L * 5L).coerceIn(FiveKmRange)
+        val logs = data.readRunLogs()
+        val typed = (0 until logs.length()).map(logs::getJSONObject).lastOrNull { it.optString("day") == evidence.day && it.optLong("five_km_seconds") > 0L }
+        val seconds = (typed?.optLong("five_km_seconds") ?: Mo2RaceForecastRules.equivalentSeconds(total, evidence.distanceKm, 5.0)).coerceIn(FiveKmRange)
         if (kotlin.math.abs(seconds - request.fiveKmSeconds) < request.fiveKmSeconds * LeastPaceChange) return null
         return Mo2PaceOffer(
             evidence, request.fiveKmSeconds, seconds, Mo2CyclePlanner.Paces(request), Mo2CyclePlanner.Paces(request.copy(fiveKmSeconds = seconds)),
@@ -561,7 +565,7 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
         if (current() == null || data.isRaceCycleCompleted() || prefs.getString(MissedDismissedKey, "") == data.currentMonday()) return null
         // Depois de refeito, as semanas perdidas de antes nao pedem de novo.
         if ((current()?.startDay ?: "") > data.addDays(data.currentMonday(), -14) || missedWeeks() < LeastMissedWeeks) return null
-        return moveRace(data.goalRaceDay())
+        return moveRace(data.goalRaceDay(), data.dayKey())
     }
 
     fun dismissRestart() = prefs.edit().putString(MissedDismissedKey, data.currentMonday()).apply()
@@ -578,15 +582,14 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
     }
 
     /**
-     * Refaz os treinos a partir da proxima segunda-feira para a prova em outra data.
+     * Refaz os treinos a partir de [start], normalmente a proxima segunda-feira, para a prova em [raceDay].
      * Nulo quando o plano nao foi criado pelo app ou a prova esta perto demais para refazer.
      */
-    fun moveRace(raceDay: String): Mo2CycleEdit? {
+    fun moveRace(raceDay: String, start: String = data.addDays(data.currentMonday(), 7)): Mo2CycleEdit? {
         val request = current() ?: return null
-        val start = data.addDays(data.currentMonday(), 7)
         if (data.goalRaceDay() < start || (data.signedDaysBetween(start, raceDay) ?: 0L) < Mo2SeasonPlanner.MainGapDays - 1L) return null
         val planStart = Mo2TrainingLoad.mondayOf(data.goalStartDay()) ?: return null
-        val weeksDone = ((data.signedDaysBetween(planStart, start) ?: 0L) / 7L).toInt()
+        val weeksDone = ((data.signedDaysBetween(planStart, Mo2TrainingLoad.mondayOf(start) ?: start) ?: 0L) / 7L).toInt()
         val recent = baseline(start)
         // Duas semanas ou mais paradas tiram um pouco da forma, mesmo com uma corrida longa no mes.
         val missed = missedWeeks()
@@ -598,7 +601,7 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
             prefs.getLong("running_goal_5k_seconds", 0L).takeIf { it > 0L } ?: request.targetSeconds,
             prefs.getString("running_goal_title", null).orEmpty(),
         )
-        val (fitting, dropped) = openTuneUps().filter { it.day >= start }.partition { it.day < raceDay }
+        val (fitting, dropped) = openTuneUps().filter { it.day > start }.partition { it.day < raceDay }
         val next = next()?.request
         val fresh = request.copy(
             id = id, startDay = start, longestKm = base.longestKm, weeklyKm = base.weeklyKm,
@@ -612,8 +615,8 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
         val runs = kept + part.plan.workouts.map { it.copy(week = it.week + weeksDone) }
             .filter { run -> run.isAnyRace || kept.none { it.scheduledDate == run.scheduledDate } }
         val light = data.lightWeeks().filter { it < start }.sorted().joinToString(",")
-        val past = tuneUps().filter { it.race.day < start }
-        return edit(now, runs, RunningWorkout::scheduledDate, raceDay, dropped) { editor ->
+        val past = tuneUps().filter { it.race.day <= start }
+        return edit(now, runs, RunningWorkout::scheduledDate, raceDay, dropped, start) { editor ->
             editor.putString("custom_running_plan", planJson(runs).toString())
                 .putString(CurrentKey, encode(part.plan.request).toString())
                 .putString(TuneUpsKey, encodeTuneUps(past + part.tuneUps).toString())
@@ -627,7 +630,7 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
 
     private fun edit(
         before: List<RunningWorkout>, after: List<RunningWorkout>, dayAfter: (RunningWorkout) -> String, raceDay: String,
-        dropped: List<Mo2CycleRace> = emptyList(), write: (SharedPreferences.Editor) -> Unit,
+        dropped: List<Mo2CycleRace> = emptyList(), from: String = data.dayKey(), write: (SharedPreferences.Editor) -> Unit,
     ): Mo2CycleEdit {
         val old = data.personalizedRunningPlan(before).zip(before.map(data::scheduledDayFor))
         val new = data.personalizedRunningPlan(after).zip(after.map(dayAfter))
@@ -649,7 +652,7 @@ class Mo2CycleStore(private val data: Mo2TrainingData) {
             }
         fun ahead(plan: List<Pair<RunningWorkout, String>>) = plan.filter { it.second >= data.dayKey() }
         fun kilometers(plan: List<Pair<RunningWorkout, String>>) = ahead(plan).sumOf { data.totalRunDistance(it.first) }
-        return Mo2CycleEdit(weeks, ahead(old).size, ahead(new).size, kilometers(old), kilometers(new), dropped) { editor ->
+        return Mo2CycleEdit(from, weeks, ahead(old).size, ahead(new).size, kilometers(old), kilometers(new), dropped) { editor ->
             write(editor)
             // Semana com dias ja decididos acompanha a mudanca; as outras se arranjam na leitura.
             saveStrengthWeeks(editor, weeks.filter { followsRuns && (decided.has(it.monday) || it.monday == data.currentMonday()) }
